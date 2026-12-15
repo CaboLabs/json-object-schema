@@ -32,7 +32,7 @@ public class Validator {
 
     public List<ValidationError> validate(Object instance, TypeDef targetType, Schema schema) {
         List<ValidationError> errors = new ArrayList<>();
-        validateInstance(instance, targetType, schema, "/", errors);
+        validateInstance(instance, targetType, schema, "", errors);
         return errors;
     }
 

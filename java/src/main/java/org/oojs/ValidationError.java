@@ -2,6 +2,7 @@ package org.oojs;
 
 /** A single instance-validation error. */
 public final class ValidationError {
+    /** RFC 6901 JSON Pointer; the instance root is the empty string {@code ""} (§9.2). */
     public final String path;
     public final String code;
     public final String message;
@@ -14,6 +15,9 @@ public final class ValidationError {
 
     @Override
     public String toString() {
-        return path + ": [" + code + "] " + message;
+        // The root pointer is "", which would print as ": [CODE] ...". Show a
+        // readable label instead; the path field itself stays "".
+        String where = path.isEmpty() ? "(root)" : path;
+        return where + ": [" + code + "] " + message;
     }
 }
