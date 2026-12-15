@@ -202,11 +202,14 @@ public class Validator {
             return !failFast;
         }
 
-        // Phase 2: required properties
+        // Phase 2: required properties. As in JSON Schema, the error is
+        // reported at the containing object (the missing member has no
+        // location); the property name goes in params.missingProperty.
         for (String reqName : concrete.effectiveRequired()) {
             if (!obj.containsKey(reqName)) {
                 errors.add(new ValidationError(path, ErrorCode.MISSING_REQUIRED,
-                        "missing required property '" + reqName + "'"));
+                        "missing required property '" + reqName + "'",
+                        Collections.singletonMap("missingProperty", reqName)));
                 if (failFast) return false;
             }
         }

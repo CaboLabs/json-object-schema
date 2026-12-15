@@ -109,6 +109,42 @@ class ErrorPathTest extends TestHelpers {
     }
 
     // ------------------------------------------------------------------
+    // MISSING_REQUIRED: reported at the containing object, with the name in
+    // params.missingProperty, as JSON Schema does (§9.2 Phase 2). See #13.
+    // ------------------------------------------------------------------
+
+    @Test
+    void missing_required_at_root_is_reported_at_root() {
+        ValidationError e = only(validate(map("_type", "Owner")));
+        assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
+        assertEquals("", e.path);
+        assertEquals(Map.of("missingProperty", "age"), e.params);
+        assertEquals("(root): [MISSING_REQUIRED] missing required property 'age'", e.toString());
+    }
+
+    @Test
+    void missing_required_nested_is_reported_at_containing_object() {
+        ValidationError e = only(validate(map("_type", "Owner", "age", 1, "pet", map("_type", "Pet"))));
+        assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
+        assertEquals("/pet", e.path);
+        assertEquals(Map.of("missingProperty", "name"), e.params);
+    }
+
+    @Test
+    void missing_required_in_array_item_is_reported_at_the_item() {
+        ValidationError e = only(validate(map("_type", "Owner", "age", 1, "pets", list(map("_type", "Pet")))));
+        assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
+        assertEquals("/pets/0", e.path);
+        assertEquals(Map.of("missingProperty", "name"), e.params);
+    }
+
+    @Test
+    void other_codes_have_empty_params() {
+        ValidationError e = only(validate(map("_type", "Owner", "age", "x")));
+        assertEquals(Map.of(), e.params);
+    }
+
+    // ------------------------------------------------------------------
     // Graph documents (§8.12.5)
     // ------------------------------------------------------------------
 
@@ -197,5 +233,13 @@ class ErrorPathTest extends TestHelpers {
         ValidationError e = onlyGraphError(graph(list(map("$type", "Base", "$id", "b")), map()));
         assertEquals(ErrorCode.ABSTRACT_TYPE, e.code);
         assertEquals("/roots/0/$type", e.path);
+    }
+
+    @Test
+    void graph_missing_required_is_reported_at_the_object() {
+        ValidationError e = onlyGraphError(graph(list(map("$type", "Employee", "$id", "emp-alice")), map()));
+        assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
+        assertEquals("/roots/0", e.path);
+        assertEquals(Map.of("missingProperty", "age"), e.params);
     }
 }
