@@ -81,9 +81,10 @@ Each `ValidationError` carries:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `path` | `String` | RFC 6901 JSON Pointer to the failing location |
+| `path` | `String` | RFC 6901 JSON Pointer to the failing location. The instance root is `""` (printed as `(root)` by `toString()`); for graph documents the pointer is relative to the graph document root, e.g. `/roots/0/department` |
 | `code` | `String` | One of the `ErrorCode` constants (see below) |
 | `message` | `String` | Human-readable description |
+| `params` | `Map<String, Object>` | Code-specific details; for `MISSING_REQUIRED`, `missingProperty` holds the absent property's name. Empty for other codes, never `null` |
 
 ```java
 for (ValidationError e : errors) {
@@ -91,6 +92,7 @@ for (ValidationError e : errors) {
     System.out.println(e.path);     // "/findings/0"
     System.out.println(e.code);     // "MISSING_REQUIRED"
     System.out.println(e.message);  // "missing required property 'id'"
+    System.out.println(e.params);   // {missingProperty=id}
 }
 ```
 

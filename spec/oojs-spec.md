@@ -1064,7 +1064,18 @@ Validation of a graph document proceeds in two passes:
 2. Construct a synthetic standalone instance by copying the object, replacing `$type` with the schema's discriminator key (e.g., `"_type": "Employee"` if the schema's discriminator is `"_type"`), and removing `$id`. This synthetic instance is what the standard validation algorithm ([§9.2](#sec-9-2)) receives.
 3. Before invoking [§9.2](#sec-9-2), substitute each `$ref-id` expression in the synthetic instance's properties: look up the target object in the index and type-check it against the property's declared TypeRef type. Do **not** recursively re-validate the target object inline — it will be (or has been) validated independently in this same Pass 2 loop. This approach makes cycle handling implicit: no visited-set tracking is required.
 4. Run the standard validation algorithm ([§9.2](#sec-9-2)) on the synthetic instance.
-5. Report errors with paths that identify the object by `$id` and position (e.g. `roots[0]/$id=emp-alice/department`).
+5. Report each error with a JSON Pointer [RFC6901] `path` relative to the root of the **graph document** (not the synthetic instance). A graph document is an ordinary JSON tree: `$ref-id` expressions are data inside it and do not nest one object within another, so every object has exactly one location under the graph root. The pointer for an object is therefore `/roots/<index>` or `/objects/<escaped $id>`, and the path within that object is appended as in [§9.2](#sec-9-2). Because the synthetic instance carries the schema's discriminator key while the graph object carries `$type`, discriminator errors (`UNKNOWN_TYPE`, `ABSTRACT_TYPE`, `TYPE_MISMATCH` on the discriminator) MUST be reported at the object's `$type` member. An error whose location is the object itself (e.g. `MISSING_DISCRIMINATOR`) is reported at the object's pointer.
+
+   For the example in [§8.12.2](#sec-8-12-2):
+
+   | Error location | `path` |
+   |---|---|
+   | `department` of `emp-alice` (first root) | `/roots/0/department` |
+   | `name` of `dept-eng` | `/objects/dept-eng/name` |
+   | `$type` of `emp-bob` (second root) | `/roots/1/$type` |
+   | `emp-bob` itself | `/roots/1` |
+
+   The object's `$id` is not repeated in the path: for `objects` the member name is the `$id`, and for `roots` it is found at `/roots/<index>/$id`. Every reported path resolves against the graph document as written.
 
 Cross-object consistency (bidirectional pairs, referential completeness) remains the application's responsibility, as it is in standalone-instance validation.
 
@@ -1180,40 +1191,58 @@ In standalone instances that use bare ID strings for horizontal references ([§8
 `validate(instance I, type T, registry R) → ValidationResult`
 
 A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` objects. Each `ValidationError` has:
-- `path`: JSON Pointer [RFC6901] to the offending location in the instance.
+- `path`: JSON Pointer [RFC6901] to the offending location in the instance. When validating a graph document, the pointer is relative to the graph document root ([§8.12.5](#sec-8-12-5)).
 - `code`: A machine-readable error code (see [§9.7](#sec-9-7)).
 - `message`: A human-readable description.
+- `params` (optional): An object with machine-readable details specific to the error code, following the convention of common JSON Schema validators. For `MISSING_REQUIRED` it MUST contain `missingProperty`, the name of the absent property. Codes that define no details MAY omit `params` or report it as an empty object.
 
 <a id="sec-9-2"></a>
 ### 9.2 Validation Algorithm
 
+**Error paths**
+
+Paths in error objects follow JSON Pointer [RFC6901] syntax. The root of the instance is represented by the empty string `""`; it is not `"/"`, which in RFC 6901 refers to a member named `""`. A property `foo` at the root is `"/foo"`, a property `bar` of the object in `foo` is `"/foo/bar"`, and the item at index `0` of an array in `foo` is `"/foo/0"`.
+
+The algorithm below carries the pointer of the object being validated in `path`, which is `""` for the instance passed to [§9.1](#sec-9-1). A child location is formed as `path + "/" + escape(token)`, where `escape` replaces `~` with `~0` and then `/` with `~1` ([RFC6901 §3](https://www.rfc-editor.org/rfc/rfc6901#section-3)); array indices are written in decimal. Because an empty `path` is hard to read in human-readable output, implementations MAY display it as `(root)` when formatting an error (e.g. `(root): [MISSING_DISCRIMINATOR] ...`); the `path` value itself MUST remain `""`.
+
 **Phase 1 — Discriminator resolution**
 
-Paths in error objects follow JSON Pointer [RFC6901] syntax. The root of the instance is represented by the empty string `""`. A property `foo` at the root is `"/foo"`.
-
 ```
+# validateInstance(instance I, type T, path, registry R); path = "" at the entry point
 D = I[schema.discriminator]
 if D is absent:
-    error(path="", code=MISSING_DISCRIMINATOR)
+    error(path=path, code=MISSING_DISCRIMINATOR)
 if D is not a string:
-    error(path="/" + schema.discriminator, code=INVALID_DISCRIMINATOR_TYPE)
+    error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
 C = R.lookupByDiscriminatorValue(D)
 if C is null:
-    error(path="/" + schema.discriminator, code=UNKNOWN_TYPE, message="unknown type: D")
+    error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
 if C.abstract == true:
-    error(path="/" + schema.discriminator, code=ABSTRACT_TYPE)
+    error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
 if not isSubtypeOf(C, T, R):
-    error(path="/" + schema.discriminator, code=TYPE_MISMATCH,
+    error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
           message="C is not a subtype of T")
 ```
+
+For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
 **Phase 2 — Required properties**
 
 ```
 for name in effectiveRequired(C):
     if name not in I:
-        error(path="/" + name, code=MISSING_REQUIRED, message="missing required property: name")
+        error(path=path, code=MISSING_REQUIRED, params={"missingProperty": name},
+              message="missing required property: name")
 ```
+
+A missing property has no location in the instance, so, as in JSON Schema (where the error's `instanceLocation` is the object being evaluated), `MISSING_REQUIRED` is reported at the **containing object**, and the property name is given in `params.missingProperty`. For example, validating against a type `Owner` that requires `age` and has a property `pet` of a type that requires `name`:
+
+| Instance | `path` | `params` |
+|---|---|---|
+| `{"_type":"Owner"}` | `""` | `{"missingProperty":"age"}` |
+| `{"_type":"Owner","age":1,"pet":{"_type":"Pet"}}` | `"/pet"` | `{"missingProperty":"name"}` |
+
+This keeps every error path resolvable against the instance.
 
 **Phase 3 — Property validation**
 
@@ -1224,11 +1253,11 @@ for key in I:
         continue
     if key not in effectiveProps:
         if schema.closedWorld:
-            error(path="/" + key, code=ADDITIONAL_PROPERTY)
+            error(path=path + "/" + escape(key), code=ADDITIONAL_PROPERTY)
         else:
             continue
     propDef = effectiveProps[key]
-    validateProperty(I[key], propDef, key, R)
+    validateProperty(I[key], propDef, path + "/" + escape(key), R)
 ```
 
 **Phase 4 — Property-level validation (`validateProperty`)**
@@ -1266,7 +1295,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validate(V, refType, R)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, R)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
@@ -1348,7 +1377,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 | `UNKNOWN_TYPE` | Discriminator value does not match any type in the registry |
 | `ABSTRACT_TYPE` | Discriminator value refers to an abstract type |
 | `TYPE_MISMATCH` | Value's JSON kind does not match the declared type |
-| `MISSING_REQUIRED` | A required property is absent |
+| `MISSING_REQUIRED` | A required property is absent; reported at the containing object, with the name in `params.missingProperty` ([§9.2](#sec-9-2)) |
 | `ADDITIONAL_PROPERTY` | An undeclared property is present (closed-world mode) |
 | `STRING_TOO_SHORT` | String length is below `minLength` |
 | `STRING_TOO_LONG` | String length is above `maxLength` |
