@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * root is the empty string (§9.1, §9.2). For graph documents the pointer is
  * relative to the graph document root (§8.12.5). See issue #12.
  */
-class ErrorPathTest extends TestHelpers {
+class ErrorPathExtraTest extends TestHelpers {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
