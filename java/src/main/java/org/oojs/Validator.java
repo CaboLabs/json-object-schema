@@ -83,12 +83,16 @@ public class Validator {
         }
         graphIndex = index;
 
+        // Paths are RFC 6901 JSON Pointers into the graph document itself
+        // (§8.12.5): a graph document is a plain JSON tree, and $ref-id values
+        // are data inside it, so each top-level object has exactly one
+        // position under the graph root.
         Map<String, Map<String, Object>> positions = new LinkedHashMap<>();
         if (rawRoots instanceof List) {
             List<?> roots = (List<?>) rawRoots;
             for (int i = 0; i < roots.size(); i++) {
                 if (roots.get(i) instanceof Map) {
-                    positions.put("roots/" + i, (Map<String, Object>) roots.get(i));
+                    positions.put("/roots/" + i, (Map<String, Object>) roots.get(i));
                 }
             }
         }
@@ -96,7 +100,7 @@ public class Validator {
             Map<?, ?> objects = (Map<?, ?>) rawObjects;
             for (Map.Entry<?, ?> entry : objects.entrySet()) {
                 if (entry.getValue() instanceof Map) {
-                    positions.put("objects/" + escape(String.valueOf(entry.getKey())),
+                    positions.put("/objects/" + escape(String.valueOf(entry.getKey())),
                             (Map<String, Object>) entry.getValue());
                 }
             }
@@ -133,7 +137,9 @@ public class Validator {
                 continue;
             }
 
-            validateInstance(instance, typedef, schema, path, errors);
+            // The synthetic instance carries the schema's discriminator key, but
+            // the graph object holds "$type": report discriminator errors there.
+            validateInstance(instance, typedef, schema, path, "$type", errors);
         }
 
         graphIndex = null;
@@ -146,6 +152,17 @@ public class Validator {
 
     private boolean validateInstance(Object instance, TypeDef target, Schema schema,
             String path, List<ValidationError> errors) {
+        return validateInstance(instance, target, schema, path, schema.discriminator, errors);
+    }
+
+    /**
+     * @param discKey the member name that holds the discriminator in the
+     *     document being reported on; used only to build error paths. It is the
+     *     schema's discriminator for standalone instances and "$type" for
+     *     top-level graph-document objects.
+     */
+    private boolean validateInstance(Object instance, TypeDef target, Schema schema,
+            String path, String discKey, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
             errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
             return !failFast;
@@ -155,6 +172,7 @@ public class Validator {
 
         // Phase 1: discriminator resolution
         String discName = schema.discriminator;
+        String discPath = path + "/" + escape(discKey);
         if (!obj.containsKey(discName)) {
             errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
                     "missing discriminator property '" + discName + "'"));
@@ -162,24 +180,24 @@ public class Validator {
         }
         Object discVal = obj.get(discName);
         if (!(discVal instanceof String)) {
-            errors.add(new ValidationError(path + "/" + discName, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+            errors.add(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
                     "discriminator property '" + discName + "' must be a string"));
             return !failFast;
         }
         String discStr = (String) discVal;
         TypeDef concrete = registry.lookupByDiscriminatorValue(discStr);
         if (concrete == null) {
-            errors.add(new ValidationError(path + "/" + discName, ErrorCode.UNKNOWN_TYPE,
+            errors.add(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
                     "unknown type '" + discStr + "'"));
             return !failFast;
         }
         if (concrete.abstractType) {
-            errors.add(new ValidationError(path + "/" + discName, ErrorCode.ABSTRACT_TYPE,
+            errors.add(new ValidationError(discPath, ErrorCode.ABSTRACT_TYPE,
                     "type '" + discStr + "' is abstract and cannot be instantiated"));
             return !failFast;
         }
         if (!concrete.isSubtypeOf(target)) {
-            errors.add(new ValidationError(path + "/" + discName, ErrorCode.TYPE_MISMATCH,
+            errors.add(new ValidationError(discPath, ErrorCode.TYPE_MISMATCH,
                     "type '" + discStr + "' is not a subtype of '" + target.name + "'"));
             return !failFast;
         }

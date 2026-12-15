@@ -81,7 +81,7 @@ Each `ValidationError` carries:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `path` | `String` | RFC 6901 JSON Pointer to the failing location |
+| `path` | `String` | RFC 6901 JSON Pointer to the failing location. The instance root is `""` (printed as `(root)` by `toString()`); for graph documents the pointer is relative to the graph document root, e.g. `/roots/0/department` |
 | `code` | `String` | One of the `ErrorCode` constants (see below) |
 | `message` | `String` | Human-readable description |
 

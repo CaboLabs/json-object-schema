@@ -1064,7 +1064,18 @@ Validation of a graph document proceeds in two passes:
 2. Construct a synthetic standalone instance by copying the object, replacing `$type` with the schema's discriminator key (e.g., `"_type": "Employee"` if the schema's discriminator is `"_type"`), and removing `$id`. This synthetic instance is what the standard validation algorithm ([§9.2](#sec-9-2)) receives.
 3. Before invoking [§9.2](#sec-9-2), substitute each `$ref-id` expression in the synthetic instance's properties: look up the target object in the index and type-check it against the property's declared TypeRef type. Do **not** recursively re-validate the target object inline — it will be (or has been) validated independently in this same Pass 2 loop. This approach makes cycle handling implicit: no visited-set tracking is required.
 4. Run the standard validation algorithm ([§9.2](#sec-9-2)) on the synthetic instance.
-5. Report errors with paths that identify the object by `$id` and position (e.g. `roots[0]/$id=emp-alice/department`).
+5. Report each error with a JSON Pointer [RFC6901] `path` relative to the root of the **graph document** (not the synthetic instance). A graph document is an ordinary JSON tree: `$ref-id` expressions are data inside it and do not nest one object within another, so every object has exactly one location under the graph root. The pointer for an object is therefore `/roots/<index>` or `/objects/<escaped $id>`, and the path within that object is appended as in [§9.2](#sec-9-2). Because the synthetic instance carries the schema's discriminator key while the graph object carries `$type`, discriminator errors (`UNKNOWN_TYPE`, `ABSTRACT_TYPE`, `TYPE_MISMATCH` on the discriminator) MUST be reported at the object's `$type` member. An error whose location is the object itself (e.g. `MISSING_DISCRIMINATOR`) is reported at the object's pointer.
+
+   For the example in [§8.12.2](#sec-8-12-2):
+
+   | Error location | `path` |
+   |---|---|
+   | `department` of `emp-alice` (first root) | `/roots/0/department` |
+   | `name` of `dept-eng` | `/objects/dept-eng/name` |
+   | `$type` of `emp-bob` (second root) | `/roots/1/$type` |
+   | `emp-bob` itself | `/roots/1` |
+
+   The object's `$id` is not repeated in the path: for `objects` the member name is the `$id`, and for `roots` it is found at `/roots/<index>/$id`. Every reported path resolves against the graph document as written.
 
 Cross-object consistency (bidirectional pairs, referential completeness) remains the application's responsibility, as it is in standalone-instance validation.
 
@@ -1180,7 +1191,7 @@ In standalone instances that use bare ID strings for horizontal references ([§8
 `validate(instance I, type T, registry R) → ValidationResult`
 
 A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` objects. Each `ValidationError` has:
-- `path`: JSON Pointer [RFC6901] to the offending location in the instance.
+- `path`: JSON Pointer [RFC6901] to the offending location in the instance. When validating a graph document, the pointer is relative to the graph document root ([§8.12.5](#sec-8-12-5)).
 - `code`: A machine-readable error code (see [§9.7](#sec-9-7)).
 - `message`: A human-readable description.
 
