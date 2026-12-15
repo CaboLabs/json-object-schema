@@ -122,6 +122,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 **Schema registry**: A collection of loaded schemas indexed by their `$id` URI.
 
+**Schema scope**: The set of types that exist for a schema: the types it defines and the types of the schemas it imports, directly or transitively (see [§10.5](#sec-10-5)).
+
 **Effective required set**: For a type T, the union of all `required` arrays in T's inheritance chain (from root to T inclusive).
 
 **Effective property set**: For a type T, the union of all `properties` maps in T's inheritance chain.
@@ -156,7 +158,7 @@ An array type is an ordered, homogeneous collection of values of a single item t
 <a id="sec-3-3"></a>
 ### 3.3 Type References
 
-A type reference names a type defined in the current schema or in an imported schema. References are resolved by the schema registry at schema load time. A type reference in a property definition enables polymorphic dispatch: the property accepts instances of the referenced type or any concrete subtype thereof.
+A type reference names a type defined in the current schema or in an imported schema. References are resolved by the schema registry at schema load time. A type reference in a property definition enables polymorphic dispatch: the property accepts instances of the referenced type or any concrete subtype thereof that is in the scope of the schema validated against ([§10.5](#sec-10-5)).
 
 <a id="sec-3-4"></a>
 ### 3.4 Type Hierarchy
@@ -266,7 +268,7 @@ Versions follow Semantic Versioning [SEMVER], applied to the data the schema acc
 
 A released version is immutable: any change produces a new version, with a new `$id` ([§4.3](#sec-4-3)). Data created for a version remains valid against that version and is not re-validated against later ones; data migrated to a new version is updated to that version's rules and re-declares its `$schema` and `$version` ([§8.14](#sec-8-14)).
 
-The `$id` is the schema's technical identity and is globally unique. The `title` together with the `$version` (e.g. "openEHR Data Types 1.0.2") is its semantic identity for people; it is not guaranteed to be unique, but helps manage the versions of different schemas.
+The `$id` is the schema's technical identity and is globally unique. The `title` together with the `$version` (e.g. "openEHR Data Types 1.0.2") is its semantic identity for people; it is not guaranteed to be unique, but helps manage the versions of different schemas. A processor MAY let callers select a loaded schema by `title` and `$version`; if more than one loaded schema has that pair, it MUST report an ambiguity error and MUST NOT pick one ([§10.5](#sec-10-5)).
 
 <a id="sec-5"></a>
 ## 5. Type Definitions
@@ -313,7 +315,7 @@ An abstract type MAY be used as the declared type of a property. In that case, o
 
 Overrides the discriminator value for this type. When absent, the discriminator value defaults to the type name as declared in the `types` map (or `"<alias>.<TypeName>"` for imported types; see [§7.3](#sec-7-3)).
 
-The discriminator value MUST be unique across all types in the combined registry (same schema + all imports). Two types with the same discriminator value MUST NOT appear in the same registry (see [§7.4](#sec-7-4) for the uniqueness rule and [§10.2](#sec-10-2) for when it is enforced).
+The discriminator value MUST be unique across all types in a schema scope (same schema + all imports). Two types with the same discriminator value MUST NOT appear in the same scope; they MAY appear in the same registry if no scope contains both (see [§7.4](#sec-7-4) for the uniqueness rule and [§10.2](#sec-10-2) for when it is enforced).
 
 <a id="sec-5-5"></a>
 ### 5.5 `properties`
@@ -514,13 +516,13 @@ The discriminator is a property whose name matches the schema's `discriminator` 
 
 It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
 
-A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema, counting every document the schema consists of (all schema documents loaded together in the registry, [§10](#sec-10)).
+A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the scope of the schema validated against, i.e. that schema and the schemas it imports, directly or transitively ([§10.5](#sec-10-5)). A subtype declared in a schema outside that scope does not count, even if that schema is loaded in the same registry, and even if it imports the schema that declares the type.
 
 When the discriminator is present, it is always resolved and checked as in [§7.5](#sec-7-5), including where it could have been omitted: its value MUST be a string naming a concrete type that is the declared type or one of its subtypes.
 
 The discriminator property is implicitly part of every type's effective property set and is string-valued. Validators MUST reject an instance that lacks it where it is required, with `MISSING_DISCRIMINATOR` ([§9.7](#sec-9-7)).
 
-> **Schema evolution**: adding a subtype to a type `T` makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
+> **Schema evolution**: adding a subtype to a type `T`, within the scope of a schema, makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
 
 <a id="sec-7-3"></a>
 ### 7.3 Discriminator Value
@@ -534,20 +536,22 @@ For types imported from another schema, the discriminator value defaults to `"<a
 <a id="sec-7-4"></a>
 ### 7.4 Uniqueness
 
-Discriminator values MUST be unique across the combined set of all types in all schemas loaded into the same registry. A registry loader MUST report an error if a collision is detected.
+Discriminator values MUST be unique across all types in a schema scope ([§10.5](#sec-10-5)). A registry loader MUST report an error if loading a schema would produce a collision in the scope of any loaded schema.
+
+Uniqueness is not required across the registry. Two schemas that are not in a common scope, such as two unrelated schemas or two versions of the same schema, MAY define types with the same discriminator value and MUST be loadable into the same registry.
 
 <a id="sec-7-5"></a>
 ### 7.5 Dispatch Algorithm
 
-Given an instance `I` and a target type `T`:
+Given an instance `I`, a target type `T`, and the scope `S` of the schema validated against ([§10.5](#sec-10-5)):
 
 1. Read `I[discriminator]` → value `D`. If absent: when the discriminator may be omitted ([§7.2](#sec-7-2)), let `C = T` and continue at step 5; otherwise report `MISSING_DISCRIMINATOR` and stop. If not a string, report `INVALID_DISCRIMINATOR_TYPE` and stop.
-2. Locate type `C` in the registry where `C.discriminatorValue == D`. If not found, report `UNKNOWN_TYPE`.
+2. Locate type `C` in `S` where `C.discriminatorValue == D`. If not found, report `UNKNOWN_TYPE`. Types of loaded schemas that are not in `S` MUST NOT be considered.
 3. Verify that `C` is not abstract. If `C.abstract == true`, report `ABSTRACT_TYPE`.
 4. Verify that `C` is `T` or a subtype of `T` (C appears in the subtree rooted at T in the type hierarchy). If not, report `TYPE_MISMATCH`.
 5. Validate `I` against `C`.
 
-The complexity of step 2 is O(1) when the registry indexes types by discriminator value (RECOMMENDED).
+The complexity of step 2 is O(1) when the registry indexes the types of each scope by discriminator value (RECOMMENDED).
 
 ---
 
@@ -1104,7 +1108,7 @@ Validation of a graph document first checks the declaration on the graph documen
 
 **Pass 2 — Per-object validation**: For each object in `roots` (and `objects` if present), in any order:
 
-1. Read `$type` to determine the type name, then look up the corresponding type definition in the schema registry. If `$type` is absent or the type is unknown, emit the appropriate error and skip this object.
+1. Read `$type` to determine the type name, then look up the corresponding type definition in the scope of the schema the graph document is validated against ([§10.5](#sec-10-5)). The targets of `$ref-id` expressions are resolved in the same scope. If `$type` is absent or the type is unknown, emit the appropriate error and skip this object.
 2. Construct a synthetic standalone instance by copying the object, replacing `$type` with the schema's discriminator key (e.g., `"_type": "Employee"` if the schema's discriminator is `"_type"`), and removing `$id`. This synthetic instance is what the standard validation algorithm ([§9.2](#sec-9-2)) receives.
 3. Before invoking [§9.2](#sec-9-2), substitute each `$ref-id` expression in the synthetic instance's properties: look up the target object in the index and type-check it against the property's declared TypeRef type. Do **not** recursively re-validate the target object inline — it will be (or has been) validated independently in this same Pass 2 loop. This approach makes cycle handling implicit: no visited-set tracking is required.
 4. Run the standard validation algorithm ([§9.2](#sec-9-2)) on the synthetic instance.
@@ -1266,9 +1270,11 @@ JSON Schema has no equivalent: it associates instances with schemas only outside
 <a id="sec-9-1"></a>
 ### 9.1 Entry Point
 
-`validate(instance I, type T, registry R) → ValidationResult`
+`validate(instance I, type T, schema V, registry R) → ValidationResult`
 
-`I` is the root of a document, which declares the schema and version it conforms to ([§8.14](#sec-8-14)); `T`'s schema is the schema the declaration is checked against.
+`I` is the root of a document, which declares the schema and version it conforms to ([§8.14](#sec-8-14)). `V` is the schema validated against: the declaration is checked against it, and its scope `S = scope(V, R)` ([§10.5](#sec-10-5)) determines which types exist for the whole validation, including inside values whose types are defined in imported schemas.
+
+`T` MUST be a type in `S`. If it is not, the validator MUST report `UNKNOWN_TYPE` and MUST NOT validate the instance as `T`.
 
 A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` objects. Each `ValidationError` has:
 - `path`: JSON Pointer [RFC6901] to the offending location in the instance. When validating a graph document, the pointer is relative to the graph document root ([§8.12.5](#sec-8-12-5)).
@@ -1304,30 +1310,31 @@ if any error above:
 **Phase 1 — Discriminator resolution**
 
 ```
-# validateInstance(instance I, type T, path, registry R, embedded)
+# validateInstance(instance I, type T, path, scope S, embedded)
+#   S is the scope of the schema validated against, unchanged by recursion.
 #   path = "" and embedded = false at the entry point (the document root);
 #   embedded = false for top-level graph-document objects;
 #   embedded = true for type-reference values and array items (Phase 4).
 D = I[schema.discriminator]
 if D is absent:
-    if embedded and T.abstract == false and not hasSubtypes(T, R):
+    if embedded and T.abstract == false and not hasSubtypes(T, S):
         C = T                 # §7.2: the declared type is the only possible type
     else:
         error(path=path, code=MISSING_DISCRIMINATOR)
 else:
     if D is not a string:
         error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
-    C = R.lookupByDiscriminatorValue(D)
+    C = S.lookupByDiscriminatorValue(D)
     if C is null:
         error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
     if C.abstract == true:
         error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
-    if not isSubtypeOf(C, T, R):
+    if not isSubtypeOf(C, T):
         error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
               message="C is not a subtype of T")
 ```
 
-`hasSubtypes(T, R)` is true when some type in `R` has `T` as its supertype ([§7.2](#sec-7-2)).
+`hasSubtypes(T, S)` is true when some type in `S` has `T` as its supertype ([§7.2](#sec-7-2)).
 
 For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
@@ -1364,13 +1371,13 @@ for key in I:
         else:
             continue
     propDef = effectiveProps[key]
-    validateProperty(I[key], propDef, path + "/" + escape(key), R)
+    validateProperty(I[key], propDef, path + "/" + escape(key), S)
 ```
 
 **Phase 4 — Property-level validation (`validateProperty`)**
 
 ```
-function validateProperty(value V, propertyDefinition P, path, registry R):
+function validateProperty(value V, propertyDefinition P, path, scope S):
     if P is IdRefProperty:          # refType — typed horizontal reference
         if V is not a string:
             error(path, code=TYPE_MISMATCH)
@@ -1393,7 +1400,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if P.uniqueItems == true and V contains duplicates:
             error(path, code=ARRAY_DUPLICATE_ITEMS)
         for i, item in V:
-            validateProperty(item, P.items, path + "/" + i, R)
+            validateProperty(item, P.items, path + "/" + i, S)
 
     else if P.type in PRIMITIVE_TYPES:
         validatePrimitive(V, P, path)
@@ -1402,7 +1409,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validateInstance(V, refType, path, R, embedded=true)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, S, embedded=true)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
@@ -1449,9 +1456,9 @@ function validatePrimitive(value V, propertyDefinition P, path):
 <a id="sec-9-4"></a>
 ### 9.4 Subtype Check
 
-`isSubtypeOf(C, T, registry)` is true if and only if:
+`isSubtypeOf(C, T)` is true if and only if:
 - `C` equals `T`, or
-- `C.supertype` is defined and `isSubtypeOf(C.supertype, T, registry)` is true.
+- `C.supertype` is defined and `isSubtypeOf(C.supertype, T)` is true.
 
 This check is O(depth of hierarchy) and terminates because the hierarchy is acyclic.
 
@@ -1481,7 +1488,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 |------|---------|
 | `MISSING_DISCRIMINATOR` | Instance has no discriminator property where one is required ([§7.2](#sec-7-2)) |
 | `INVALID_DISCRIMINATOR_TYPE` | Discriminator property value is not a string |
-| `UNKNOWN_TYPE` | Discriminator value does not match any type in the registry |
+| `UNKNOWN_TYPE` | Discriminator value does not match any type in the scope of the schema validated against, or the root type is not in that scope |
 | `ABSTRACT_TYPE` | Discriminator value refers to an abstract type |
 | `TYPE_MISMATCH` | Value's JSON kind does not match the declared type |
 | `MISSING_REQUIRED` | A required property is absent; reported at the containing object, with the name in `params.missingProperty` ([§9.2](#sec-9-2)) |
@@ -1526,7 +1533,9 @@ When loading a schema:
 4. Resolve `imports`: for each alias → URI, load the target schema (recursively) and register the alias mapping.
 5. Resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty) within `properties`. Report unresolved references as load errors.
 6. Build the type hierarchy. Detect and report cycles.
-7. Check discriminator value uniqueness across all loaded schemas.
+7. Check discriminator value uniqueness within the scope of each loaded schema ([§7.4](#sec-7-4)).
+
+If any step fails, the schema MUST NOT remain in the registry.
 8. Index types by discriminator value (O(1) lookup).
 
 > **Note — $id collision behaviour**: Step 3 allows two strategies. Idempotent mode (skip if already loaded) is the RECOMMENDED default because it allows schemas to be loaded in any order without tracking dependencies. Strict mode (error on duplicate) is valid but places the ordering burden on the caller. What MUST NOT happen in either mode is silently replacing an already-registered schema with a different schema that shares its `$id` — this would invalidate previously resolved type references and produce undefined validator behaviour. Implementations SHOULD document which mode they implement.
@@ -1542,6 +1551,31 @@ Two schemas MAY import each other (A imports B, B imports A) provided that:
 ### 10.4 Cross-Schema Type References
 
 A property of type `"core.Entity"` refers to the type named `Entity` in the schema loaded under the alias `core`. The discriminator value for that type follows the rule in [§7.3](#sec-7-3): if the `core` schema's `Entity` type definition sets `discriminatorValue`, that value is used as-is; otherwise the discriminator value defaults to `"core.Entity"` (the alias followed by a dot followed by the type name as declared in the source schema). The prefix used is the **local alias** as declared in the importing schema's `imports` map, not any canonical prefix from the source schema.
+
+<a id="sec-10-5"></a>
+### 10.5 Schema Scope and Isolation
+
+A registry MAY hold any number of schemas, including unrelated schemas and several versions of the same schema. They are isolated from each other.
+
+The **scope** of a schema `V` is the set of types defined in `V` and in every schema that `V` imports, directly or transitively. Only the types in the scope of `V` exist for a validation against `V`: discriminator resolution ([§7.5](#sec-7-5)), the subtypes of a type ([§7.2](#sec-7-2)), the admissible root types ([§9.1](#sec-9-1)), and graph-document objects ([§8.12.5](#sec-8-12-5)) are all determined within it.
+
+Imports are directional. If `C` imports `A`, the types of `A` are in the scope of `C`, and the types of `C` are not in the scope of `A`.
+
+It follows that loading a schema into a registry MUST NOT change the result of validating a document against a schema that does not import it, directly or transitively.
+
+For example, with these schemas loaded together:
+
+| Schema | Imports | Defines |
+|---|---|---|
+| `A` | — | `Value` (abstract), `Text extends Value` |
+| `B` | — | `Invoice` |
+| `C` | `a` → `A` | `Money extends a.Value` |
+
+- The scope of `A` is `Value`, `Text`. A document declaring `A` cannot use `Money` or `Invoice`.
+- The scope of `B` is `Invoice`.
+- The scope of `C` is `Value`, `Text`, `Money`. A document declaring `C` can use `Money` where a `Value` is expected.
+
+The schema that determines the scope is identified by its `$id`. A processor MAY also let callers select it by `title` and `$version` ([§4.7](#sec-4-7)); since that pair is not guaranteed to be unique, a pair matching more than one loaded schema MUST be reported as an error.
 
 ---
 
