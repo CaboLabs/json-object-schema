@@ -12,9 +12,9 @@ This document defines the core concepts of OOJS using an informal but precise vo
 
 A **Schema** is the top-level container. It declares a namespace of named types and provides schema-level metadata. A schema has:
 
-- A unique identifier (`$id`) — a URI
-- An optional human-readable `title` and `description`
-- A `version` string
+- A unique identifier (`$id`) — a URI; its technical identity. Each released version has its own `$id`
+- A **version** (`$version`) — `MAJOR.MINOR.PATCH` following Semantic Versioning; a released version is immutable
+- An optional human-readable `title` (the schema's name) and `description`. The name together with the version (e.g. "openEHR Data Types 1.0.2") is the schema's semantic identity for people
 - A set of **Type Definitions**
 - An optional set of **imports** (references to other schemas)
 - The **discriminator** property name used by its instances (default `_type`, see §2.8.1)
@@ -114,7 +114,7 @@ A type **has subtypes** when it is the supertype of any other type in the schema
 
 ## 3. Instance Model
 
-An **instance** is a JSON value that is claimed to conform to a named type. An instance is valid with respect to a type `T` if and only if:
+An **instance** is a JSON value that is claimed to conform to a named type. The root of a document also declares the schema and version it conforms to (`$schema` and `$version`, see §3.2); the document is only validated against that schema version. An instance is valid with respect to a type `T` if and only if:
 
 1. The instance is a JSON object
 2. Its actual type `C` is a concrete type where `C = T` or `C` is a descendant of `T`. `C` is given by the discriminator; where the discriminator may be omitted (§2.8.1) and is absent, `C = T`
@@ -124,7 +124,15 @@ An **instance** is a JSON value that is claimed to conform to a named type. An i
 
 ### 3.1 Graph Documents
 
-A **graph document** is a single JSON document holding several interconnected instances. Its top-level objects are listed in `roots` and `objects`; each carries a graph-scoped identifier (`$id`) and its type (`$type`), and they reference each other with `{ "$ref-id": "<id>" }` instead of embedding. Shared objects are therefore stored once, and cycles between objects are allowed. Every top-level object is validated independently against the type named by its `$type`; a `$ref-id` is checked against the target's `$type` but the target is not re-validated inline.
+A **graph document** is a single JSON document holding several interconnected instances. Its top-level objects are listed in `roots` and `objects`; each carries a graph-scoped identifier (`$id`) and its type (`$type`), and they reference each other with `{ "$ref-id": "<id>" }` instead of embedding. Shared objects are therefore stored once, and cycles between objects are allowed. Every top-level object is validated independently against the type named by its `$type`; a `$ref-id` is checked against the target's `$type` but the target is not re-validated inline. The graph declares its schema and version once, on the graph root; all its objects conform to that one schema version.
+
+### 3.2 Schema and Version Declaration
+
+JSON Schema has no metadata in the data: a document does not say which schema, or which version of it, it conforms to. OOJS formalizes that layer so that data is never checked against a schema version it was not created for:
+
+- every document root declares `$schema` (the schema's `$id`) and `$version` (the schema's version); in a graph document they are declared once on the graph root
+- validation checks the declaration first; a missing or different declaration is an error, and the contents are then not validated
+- data created for a version stays valid against that version; migrating it to a new version means updating it to the new version's rules and re-declaring `$schema` and `$version`
 
 ---
 
@@ -132,7 +140,8 @@ A **graph document** is a single JSON document holding several interconnected in
 
 ```
 Schema
-  ├── id: URI
+  ├── id: URI                             (technical identity, one per version)
+  ├── version: MAJOR.MINOR.PATCH
   ├── discriminator: string               (default "_type")
   ├── closedWorld: boolean                (default true)
   ├── metadata: Metadata?
@@ -184,3 +193,4 @@ PrimitiveType
 | Closed-world by default | Stricter validation catches modeling errors earlier; open-world mode opt-in |
 | No multiple roots | Each type hierarchy is a tree; simpler tooling and reasoning |
 | JSON format for schemas | Consistent with JSON Schema; no new parser required; tooling reuse |
+| Versioned schemas, declared by data | Each schema version has its own `$id` and an immutable `MAJOR.MINOR.PATCH` version; documents declare the `$schema` and `$version` they conform to, which JSON Schema lacks, so data is never validated against the wrong schema version |
