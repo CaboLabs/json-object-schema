@@ -22,7 +22,7 @@ class ErrorPathExtraTest extends TestHelpers {
 
     private static Map<String, Object> ownerSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "u",
                 "types", map(
                         "Pet", map(
@@ -41,7 +41,7 @@ class ErrorPathExtraTest extends TestHelpers {
     private static List<ValidationError> validate(Map<String, Object> instance) {
         Registry r = makeRegistry(ownerSchema());
         Schema schema = r.getSchema("u");
-        return new Validator(r).validate(instance, schema.types.get("Owner"), schema);
+        return new Validator(r).validate(declared(instance, schema), schema.types.get("Owner"), schema);
     }
 
     private static ValidationError only(List<ValidationError> errs) {
@@ -60,7 +60,7 @@ class ErrorPathExtraTest extends TestHelpers {
     void root_value_not_an_object_is_empty_string() {
         Registry r = makeRegistry(ownerSchema());
         Schema schema = r.getSchema("u");
-        ValidationError e = only(new Validator(r).validate(list(), schema.types.get("Owner"), schema));
+        ValidationError e = only(new Validator(r).validate(declared(list(), schema), schema.types.get("Owner"), schema));
         assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
         assertEquals("", e.path);
     }
@@ -150,7 +150,7 @@ class ErrorPathExtraTest extends TestHelpers {
 
     private static Map<String, Object> graphSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "g",
                 "types", map(
                         "Base", map("abstract", true,
@@ -168,7 +168,7 @@ class ErrorPathExtraTest extends TestHelpers {
     private static ValidationError onlyGraphError(Map<String, Object> graphDoc) {
         Registry r = makeRegistry(graphSchema());
         Schema schema = r.getSchema("g");
-        ValidationError e = only(new Validator(r).validateGraphDocument(graphDoc, schema));
+        ValidationError e = only(new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema));
         // The pointer must resolve against the graph document as written.
         JsonNode target = MAPPER.<JsonNode>valueToTree(graphDoc).at(e.path);
         assertFalse(target.isMissingNode(), "path " + e.path + " does not resolve in the graph document");

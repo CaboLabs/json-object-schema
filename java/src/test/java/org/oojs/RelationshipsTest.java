@@ -21,7 +21,7 @@ class RelationshipsTest extends TestHelpers {
 
     private Map<String, Object> verticalSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/vertical",
                 "types", map(
                         "Motor", map(
@@ -43,7 +43,7 @@ class RelationshipsTest extends TestHelpers {
 
     private Map<String, Object> horizontalSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/horizontal",
                 "types", map(
                         "Person", map(
@@ -69,7 +69,7 @@ class RelationshipsTest extends TestHelpers {
 
     private Map<String, Object> unidirectionalSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/unidirectional",
                 "types", map(
                         "Customer", map(
@@ -100,7 +100,7 @@ class RelationshipsTest extends TestHelpers {
                         map("_type", "Wheel", "size", 18),
                         map("_type", "Wheel", "size", 18)));
 
-        assertEquals(List.of(), new Validator(r).validate(car, schema.types.get("Car"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema));
     }
 
     @Test
@@ -118,7 +118,7 @@ class RelationshipsTest extends TestHelpers {
                         map("_type", "Wheel", "size", 18),
                         map("_type", "Wheel", "size", 18)));
 
-        List<ValidationError> errs = new Validator(r).validate(car, schema.types.get("Car"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema);
         assertFalse(errs.isEmpty());
         assertEquals(ErrorCode.MISSING_REQUIRED, errs.get(0).code);
     }
@@ -137,7 +137,7 @@ class RelationshipsTest extends TestHelpers {
                         map("_type", "Wheel", "size", 18),
                         map("_type", "Wheel", "size", 18)));
 
-        List<ValidationError> errs = new Validator(r).validate(car, schema.types.get("Car"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema);
         assertFalse(errs.isEmpty());
         assertEquals(ErrorCode.ARRAY_TOO_SHORT, errs.get(0).code);
     }
@@ -157,7 +157,7 @@ class RelationshipsTest extends TestHelpers {
                         map("_type", "Wheel", "size", 18),
                         map("_type", "Wheel", "size", 5)));
 
-        List<ValidationError> errs = new Validator(r).validate(car, schema.types.get("Car"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema);
         assertTrue(hasCode(errs, ErrorCode.BELOW_MINIMUM));
     }
 
@@ -171,7 +171,7 @@ class RelationshipsTest extends TestHelpers {
                 "make", "Acme",
                 "ownerId", "person-1");
 
-        assertEquals(List.of(), new Validator(r).validate(car, schema.types.get("Car"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema));
     }
 
     @Test
@@ -184,7 +184,7 @@ class RelationshipsTest extends TestHelpers {
                 "make", "Acme",
                 "ownerId", 12345);
 
-        List<ValidationError> errs = new Validator(r).validate(car, schema.types.get("Car"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -199,7 +199,7 @@ class RelationshipsTest extends TestHelpers {
                 "carIds", list("car-1", "car-2", "car-3"),
                 "personIds", list("person-1"));
 
-        assertEquals(List.of(), new Validator(r).validate(fleet, schema.types.get("Fleet"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(fleet, schema), schema.types.get("Fleet"), schema));
     }
 
     @Test
@@ -212,7 +212,7 @@ class RelationshipsTest extends TestHelpers {
                 "name", "Bad Fleet",
                 "carIds", list("car-1", 42));
 
-        List<ValidationError> errs = new Validator(r).validate(fleet, schema.types.get("Fleet"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(fleet, schema), schema.types.get("Fleet"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -226,7 +226,7 @@ class RelationshipsTest extends TestHelpers {
                 "amount", 450.0,
                 "customerId", "cust-1");
 
-        assertEquals(List.of(), new Validator(r).validate(invoice, schema.types.get("Invoice"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(invoice, schema), schema.types.get("Invoice"), schema));
     }
 
     @Test
@@ -238,7 +238,7 @@ class RelationshipsTest extends TestHelpers {
                 "customerId", "cust-1",
                 "name", "Acme Corp");
 
-        assertEquals(List.of(), new Validator(r).validate(customer, schema.types.get("Customer"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(customer, schema), schema.types.get("Customer"), schema));
     }
 
     @Test
@@ -257,8 +257,8 @@ class RelationshipsTest extends TestHelpers {
                 "make", "Acme",
                 "ownerId", "person-99");
 
-        assertEquals(List.of(), new Validator(r).validate(person, schema.types.get("Person"), schema));
-        assertEquals(List.of(), new Validator(r).validate(car, schema.types.get("Car"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(person, schema), schema.types.get("Person"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(car, schema), schema.types.get("Car"), schema));
     }
 
     @Test
@@ -277,7 +277,7 @@ class RelationshipsTest extends TestHelpers {
             if (dv == null || !schema.types.containsKey(dv)) {
                 continue;
             }
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(dv), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(dv), schema);
             assertEquals(List.of(), errs);
         }
     }
@@ -299,7 +299,7 @@ class RelationshipsTest extends TestHelpers {
             if (dv == null || !schema.types.containsKey(dv)) {
                 continue;
             }
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(dv), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(dv), schema);
             assertFalse(errs.isEmpty());
         }
     }
@@ -320,7 +320,7 @@ class RelationshipsTest extends TestHelpers {
             if (dv == null || !schema.types.containsKey(dv)) {
                 continue;
             }
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(dv), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(dv), schema);
             assertEquals(List.of(), errs);
         }
     }
@@ -341,7 +341,7 @@ class RelationshipsTest extends TestHelpers {
             if (dv == null || !schema.types.containsKey(dv)) {
                 continue;
             }
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(dv), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(dv), schema);
             assertFalse(errs.isEmpty());
         }
     }

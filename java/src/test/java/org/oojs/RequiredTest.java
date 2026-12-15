@@ -20,7 +20,7 @@ class RequiredTest extends TestHelpers {
     }
 
     private List<ValidationError> doValidate(Object instance) {
-        return new Validator(r).validate(instance, schema.types.get("Animal"), schema);
+        return new Validator(r).validate(declared(instance, schema), schema.types.get("Animal"), schema);
     }
 
     @Test void missing_own_required() {

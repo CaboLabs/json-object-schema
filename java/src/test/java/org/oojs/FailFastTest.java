@@ -14,7 +14,7 @@ class FailFastTest extends TestHelpers {
         Registry r = (Registry) ar[0];
         Schema schema = (Schema) ar[1];
         List<ValidationError> errs = new Validator(r, true).validate(
-                map("_type", "Dog"), schema.types.get("Animal"), schema);
+                declared(map("_type", "Dog"), schema), schema.types.get("Animal"), schema);
         assertEquals(1, errs.size());
     }
 
@@ -23,7 +23,7 @@ class FailFastTest extends TestHelpers {
         Registry r = (Registry) ar[0];
         Schema schema = (Schema) ar[1];
         List<ValidationError> errs = new Validator(r, false).validate(
-                map("_type", "Dog"), schema.types.get("Animal"), schema);
+                declared(map("_type", "Dog"), schema), schema.types.get("Animal"), schema);
         assertTrue(errs.size() >= 2);
     }
 }

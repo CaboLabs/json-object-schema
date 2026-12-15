@@ -24,7 +24,7 @@ class SubtypeCheckTest extends TestHelpers {
 
     @Test void transitive() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/deep",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/deep",
                 "types", map(
                         "A", map("abstract", true),
                         "B", map("extends", "A"),

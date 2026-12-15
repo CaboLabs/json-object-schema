@@ -15,7 +15,7 @@ class CycleTest extends TestHelpers {
     void self_referential_type_schema_loads_without_error() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/self-ref",
                 "types", map(
                         "Employee", map(
@@ -32,7 +32,7 @@ class CycleTest extends TestHelpers {
     void two_type_cycle_schema_loads_without_error() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/two-cycle",
                 "types", map(
                         "Employee", map(
@@ -56,7 +56,7 @@ class CycleTest extends TestHelpers {
     void three_type_cycle_schema_loads_without_error() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/three-cycle",
                 "types", map(
                         "A", map("properties", map("id", map("type", "string"), "b", map("type", "B")), "required", list("id")),
@@ -72,7 +72,7 @@ class CycleTest extends TestHelpers {
     void self_referential_type_instance_no_manager_valid() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/self-ref2",
                 "types", map(
                         "Employee", map(
@@ -87,7 +87,7 @@ class CycleTest extends TestHelpers {
                 "employeeId", "E-001",
                 "name", "Alice");
 
-        List<ValidationError> errs = new Validator(r).validate(employee, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(employee, schema), schema.types.get("Employee"), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -95,7 +95,7 @@ class CycleTest extends TestHelpers {
     void self_referential_type_instance_depth_three_valid() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/self-ref3",
                 "types", map(
                         "Employee", map(
@@ -118,7 +118,7 @@ class CycleTest extends TestHelpers {
                                 "employeeId", "E-003",
                                 "name", "Carol")));
 
-        List<ValidationError> errs = new Validator(r).validate(alice, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(alice, schema), schema.types.get("Employee"), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -126,7 +126,7 @@ class CycleTest extends TestHelpers {
     void three_type_cycle_instance_valid() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/three-cycle-inst",
                 "types", map(
                         "A", map("properties", map("id", map("type", "string"), "b", map("type", "B")), "required", list("id")),
@@ -141,7 +141,7 @@ class CycleTest extends TestHelpers {
                         "id", "b-1",
                         "c", map("_type", "C", "id", "c-1")));
 
-        List<ValidationError> errs = new Validator(r).validate(instance, schema.types.get("A"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(instance, schema), schema.types.get("A"), schema);
         assertEquals(List.of(), errs);
     }
 }

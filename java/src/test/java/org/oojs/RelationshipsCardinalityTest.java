@@ -60,7 +60,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
             Map<String, Object> clean = new LinkedHashMap<>(inst);
             clean.remove("_comment");
             String typeName = (String) clean.get("_type");
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(typeName), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(typeName), schema);
             assertEquals(List.of(), errs, "Expected valid: " + inst.get("_comment"));
         }
     }
@@ -75,7 +75,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
             Map<String, Object> clean = new LinkedHashMap<>(inst);
             clean.remove("_comment");
             String typeName = (String) clean.getOrDefault("_type", "Employee");
-            List<ValidationError> errs = new Validator(r).validate(clean, schema.types.get(typeName), schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), schema.types.get(typeName), schema);
             assertFalse(errs.isEmpty(), "Expected errors: " + inst.get("_comment"));
         }
     }
@@ -93,7 +93,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "address", map("_type", "Address", "street", "1 Main St", "city", "Springfield"));
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -104,7 +104,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "name", "Bob",
                 "department", "dept-ops");
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -116,7 +116,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "address", map("_type", "Address", "city", "Springfield")); // street absent
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.MISSING_REQUIRED));
     }
 
@@ -129,7 +129,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "address", map("_type", "Badge", "badgeId", "b-1", "label", "X"));
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -142,7 +142,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "address", "not-an-object");
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -161,7 +161,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                         map("_type", "Badge", "badgeId", "b-1", "label", "Safety", "level", 3),
                         map("_type", "Badge", "badgeId", "b-2", "label", "Leader")));
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -173,7 +173,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-hr",
                 "badges", list());
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -187,7 +187,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                         map("_type", "Badge", "badgeId", "b-ok", "label", "OK"),
                         map("_type", "Badge", "badgeId", "b-bad"))); // label absent
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.MISSING_REQUIRED));
     }
 
@@ -202,7 +202,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "badges", list(
                         map("_type", "Badge", "badgeId", "b-1", "label", "Expert", "level", 10)));
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.ABOVE_MAXIMUM));
     }
 
@@ -215,7 +215,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "badges", map("_type", "Badge", "badgeId", "b-1", "label", "X"));
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -231,7 +231,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "name", "Karen",
                 "department", "dept-eng");
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -241,7 +241,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "employeeId", "emp-021",
                 "name", "Leo"); // department absent
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.MISSING_REQUIRED));
     }
 
@@ -253,7 +253,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "name", "Mia",
                 "department", 42);
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -265,7 +265,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "name", "Nick",
                 "department", list("dept-eng"));
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -278,7 +278,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "name", "Olivia",
                 "department", "");
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.STRING_TOO_SHORT));
     }
 
@@ -295,7 +295,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "projects", list("proj-alpha", "proj-beta", "proj-gamma"));
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -307,7 +307,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "projects", list());
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 
     @Test
@@ -319,7 +319,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "projects", list("proj-ok", 99));
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -332,7 +332,7 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-eng",
                 "projects", "proj-alpha");
 
-        List<ValidationError> errs = new Validator(r).validate(emp, schema.types.get("Employee"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -349,6 +349,6 @@ class RelationshipsCardinalityTest extends TestHelpers {
                 "department", "dept-rd",
                 "projects", list("proj-x", "proj-y"));
 
-        assertEquals(List.of(), new Validator(r).validate(emp, schema.types.get("Employee"), schema));
+        assertEquals(List.of(), new Validator(r).validate(declared(emp, schema), schema.types.get("Employee"), schema));
     }
 }

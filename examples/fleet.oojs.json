@@ -1,6 +1,7 @@
 {
   "$oojs":  "1.0",
   "$id":    "https://example.org/schemas/fleet",
+  "$version": "1.0.0",
   "title":  "Fleet Domain — Horizontal Relationships",
   "description": "Demonstrates horizontal (non-hierarchical/reference-by-ID) has-one and has-many relationships. Objects reference each other via opaque string IDs. The referenced objects are NOT embedded — they exist independently and are looked up separately by the application. OOJS validates only the type and format of the ID values; referential integrity is the application's responsibility.",
   "discriminator": "_type",

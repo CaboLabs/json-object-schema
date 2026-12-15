@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://specifications.openehr.org/schemas/oojs/rm/ehr",
+  "$version": "1.0.0",
   "title": "openEHR EHR Information Model",
   "description": "OOJS representation of the openEHR RM EHR specification (RM Release 1.1.0). Covers the ehr, composition, content, navigation, and entry packages.",
   "discriminator": "_type",

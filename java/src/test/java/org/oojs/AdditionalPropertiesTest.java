@@ -21,7 +21,7 @@ class AdditionalPropertiesTest extends TestHelpers {
 
     @Test void additional_property_rejected() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Dog", "name", "Rex", "breed", "Lab", "color", "black"),
+                declared(map("_type", "Dog", "name", "Rex", "breed", "Lab", "color", "black"), schema),
                 schema.types.get("Dog"), schema);
         assertTrue(hasCode(errs, ErrorCode.ADDITIONAL_PROPERTY));
     }
@@ -29,12 +29,12 @@ class AdditionalPropertiesTest extends TestHelpers {
     @Test void open_world_allows_extra() {
         Registry r2 = new Registry();
         r2.loadMap(map(
-                "$oojs", "1.0", "$id", "https://example.org/schemas/open",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/open",
                 "additionalProperties", true,
                 "types", map("Foo", map("properties", map("x", map("type", "string"))))));
         Schema s = r2.getSchema("https://example.org/schemas/open");
         List<ValidationError> errs = new Validator(r2).validate(
-                map("_type", "Foo", "x", "hello", "extra", 99), s.types.get("Foo"), s);
+                declared(map("_type", "Foo", "x", "hello", "extra", 99), s), s.types.get("Foo"), s);
         assertEquals(List.of(), errs);
     }
 }

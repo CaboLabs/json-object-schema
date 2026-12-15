@@ -14,10 +14,10 @@ class ArrayConstraintsTest extends TestHelpers {
         Registry r = new Registry();
         Map<Object, Object> propDef = map("type", "array", "items", map("type", itemType));
         propDef.putAll(constraints);
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/arr-test",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/arr-test",
                 "types", map("Arr", map("properties", map("v", propDef)))));
         Schema schema = r.getSchema("https://example.org/schemas/arr-test");
-        return new Validator(r).validate(map("_type", "Arr", "v", value), schema.types.get("Arr"), schema);
+        return new Validator(r).validate(declared(map("_type", "Arr", "v", value), schema), schema.types.get("Arr"), schema);
     }
 
     private List<ValidationError> errs(Object value, Map<Object, Object> constraints) {
@@ -34,12 +34,12 @@ class ArrayConstraintsTest extends TestHelpers {
 
     @Test void item_constraint_propagated() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/arr-item-constraint",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/arr-item-constraint",
                 "types", map("Arr", map("properties", map("v",
                         map("type", "array", "items", map("type", "string", "maxLength", 5)))))));
         Schema schema = r.getSchema("https://example.org/schemas/arr-item-constraint");
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Arr", "v", list("toolong")), schema.types.get("Arr"), schema);
+                declared(map("_type", "Arr", "v", list("toolong")), schema), schema.types.get("Arr"), schema);
         assertTrue(hasCode(errs, ErrorCode.STRING_TOO_LONG));
     }
 }

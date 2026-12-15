@@ -1,6 +1,8 @@
 {
   "valid": [
     {
+      "$schema": "https://example.org/schemas/billing",
+      "$version": "1.0.0",
       "_comment": "Invoice references imported types from core schema",
       "_type": "Invoice",
       "id": "inv-001",
@@ -22,6 +24,8 @@
       "currency": "USD"
     },
     {
+      "$schema": "https://example.org/schemas/billing",
+      "$version": "1.0.0",
       "_comment": "Payment embeds local Invoice and imported Organization",
       "_type": "Payment",
       "id": "pay-001",
@@ -57,6 +61,8 @@
   ],
   "invalid": [
     {
+      "$schema": "https://example.org/schemas/billing",
+      "$version": "1.0.0",
       "_comment": "issuer must be Organization, not Person",
       "_type": "Invoice",
       "id": "inv-bad-001",
@@ -76,6 +82,8 @@
       "currency": "USD"
     },
     {
+      "$schema": "https://example.org/schemas/billing",
+      "$version": "1.0.0",
       "_comment": "missing required imported reference recipient",
       "_type": "Invoice",
       "id": "inv-bad-002",
@@ -91,6 +99,8 @@
       "currency": "USD"
     },
     {
+      "$schema": "https://example.org/schemas/billing",
+      "$version": "1.0.0",
       "_comment": "unknown import-side type in recipient object",
       "_type": "Invoice",
       "id": "inv-bad-003",

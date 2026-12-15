@@ -19,6 +19,8 @@ Registry registry = new Registry();
 Schema schema = registry.loadFile("examples/clinical.oojs.json");
 
 Map<String, Object> instance = Map.of(
+    "$schema",   "https://example.org/schemas/clinical",   // schema and version the
+    "$version",  "1.0.0",                                 // document conforms to (spec §8.14)
     "_type",     "Observation",
     "id",        "obs-001",
     "timestamp", "2026-03-29T10:00:00Z",
@@ -120,10 +122,17 @@ for (ValidationError e : errors) {
 | `ARRAY_TOO_SHORT` | Array length < `minItems` |
 | `ARRAY_TOO_LONG` | Array length > `maxItems` |
 | `ARRAY_DUPLICATE_ITEMS` | Non-unique items with `uniqueItems: true` |
+| `UNRESOLVED_REFERENCE` | A graph-document `$ref-id` matches no `$id` in the document |
+| `MISSING_SCHEMA` | The document root has no `$schema` declaration (spec §8.14) |
+| `SCHEMA_MISMATCH` | The document's `$schema` is not the `$id` of the schema validated against |
+| `MISSING_VERSION` | The document root has no `$version` declaration (spec §8.14) |
+| `VERSION_MISMATCH` | The document's `$version` is not the schema's `$version` (or is malformed) |
+
+A document with a `MISSING_*` or `*_MISMATCH` declaration error is not validated further. In a graph document the declaration is on the graph root, once for all its objects.
 
 ### `SchemaError`
 
-Thrown by `Registry` methods when a schema document is structurally invalid.
+Thrown by `Registry` methods when a schema document is structurally invalid, including a missing or malformed `$version` (strict `MAJOR.MINOR.PATCH`, spec §4.7), or an already-loaded `$id` with a different `$version` (each version has its own `$id`).
 
 ```java
 try {
@@ -138,8 +147,9 @@ try {
 ```json
 {
   "$oojs": "1.0",
-  "$id": "https://example.org/schemas/my",
-  "title": "Optional title",
+  "$id": "https://example.org/schemas/my/1.0.0",
+  "$version": "1.0.0",
+  "title": "Optional title (the schema's human-readable name)",
   "discriminator": "_type",
   "additionalProperties": false,
   "imports": {

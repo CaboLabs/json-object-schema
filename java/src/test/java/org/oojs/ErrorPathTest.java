@@ -18,14 +18,14 @@ class ErrorPathTest extends TestHelpers {
 
     @BeforeEach void setUp() {
         r = new Registry();
-        schema = r.loadJson(("{'$oojs':'1.0','$id':'https://example.org/schemas/paths','types':{"
+        schema = r.loadJson(("{'$oojs':'1.0','$version':'1.0.0','$id':'https://example.org/schemas/paths','types':{"
                 + "'Pet':{'properties':{'name':{'type':'string'},'age':{'type':'integer'}},'required':['name']},"
                 + "'Owner':{'properties':{'age':{'type':'integer'},'pet':{'type':'Pet'},"
                 + "'pets':{'type':'array','items':{'type':'Pet'}}},'required':['age']}}}").replace('\'', '"'));
     }
 
     private List<ValidationError> errors(String instance) {
-        return new Validator(r).validateJson(instance.replace('\'', '"'), "Owner", schema);
+        return new Validator(r).validateJson(declaredJson(instance.replace('\'', '"'), schema), "Owner", schema);
     }
 
     private List<String> paths(String instance) {

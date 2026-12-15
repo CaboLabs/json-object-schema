@@ -25,7 +25,7 @@ class OptionalDiscriminatorTest extends TestHelpers {
      */
     private static Map<String, Object> schemaMap() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", ID,
                 "types", map(
                         "Code", map(
@@ -54,7 +54,7 @@ class OptionalDiscriminatorTest extends TestHelpers {
             registry = makeRegistry(schemaMap());
             schema = registry.getSchema(ID);
         }
-        return new Validator(registry).validate(instance, schema.types.get(type), schema);
+        return new Validator(registry).validate(declared(instance, schema), schema.types.get(type), schema);
     }
 
     private List<ValidationError> validateEntry(Object... kv) {
@@ -174,7 +174,7 @@ class OptionalDiscriminatorTest extends TestHelpers {
     @Test
     void subtype_in_another_file_makes_discriminator_required() {
         Registry r = makeRegistry(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/base",
                 "types", map(
                         "Quantity", map("properties", map("magnitude", map("type", "number"))),
@@ -182,16 +182,16 @@ class OptionalDiscriminatorTest extends TestHelpers {
         Schema base = r.getSchema("https://example.org/base");
         Map<String, Object> holder = map("_type", "Holder", "q", map("magnitude", 1));
 
-        assertEquals(List.of(), new Validator(r).validate(holder, base.types.get("Holder"), base));
+        assertEquals(List.of(), new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
 
         r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/ext",
                 "imports", map("base", "https://example.org/base"),
                 "types", map("Money", map("extends", "base.Quantity",
                         "properties", map("currency", map("type", "string"))))));
 
-        ValidationError e = only(new Validator(r).validate(holder, base.types.get("Holder"), base));
+        ValidationError e = only(new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
         assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
         assertEquals("/q", e.path);
     }
@@ -206,13 +206,13 @@ class OptionalDiscriminatorTest extends TestHelpers {
         Map<String, Object> ok = map("$oojs", "1.0",
                 "roots", list(map("$type", "Entry", "$id", "e1", "code", map("value", "a"))),
                 "objects", map("e2", map("$type", "Entry", "$id", "e2")));
-        assertEquals(List.of(), new Validator(r).validateGraphDocument(ok, s));
+        assertEquals(List.of(), new Validator(r).validateGraphDocument(declared(ok, s), s));
 
         Map<String, Object> missing = map("$oojs", "1.0",
                 "roots", list(map("$id", "e1")),
                 "objects", map("e2", map("$id", "e2"), "e3", map("$type", "Entry", "$id", "e3",
                         "text", map("value", "a"))));
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(missing, s);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(missing, s), s);
         assertEquals(3, errs.size(), errs.toString());
         assertTrue(errs.stream().allMatch(e -> e.code.equals(ErrorCode.MISSING_DISCRIMINATOR)), errs.toString());
         assertEquals(List.of("/roots/0", "/objects/e2", "/objects/e3/text"),

@@ -17,6 +17,8 @@ public class Registry {
 
     private static final Pattern TYPE_NAME_RE = Pattern.compile("^[A-Z][A-Za-z0-9_]*$");
     private static final Pattern PROP_NAME_RE = Pattern.compile("^[a-z_][A-Za-z0-9_]*$");
+    /** Strict MAJOR.MINOR.PATCH: decimal numbers without leading zeros, no suffix (§4.7). */
+    public static final Pattern VERSION_RE = Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
     private static final Set<String> PRIMITIVE_TYPES = new HashSet<>(
             Arrays.asList("string", "integer", "number", "boolean", "null"));
     private static final Set<String> RESERVED_TYPE_NAMES = new HashSet<>(
@@ -84,9 +86,25 @@ public class Registry {
         }
         String schemaId = (String) idObj;
 
-        // Idempotent reload
+        // $version (§4.7)
+        if (!data.containsKey("$version")) {
+            throw new SchemaError(source + ": missing required field '$version'");
+        }
+        Object versionObj = data.get("$version");
+        if (!(versionObj instanceof String) || !VERSION_RE.matcher((String) versionObj).matches()) {
+            throw new SchemaError(source + ": '$version' must be a MAJOR.MINOR.PATCH string, got '" + versionObj + "'");
+        }
+        String version = (String) versionObj;
+
+        // Idempotent reload. Each released version has its own $id (§4.3), so
+        // the same $id with a different $version is never a reload.
         if (schemas.containsKey(schemaId)) {
-            return schemas.get(schemaId);
+            org.oojs.model.Schema existing = schemas.get(schemaId);
+            if (!existing.version.equals(version)) {
+                throw new SchemaError(source + ": schema '" + schemaId + "' is already loaded with $version '"
+                        + existing.version + "'; a different version must have a different $id");
+            }
+            return existing;
         }
 
         // discriminator
@@ -127,7 +145,7 @@ public class Registry {
 
         boolean closedWorld = !Boolean.TRUE.equals(data.get("additionalProperties"));
         org.oojs.model.Schema schema = new org.oojs.model.Schema(
-                "1.0", schemaId,
+                "1.0", schemaId, version,
                 data.getOrDefault("title", "").toString(),
                 data.getOrDefault("description", "").toString(),
                 discriminator, closedWorld);

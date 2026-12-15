@@ -43,7 +43,7 @@ class ClinicalExampleTest extends TestHelpers {
             String dv = (String) clean.get("_type");
             if (dv == null || !schema.types.containsKey(dv)) continue;
             TypeDef typedef = schema.types.get(dv);
-            List<ValidationError> errs = new Validator(r).validate(clean, typedef, schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(clean, schema), typedef, schema);
             assertTrue(errs.isEmpty(), "Expected valid but got errors for " + dv + ": " + errs);
         }
     }
@@ -57,7 +57,7 @@ class ClinicalExampleTest extends TestHelpers {
             } else {
                 target = schema.types.getOrDefault(dv, schema.types.values().iterator().next());
             }
-            List<ValidationError> errs = new Validator(r).validate(inst, target, schema);
+            List<ValidationError> errs = new Validator(r).validate(declared(inst, schema), target, schema);
             String comment = (String) inst.getOrDefault("_comment", "");
             assertFalse(errs.isEmpty(), "Expected errors for invalid instance (" + comment + ")");
         }

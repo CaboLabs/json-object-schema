@@ -9,6 +9,7 @@ public class TestHelpers {
     protected static Map<String, Object> minimalSchema() {
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("$oojs", "1.0");
+        schema.put("$version", "1.0.0");
         schema.put("$id", "https://example.org/schemas/test");
 
         Map<String, Object> animalProps = new LinkedHashMap<>();
@@ -63,6 +64,37 @@ public class TestHelpers {
     protected boolean hasCodeAndMessage(List<ValidationError> errs, String code, String fragment) {
         for (ValidationError e : errs) if (e.code.equals(code) && e.message.contains(fragment)) return true;
         return false;
+    }
+
+    // Schema and version declaration (spec §8.14)
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /**
+     * Returns a copy of a document root carrying the {@code $schema} and
+     * {@code $version} of {@code schema}, so tests about other rules validate
+     * a properly declared document. Values already in {@code doc} win, so a
+     * fixture's own (possibly wrong) declaration is kept. Non-objects are
+     * returned unchanged.
+     */
+    @SuppressWarnings("unchecked")
+    protected static <T> T declared(T doc, Schema schema) {
+        if (!(doc instanceof Map)) return doc;
+        Map<String, Object> copy = new LinkedHashMap<>();
+        copy.put("$schema", schema.schemaId);
+        copy.put("$version", schema.version);
+        copy.putAll((Map<String, Object>) doc);
+        return (T) copy;
+    }
+
+    /** {@link #declared(Object, Schema)} for a JSON text. */
+    protected static String declaredJson(String json, Schema schema) {
+        try {
+            return JSON.writeValueAsString(declared(JSON.readValue(json, Object.class), schema));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return json; // invalid JSON: let the validator report it
+        }
     }
 
     // Convenience builders

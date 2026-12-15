@@ -14,10 +14,10 @@ class StringConstraintsTest extends TestHelpers {
         Registry r = new Registry();
         Map<Object, Object> propDef = map("type", "string");
         propDef.putAll(constraints);
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/str-test",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/str-test",
                 "types", map("Str", map("properties", map("v", propDef)))));
         Schema schema = r.getSchema("https://example.org/schemas/str-test");
-        return new Validator(r).validate(map("_type", "Str", "v", value), schema.types.get("Str"), schema);
+        return new Validator(r).validate(declared(map("_type", "Str", "v", value), schema), schema.types.get("Str"), schema);
     }
 
     @Test void min_length_ok()   { assertEquals(List.of(), errs("hi", map("minLength", 2))); }
