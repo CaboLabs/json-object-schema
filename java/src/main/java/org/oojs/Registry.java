@@ -8,10 +8,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Holds loaded schemas and indexes types by discriminator value.
+ * Holds loaded schemas. Schemas are isolated from each other: type lookups are
+ * made in the scope of one schema, made of that schema and its imports (§10.5).
  */
 public class Registry {
 
@@ -27,9 +29,8 @@ public class Registry {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final Map<String, org.oojs.model.Schema> schemas = new LinkedHashMap<>();
-    private final Map<String, TypeDef> byDv = new LinkedHashMap<>();
-    /** Types that are the direct supertype of some loaded type; rebuilt lazily after each load. */
-    private Set<TypeDef> supertypes = null;
+    /** Scope of each schema, by $id; rebuilt after each load. */
+    private final Map<String, Scope> scopes = new ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------
     // Loading
@@ -153,6 +154,27 @@ public class Registry {
 
         // Register early to handle circular imports
         schemas.put(schemaId, schema);
+        try {
+            loadTypes(schema, rawTypes, source);
+            // A new schema can complete the imports of one already loaded, so every
+            // scope is rebuilt, which also checks discriminator uniqueness (§7.4).
+            scopes.clear();
+            for (org.oojs.model.Schema loaded : schemas.values()) {
+                scopes.put(loaded.schemaId, Scope.of(loaded, schemas));
+            }
+        } catch (RuntimeException e) {
+            // a schema that fails to load must leave the registry as it was
+            schemas.remove(schemaId);
+            scopes.clear();
+            throw e;
+        }
+
+        return schema;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void loadTypes(org.oojs.model.Schema schema, Map<String, Object> rawTypes, String source) {
+        String discriminator = schema.discriminator;
 
         // Pass 1: parse type definitions
         for (Map.Entry<String, Object> entry : rawTypes.entrySet()) {
@@ -214,23 +236,6 @@ public class Registry {
             }
         }
 
-        // Index by discriminator value
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
-            TypeDef typedef = entry.getValue();
-            String dv = typedef.getEffectiveDiscriminatorValue();
-            if (byDv.containsKey(dv)) {
-                TypeDef existing = byDv.get(dv);
-                if (existing != typedef) {
-                    throw new SchemaError(source + ": discriminator value '" + dv
-                            + "' is already used by type '" + existing.name
-                            + "' in schema '" + existing.schemaId + "'");
-                }
-            }
-            byDv.put(dv, typedef);
-            supertypes = null;
-        }
-
-        return schema;
     }
 
     // ------------------------------------------------------------------
@@ -474,7 +479,6 @@ public class Registry {
             TypeDef typedef = entry.getValue();
             if (typedef.extendsName != null) {
                 typedef.supertype = resolveTypeRef(typedef.extendsName, schema, source, "type '" + entry.getKey() + "'");
-                supertypes = null;
             }
         }
 
@@ -531,24 +535,43 @@ public class Registry {
         return schemas.get(schemaId);
     }
 
-    public TypeDef lookupByDiscriminatorValue(String dv) {
-        return byDv.get(dv);
+    /**
+     * Returns the loaded schema with the given title and {@code $version}, or null if
+     * there is none. The pair is not guaranteed to be unique (§4.7): if several loaded
+     * schemas share it, the caller must select the schema by {@code $id}.
+     */
+    public org.oojs.model.Schema findSchema(String title, String version) {
+        org.oojs.model.Schema found = null;
+        for (org.oojs.model.Schema schema : schemas.values()) {
+            if (!schema.title.equals(title) || !schema.version.equals(version)) continue;
+            if (found != null) {
+                throw new SchemaError("ambiguous schema: '" + title + "' " + version + " matches both '"
+                        + found.schemaId + "' and '" + schema.schemaId + "'; select it by $id");
+            }
+            found = schema;
+        }
+        return found;
     }
 
     /**
-     * True if {@code type} is the superclass of any other type in the schema
-     * (all loaded files) (§7.2). Used to decide whether an embedded object may
-     * omit the discriminator.
+     * The type with the given discriminator value in the scope of {@code schema}
+     * (the schema and its imports), or null if there is none.
      */
-    public boolean hasSubtypes(TypeDef type) {
-        if (supertypes == null) {
-            Set<TypeDef> s = new HashSet<>();
-            for (TypeDef t : byDv.values()) {
-                if (t.supertype != null) s.add(t.supertype);
-            }
-            supertypes = s;
-        }
-        return supertypes.contains(type);
+    public TypeDef lookupByDiscriminatorValue(String dv, org.oojs.model.Schema schema) {
+        return scopeOf(schema).lookup(dv);
+    }
+
+    /**
+     * True if {@code type} is the supertype of some type in the scope of
+     * {@code schema} (§7.2). Used to decide whether an embedded object may omit
+     * the discriminator.
+     */
+    public boolean hasSubtypes(TypeDef type, org.oojs.model.Schema schema) {
+        return scopeOf(schema).hasSubtypes(type);
+    }
+
+    Scope scopeOf(org.oojs.model.Schema schema) {
+        return scopes.computeIfAbsent(schema.schemaId, id -> Scope.of(schema, schemas));
     }
 
     public TypeDef resolveType(String name, org.oojs.model.Schema schema) {

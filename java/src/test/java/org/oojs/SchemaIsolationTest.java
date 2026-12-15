@@ -78,4 +78,121 @@ class SchemaIsolationTest extends TestHelpers {
         Registry registry = makeRegistry(rm(ID, "1.0.0"));
         assertDoesNotThrow(() -> registry.loadMap(rm(ID + "/2.0.0", "2.0.0")));
     }
+
+    // -- the scope is the validated schema plus its imports, transitively ----------
+
+    @Test void importing_schema_sees_its_own_subtypes_of_an_imported_type() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        Schema app = registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", OTHER_ID,
+                "imports", map("rm", ID),
+                "types", map(
+                        "DV_LOCAL", map("extends", "rm.DATA_VALUE"),
+                        "Form", map("properties", map("element", map("type", "rm.ELEMENT"))))));
+
+        // DV_LOCAL is nested inside a type defined in rm: the scope is still app's
+        Map<String, Object> form = map("$schema", OTHER_ID, "$version", "1.0.0", "_type", "Form",
+                "element", map("value", map("_type", "DV_LOCAL")));
+        assertEquals(List.of(), new Validator(registry).validate(form, app.types.get("Form"), app));
+    }
+
+    @Test void subtype_of_an_imported_type_makes_the_discriminator_required_in_the_importing_schema() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        Schema app = registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", OTHER_ID,
+                "imports", map("rm", ID),
+                "types", map(
+                        "SPECIAL_CODE", map("extends", "rm.CODE"),
+                        "Form", map("properties", map("element", map("type", "rm.ELEMENT"))))));
+
+        Map<String, Object> form = map("$schema", OTHER_ID, "$version", "1.0.0", "_type", "Form",
+                "element", map("code", map("id", "a")));
+        List<ValidationError> errors = new Validator(registry).validate(form, app.types.get("Form"), app);
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals(ErrorCode.MISSING_DISCRIMINATOR, errors.get(0).code);
+        assertEquals("/element/code", errors.get(0).path);
+    }
+
+    @Test void types_of_a_transitive_import_are_in_scope() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", OTHER_ID,
+                "imports", map("rm", ID),
+                "types", map("Form", map("properties", map("element", map("type", "rm.ELEMENT"))))));
+        String topId = "https://example.org/schemas/top";
+        Schema top = registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", topId,
+                "imports", map("forms", OTHER_ID),
+                "types", map("Page", map("properties", map("form", map("type", "forms.Form"))))));
+
+        Map<String, Object> page = map("$schema", topId, "$version", "1.0.0", "_type", "Page",
+                "form", map("element", map("value", map("_type", "DV_TEXT"))));
+        assertEquals(List.of(), new Validator(registry).validate(page, top.types.get("Page"), top));
+    }
+
+    @Test void a_name_collision_inside_one_scope_is_still_an_error() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        assertThrows(SchemaError.class, () -> registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", OTHER_ID,
+                "imports", map("rm", ID),
+                "types", map("DV_TEXT", map("extends", "rm.DATA_VALUE")))));
+    }
+
+    @Test void a_schema_that_fails_to_load_is_not_left_in_the_registry() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        assertThrows(SchemaError.class, () -> registry.loadMap(map(
+                "$oojs", "1.0", "$version", "1.0.0", "$id", OTHER_ID,
+                "imports", map("rm", ID),
+                "types", map("DV_TEXT", map("extends", "rm.DATA_VALUE")))));
+        assertNull(registry.getSchema(OTHER_ID));
+        assertDoesNotThrow(() -> registry.loadMap(extension("DV_FIXED", "DATA_VALUE")));
+    }
+
+    // -- graph documents ----------------------------------------------------------
+
+    @Test void graph_object_with_a_type_from_another_schema_is_unknown() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        registry.loadMap(extension("DV_FOREIGN", "DATA_VALUE"));
+        Map<String, Object> graph = map("$oojs", "1.0", "$schema", ID, "$version", "1.0.0",
+                "roots", list(map("$id", "a", "$type", "DV_FOREIGN")));
+        List<ValidationError> errors = new Validator(registry).validateGraphDocument(graph, registry.getSchema(ID));
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals(ErrorCode.UNKNOWN_TYPE, errors.get(0).code);
+        assertEquals("/roots/0/$type", errors.get(0).path);
+    }
+
+    @Test void reference_to_a_graph_object_with_a_type_from_another_schema_is_unknown() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"));
+        registry.loadMap(extension("DV_FOREIGN", "DATA_VALUE"));
+        Map<String, Object> graph = map("$oojs", "1.0", "$schema", ID, "$version", "1.0.0",
+                "roots", list(map("$id", "e", "$type", "ELEMENT", "value", map("$ref-id", "v"))),
+                "objects", map("v", map("$id", "v", "$type", "DV_FOREIGN")));
+        List<ValidationError> errors = new Validator(registry).validateGraphDocument(graph, registry.getSchema(ID));
+        assertTrue(errors.stream().anyMatch(e -> e.code.equals(ErrorCode.UNKNOWN_TYPE)
+                && e.path.equals("/roots/0/value")), errors.toString());
+    }
+
+    // -- selecting a schema by title and version ----------------------------------
+
+    private static Map<String, Object> titled(String id, String title, String version) {
+        Map<String, Object> schema = rm(id, version);
+        schema.put("title", title);
+        return schema;
+    }
+
+    @Test void schema_can_be_selected_by_title_and_version() {
+        Registry registry = makeRegistry(
+                titled(ID, "openEHR RM", "1.0.0"), titled(ID + "/2.0.0", "openEHR RM", "2.0.0"));
+        assertEquals(ID, registry.findSchema("openEHR RM", "1.0.0").schemaId);
+        assertEquals(ID + "/2.0.0", registry.findSchema("openEHR RM", "2.0.0").schemaId);
+        assertNull(registry.findSchema("openEHR RM", "3.0.0"));
+    }
+
+    @Test void title_and_version_shared_by_two_schemas_is_ambiguous() {
+        Registry registry = makeRegistry(
+                titled(ID, "openEHR RM", "1.0.0"), titled(OTHER_ID, "openEHR RM", "1.0.0"));
+        SchemaError error = assertThrows(SchemaError.class, () -> registry.findSchema("openEHR RM", "1.0.0"));
+        assertTrue(error.getMessage().contains(ID), error.getMessage());
+        assertTrue(error.getMessage().contains(OTHER_ID), error.getMessage());
+    }
 }

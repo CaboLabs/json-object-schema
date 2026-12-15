@@ -41,8 +41,18 @@ public class Validator {
         if (instance instanceof Map && !checkDeclaration((Map<?, ?>) instance, schema, errors)) {
             return errors;
         }
+        // Only the types in the schema's scope exist for this validation (§10.5),
+        // and that scope stays the same for the whole document.
+        Scope scope = registry.scopeOf(schema);
+        if (!scope.contains(targetType)) {
+            boolean declared = instance instanceof Map && ((Map<?, ?>) instance).containsKey(schema.discriminator);
+            errors.add(new ValidationError(declared ? "/" + escape(schema.discriminator) : "",
+                    ErrorCode.UNKNOWN_TYPE, "type '" + targetType.name + "' is not defined in schema '"
+                            + schema.schemaId + "' or in the schemas it imports"));
+            return errors;
+        }
         // The document root always requires the discriminator (§7.2).
-        validateInstance(instance, targetType, schema, "", false, errors);
+        validateInstance(instance, targetType, schema, scope, "", false, errors);
         return errors;
     }
 
@@ -68,6 +78,7 @@ public class Validator {
             return errors;
         }
         String discName = schema.discriminator;
+        Scope scope = registry.scopeOf(schema);
 
         // Build $id -> raw-object index from roots and objects.
         Map<String, Map<String, Object>> index = new LinkedHashMap<>();
@@ -144,7 +155,7 @@ public class Validator {
                         "graph object missing $type field"));
                 continue;
             }
-            TypeDef typedef = registry.lookupByDiscriminatorValue((String) discVal);
+            TypeDef typedef = scope.lookup((String) discVal);
             if (typedef == null) {
                 errors.add(new ValidationError(path + "/$type", ErrorCode.UNKNOWN_TYPE,
                         "unknown type '" + discVal + "'"));
@@ -153,7 +164,7 @@ public class Validator {
 
             // The synthetic instance carries the schema's discriminator key, but
             // the graph object holds "$type": report discriminator errors there.
-            validateInstance(instance, typedef, schema, path, "$type", false, errors);
+            validateInstance(instance, typedef, schema, scope, path, "$type", false, errors);
         }
 
         graphIndex = null;
@@ -190,13 +201,17 @@ public class Validator {
         return errors.size() == before;
     }
 
-    private boolean validateInstance(Object instance, TypeDef target, Schema schema,
+    private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
             String path, boolean discriminatorOptional, List<ValidationError> errors) {
-        return validateInstance(instance, target, schema, path, schema.discriminator,
+        return validateInstance(instance, target, schema, scope, path, schema.discriminator,
                 discriminatorOptional, errors);
     }
 
     /**
+     * @param schema the schema that defines {@code target}; gives the discriminator
+     *     name and the open/closed-world setting.
+     * @param scope the scope of the schema the document is validated against. It
+     *     does not change when descending into a type from an imported schema.
      * @param discKey the member name that holds the discriminator in the
      *     document being reported on; used only to build error paths. It is the
      *     schema's discriminator for standalone instances and "$type" for
@@ -206,7 +221,7 @@ public class Validator {
      *     top-level graph object) and its declared type is concrete with no
      *     subtypes, so the declared type is the only possible type.
      */
-    private boolean validateInstance(Object instance, TypeDef target, Schema schema,
+    private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
             String path, String discKey, boolean discriminatorOptional, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
             errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
@@ -228,7 +243,7 @@ public class Validator {
             // The declared type is the only type this object can have.
             concrete = target;
         } else {
-            concrete = resolveDiscriminator(obj.get(discName), discName, discPath, target, errors);
+            concrete = resolveDiscriminator(obj.get(discName), discName, discPath, target, scope, errors);
             if (concrete == null) return !failFast;
         }
 
@@ -260,7 +275,7 @@ public class Validator {
                 }
                 continue;
             }
-            boolean ok = validateProperty(entry.getValue(), effectiveProps.get(key), schema,
+            boolean ok = validateProperty(entry.getValue(), effectiveProps.get(key), schema, scope,
                     path + "/" + escape(key), errors);
             if (!ok && failFast) return false;
         }
@@ -268,18 +283,18 @@ public class Validator {
         return true;
     }
 
-    private boolean validateProperty(Object value, PropertyDef prop, Schema schema,
+    private boolean validateProperty(Object value, PropertyDef prop, Schema schema, Scope scope,
             String path, List<ValidationError> errors) {
-        if (prop instanceof ArrayProperty) return validateArray(value, (ArrayProperty) prop, schema, path, errors);
+        if (prop instanceof ArrayProperty) return validateArray(value, (ArrayProperty) prop, schema, scope, path, errors);
         if (prop instanceof PrimitiveProperty) return validatePrimitive(value, (PrimitiveProperty) prop, path, errors);
         if (prop instanceof IdRefProperty) return validateIdRef(value, (IdRefProperty) prop, path, errors);
-        if (prop instanceof TypeRefProperty) return validateTypeRef(value, (TypeRefProperty) prop, schema, path, errors);
+        if (prop instanceof TypeRefProperty) return validateTypeRef(value, (TypeRefProperty) prop, schema, scope, path, errors);
         return true;
     }
 
     // -- Array (§9.2 Phase 4, array branch) ------------------------------
 
-    private boolean validateArray(Object value, ArrayProperty prop, Schema schema,
+    private boolean validateArray(Object value, ArrayProperty prop, Schema schema, Scope scope,
             String path, List<ValidationError> errors) {
         if (!(value instanceof List)) {
             errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected an array"));
@@ -310,7 +325,7 @@ public class Validator {
             }
         }
         for (int i = 0; i < list.size(); i++) {
-            boolean ok = validateProperty(list.get(i), prop.items, schema, path + "/" + i, errors);
+            boolean ok = validateProperty(list.get(i), prop.items, schema, scope, path + "/" + i, errors);
             if (!ok && failFast) return false;
         }
         return true;
@@ -452,7 +467,7 @@ public class Validator {
 
     // -- Type reference (§9.2 Phase 4, type-ref branch) ------------------
 
-    private boolean validateTypeRef(Object value, TypeRefProperty prop, Schema schema,
+    private boolean validateTypeRef(Object value, TypeRefProperty prop, Schema schema, Scope scope,
             String path, List<ValidationError> errors) {
         // Graph-document mode: { "$ref-id": "..." } references another top-level
         // graph object. We type-check the referenced object's $type and avoid
@@ -480,7 +495,7 @@ public class Validator {
                     return !failFast;
                 }
                 String targetTypeName = (String) targetTypeNameObj;
-                TypeDef targetTypedef = registry.lookupByDiscriminatorValue(targetTypeName);
+                TypeDef targetTypedef = scope.lookup(targetTypeName);
                 TypeDef refTypedef = prop.resolvedType;
                 if (targetTypedef == null || refTypedef == null) {
                     errors.add(new ValidationError(path, ErrorCode.UNKNOWN_TYPE,
@@ -514,8 +529,8 @@ public class Validator {
         if (refSchema == null) refSchema = schema;
         // §7.2: an embedded object may omit the discriminator when its declared
         // type is concrete and has no subtypes.
-        boolean discriminatorOptional = !refTypedef.abstractType && !registry.hasSubtypes(refTypedef);
-        return validateInstance(value, refTypedef, refSchema, path, discriminatorOptional, errors);
+        boolean discriminatorOptional = !refTypedef.abstractType && !scope.hasSubtypes(refTypedef);
+        return validateInstance(value, refTypedef, refSchema, scope, path, discriminatorOptional, errors);
     }
 
     /**
@@ -523,14 +538,14 @@ public class Validator {
      * type, or null after reporting an error.
      */
     private TypeDef resolveDiscriminator(Object discVal, String discName, String discPath,
-            TypeDef target, List<ValidationError> errors) {
+            TypeDef target, Scope scope, List<ValidationError> errors) {
         if (!(discVal instanceof String)) {
             errors.add(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
                     "discriminator property '" + discName + "' must be a string"));
             return null;
         }
         String discStr = (String) discVal;
-        TypeDef concrete = registry.lookupByDiscriminatorValue(discStr);
+        TypeDef concrete = scope.lookup(discStr);
         if (concrete == null) {
             errors.add(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
                     "unknown type '" + discStr + "'"));
