@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://specifications.openehr.org/schemas/oojs/rm/common",
+  "$version": "1.0.0",
   "title": "openEHR Common Information Model",
   "description": "OOJS representation of the openEHR RM common specification (RM Release 1.1.0). Covers the archetyped, generic, directory, change_control, and resource packages.",
   "discriminator": "_type",

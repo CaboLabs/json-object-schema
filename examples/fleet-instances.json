@@ -3,6 +3,8 @@
 
   "valid": [
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Person with has-many horizontal: owns two cars (by ID)",
       "_type":    "Person",
       "personId": "person-001",
@@ -11,12 +13,16 @@
       "carIds":   ["car-001", "car-002"]
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Person with no cars (empty has-many horizontal is valid by default)",
       "_type":    "Person",
       "personId": "person-002",
       "name":     "Bob Jones"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Car with has-one horizontal owner, and optional has-one horizontal garage",
       "_type":    "Car",
       "carId":    "car-001",
@@ -27,6 +33,8 @@
       "garageId": "garage-001"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Car with has-one horizontal owner only; no garage (optional field absent)",
       "_type":   "Car",
       "carId":   "car-002",
@@ -35,6 +43,8 @@
       "ownerId": "person-001"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Garage with has-many horizontal: stores two cars (by ID)",
       "_type":    "Garage",
       "garageId": "garage-001",
@@ -43,6 +53,8 @@
       "carIds":   ["car-001", "car-003"]
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Fleet with has-one horizontal operator + has-many horizontal cars and persons",
       "_type":     "Fleet",
       "fleetId":   "fleet-001",
@@ -52,6 +64,8 @@
       "personIds": ["person-001", "person-002"]
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "Minimal Fleet — only required fields; no cars or persons assigned yet",
       "_type":   "Fleet",
       "fleetId": "fleet-002",
@@ -61,6 +75,8 @@
 
   "invalid": [
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "ERROR: Car missing required has-one horizontal ownerId",
       "_type":  "Car",
       "carId":  "car-bad-001",
@@ -68,16 +84,22 @@
       "model":  "Orphan"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "ERROR: Person missing required personId",
       "_type": "Person",
       "name":  "No ID"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "ERROR: Fleet missing required name",
       "_type":   "Fleet",
       "fleetId": "fleet-bad-001"
     },
     {
+      "$schema": "https://example.org/schemas/fleet",
+      "$version": "1.0.0",
       "_comment": "ERROR: Car ownerId must be a string — an integer is not a valid ID value",
       "_type":   "Car",
       "carId":   "car-bad-002",

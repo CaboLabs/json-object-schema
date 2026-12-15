@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://specifications.openehr.org/schemas/oojs/rm/data_types",
+  "$version": "1.0.0",
   "title": "openEHR Data Types Information Model",
   "description": "OOJS representation of the openEHR RM data_types package (RM Release 1.1.0). Covers the basic, text, quantity, date_time, time_specification, encapsulated, and uri packages.",
   "discriminator": "_type",

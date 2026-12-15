@@ -1,6 +1,7 @@
 {
   "$oojs":  "1.0",
   "$id":    "https://example.org/schemas/car",
+  "$version": "1.0.0",
   "title":  "Car Domain — Vertical Relationships",
   "description": "Demonstrates vertical (hierarchical/embedded) has-one and has-many relationships. A Car physically contains its Motor (has-one vertical) and its Wheels (has-many vertical, fixed count). The vertical/horizontal choice is made on each property of Car; it does not restrict how Motor or Wheel may be used by other source types.",
   "discriminator": "_type",

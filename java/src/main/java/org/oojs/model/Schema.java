@@ -7,6 +7,8 @@ import java.util.Map;
 public final class Schema {
     public final String oojsVersion;
     public final String schemaId;
+    /** Schema version, strict MAJOR.MINOR.PATCH (§4.7). */
+    public final String version;
     public final String title;
     public final String description;
     public final String discriminator;
@@ -15,10 +17,11 @@ public final class Schema {
     public Map<String, String> imports = new LinkedHashMap<>();
     public Map<String, TypeDef> types = new LinkedHashMap<>();
 
-    public Schema(String oojsVersion, String schemaId, String title, String description,
+    public Schema(String oojsVersion, String schemaId, String version, String title, String description,
             String discriminator, boolean closedWorld) {
         this.oojsVersion = oojsVersion;
         this.schemaId = schemaId;
+        this.version = version;
         this.title = title;
         this.description = description;
         this.discriminator = discriminator;

@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://specifications.openehr.org/schemas/oojs/rm/demographic",
+  "$version": "1.0.0",
   "title": "openEHR Demographic Information Model",
   "description": "OOJS representation of the openEHR RM demographic specification (RM Release 1.0.3). Covers the single demographic package containing all party, role, identity, contact, address, capability, and actor types.",
   "discriminator": "_type",

@@ -13,7 +13,7 @@ class CarRelationshipsSampleTest extends TestHelpers {
     @Test
     void car_relationships_sample_valid() {
         Map<String, Object> schemaMap = map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/car-rel",
                 "types", map(
                         "Person", map(
@@ -53,7 +53,7 @@ class CarRelationshipsSampleTest extends TestHelpers {
 
         Registry r = new Registry();
         Schema schema = r.loadMap(schemaMap);
-        List<ValidationError> errs = new Validator(r).validate(instance, schema.types.get("Fleet"), schema);
+        List<ValidationError> errs = new Validator(r).validate(declared(instance, schema), schema.types.get("Fleet"), schema);
 
         assertEquals(List.of(), errs);
     }

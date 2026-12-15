@@ -14,10 +14,10 @@ class NumericConstraintsTest extends TestHelpers {
         Registry r = new Registry();
         Map<Object, Object> propDef = map("type", kind);
         propDef.putAll(constraints);
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/num-test",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/num-test",
                 "types", map("Num", map("properties", map("v", propDef)))));
         Schema schema = r.getSchema("https://example.org/schemas/num-test");
-        return new Validator(r).validate(map("_type", "Num", "v", value), schema.types.get("Num"), schema);
+        return new Validator(r).validate(declared(map("_type", "Num", "v", value), schema), schema.types.get("Num"), schema);
     }
 
     private List<ValidationError> errs(Object value, Map<Object, Object> constraints) {

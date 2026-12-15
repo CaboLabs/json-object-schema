@@ -19,7 +19,7 @@ class IdRefPropertyTest extends TestHelpers {
 
     private static java.util.Map<String, Object> idRefSchemaDict() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/idref",
                 "discriminator", "_type",
                 "types", map(
@@ -60,7 +60,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void unknown_reftype_causes_schema_error() {
         assertThrows(SchemaError.class, () -> new Registry().loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/bad",
                 "types", map("Foo", map(
                         "properties", map("bar", map("refType", "NonExistent")))))));
@@ -69,7 +69,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void both_type_and_reftype_causes_schema_error() {
         assertThrows(SchemaError.class, () -> new Registry().loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/both",
                 "types", map(
                         "Target", map("properties", map("x", map("type", "string"))),
@@ -80,7 +80,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void neither_type_nor_reftype_causes_schema_error() {
         assertThrows(SchemaError.class, () -> new Registry().loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/neither",
                 "types", map("Foo", map(
                         "properties", map("bar", map("title", "no type keyword")))))));
@@ -91,7 +91,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void valid_string_id_accepted() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-1", "name", "Alice", "department", "dept-eng"),
+                declared(map("_type", "Employee", "employeeId", "e-1", "name", "Alice", "department", "dept-eng"), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(errs.isEmpty());
     }
@@ -99,7 +99,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void integer_value_rejected_with_type_mismatch() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-2", "name", "Bob", "department", 42),
+                declared(map("_type", "Employee", "employeeId", "e-2", "name", "Bob", "department", 42), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
@@ -107,8 +107,8 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void object_value_rejected_with_type_mismatch() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-3", "name", "Carol",
-                        "department", map("_type", "Department", "deptId", "d-1", "name", "Eng")),
+                declared(map("_type", "Employee", "employeeId", "e-3", "name", "Carol",
+                        "department", map("_type", "Department", "deptId", "d-1", "name", "Eng")), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
@@ -116,7 +116,7 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void minlength_constraint_enforced() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-4", "name", "Dave", "department", ""),
+                declared(map("_type", "Employee", "employeeId", "e-4", "name", "Dave", "department", ""), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.STRING_TOO_SHORT));
     }
@@ -124,9 +124,9 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void array_of_reftype_ids_valid() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-5", "name", "Eve",
+                declared(map("_type", "Employee", "employeeId", "e-5", "name", "Eve",
                         "department", "dept-ops",
-                        "projects", list("proj-a", "proj-b")),
+                        "projects", list("proj-a", "proj-b")), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(errs.isEmpty());
     }
@@ -134,9 +134,9 @@ class IdRefPropertyTest extends TestHelpers {
     @Test
     void array_item_not_string_rejected() {
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Employee", "employeeId", "e-6", "name", "Frank",
+                declared(map("_type", "Employee", "employeeId", "e-6", "name", "Frank",
                         "department", "dept-ops",
-                        "projects", list("proj-a", 99)),
+                        "projects", list("proj-a", 99)), schema),
                 schema.types.get("Employee"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
@@ -145,7 +145,7 @@ class IdRefPropertyTest extends TestHelpers {
     void pattern_constraint_enforced() {
         Registry r2 = new Registry();
         Schema s2 = r2.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/idref-pattern",
                 "types", map(
                         "Target", map(
@@ -157,12 +157,12 @@ class IdRefPropertyTest extends TestHelpers {
                                 "required", list("targetRef")))));
 
         List<ValidationError> ok = new Validator(r2).validate(
-                map("_type", "Source", "targetRef", "item-42"),
+                declared(map("_type", "Source", "targetRef", "item-42"), s2),
                 s2.types.get("Source"), s2);
         assertTrue(ok.isEmpty());
 
         List<ValidationError> bad = new Validator(r2).validate(
-                map("_type", "Source", "targetRef", "ITEM42"),
+                declared(map("_type", "Source", "targetRef", "ITEM42"), s2),
                 s2.types.get("Source"), s2);
         assertTrue(hasCode(bad, ErrorCode.PATTERN_MISMATCH));
     }
@@ -171,7 +171,7 @@ class IdRefPropertyTest extends TestHelpers {
     void maxlength_constraint_enforced() {
         Registry r2 = new Registry();
         Schema s2 = r2.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/idref-maxlen",
                 "types", map(
                         "Target", map("properties", map("x", map("type", "string"))),
@@ -180,12 +180,12 @@ class IdRefPropertyTest extends TestHelpers {
                                 "required", list("ref")))));
 
         List<ValidationError> ok = new Validator(r2).validate(
-                map("_type", "Source", "ref", "abc"),
+                declared(map("_type", "Source", "ref", "abc"), s2),
                 s2.types.get("Source"), s2);
         assertTrue(ok.isEmpty());
 
         List<ValidationError> bad = new Validator(r2).validate(
-                map("_type", "Source", "ref", "this-is-too-long"),
+                declared(map("_type", "Source", "ref", "this-is-too-long"), s2),
                 s2.types.get("Source"), s2);
         assertTrue(hasCode(bad, ErrorCode.STRING_TOO_LONG));
     }

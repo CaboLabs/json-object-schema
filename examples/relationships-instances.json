@@ -4,6 +4,8 @@
   "valid": [
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "All four relationships present. address: has-one vertical (embedded). badges: has-many vertical (embedded array). department: has-one horizontal (ID ref via refType). projects: has-many horizontal (ID array via refType).",
       "_type":        "Employee",
       "employeeId":   "emp-001",
@@ -23,6 +25,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "Only required fields: employeeId, name, department. The optional relationships (address, badges, projects) may be omitted.",
       "_type":        "Employee",
       "employeeId":   "emp-002",
@@ -31,6 +35,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "Has-one vertical present, has-many vertical empty array, has-many horizontal with one entry.",
       "_type":        "Employee",
       "employeeId":   "emp-003",
@@ -46,6 +52,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "Has-many vertical with a single badge. Verifies minItems defaults to 0 (zero-or-more is valid).",
       "_type":        "Employee",
       "employeeId":   "emp-004",
@@ -61,6 +69,8 @@
   "invalid": [
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-one horizontal): department is required but absent. The owning side of a horizontal relationship must always carry the reference.",
       "_type":      "Employee",
       "employeeId": "emp-bad-001",
@@ -68,6 +78,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-one vertical): address is present but the embedded Address is missing its required 'street' field.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-002",
@@ -80,6 +92,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-many vertical): one Badge in the array is missing its required 'label' field.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-003",
@@ -92,6 +106,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-one horizontal): department must be a string (ID), not an integer.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-004",
@@ -100,6 +116,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-many horizontal): each element of projects must be a string (ID). An integer ID is not valid.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-005",
@@ -109,6 +127,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-many vertical): badges must be an array, not an object.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-006",
@@ -118,6 +138,8 @@
     },
 
     {
+      "$schema": "https://example.org/schemas/relationships",
+      "$version": "1.0.0",
       "_comment": "ERROR (has-one horizontal): department must be a string ID, not an embedded Department object. Use refType for horizontal references.",
       "_type":        "Employee",
       "employeeId":   "emp-bad-007",

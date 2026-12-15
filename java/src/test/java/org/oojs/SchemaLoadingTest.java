@@ -38,31 +38,31 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void missing_types() {
         SchemaError e = assertThrows(SchemaError.class, () ->
-                makeRegistry(map("$oojs", "1.0", "$id", "x")));
+                makeRegistry(map("$oojs", "1.0", "$version", "1.0.0", "$id", "x")));
         assertTrue(e.getMessage().contains("types"));
     }
 
     @Test void empty_types() {
         SchemaError e = assertThrows(SchemaError.class, () ->
-                makeRegistry(map("$oojs", "1.0", "$id", "x", "types", map())));
+                makeRegistry(map("$oojs", "1.0", "$version", "1.0.0", "$id", "x", "types", map())));
         assertTrue(e.getMessage().contains("types"));
     }
 
     @Test void invalid_type_name_lowercase() {
         SchemaError e = assertThrows(SchemaError.class, () ->
-                makeRegistry(map("$oojs", "1.0", "$id", "x", "types", map("dog", map()))));
+                makeRegistry(map("$oojs", "1.0", "$version", "1.0.0", "$id", "x", "types", map("dog", map()))));
         assertTrue(e.getMessage().contains("naming rules"));
     }
 
     @Test void reserved_type_name() {
         SchemaError e = assertThrows(SchemaError.class, () ->
-                makeRegistry(map("$oojs", "1.0", "$id", "x", "types", map("string", map()))));
+                makeRegistry(map("$oojs", "1.0", "$version", "1.0.0", "$id", "x", "types", map("string", map()))));
         assertTrue(e.getMessage().contains("reserved"));
     }
 
     @Test void discriminator_collides_with_property() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x", "discriminator", "kind",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x", "discriminator", "kind",
                 "types", map("Foo", map("properties", map("kind", map("type", "string")))))));
         assertTrue(e.getMessage().contains("collides"));
     }
@@ -75,14 +75,14 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void cycle_detection() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("A", map("extends", "B"), "B", map("extends", "A")))));
         assertTrue(e.getMessage().contains("cycle"));
     }
 
     @Test void property_redeclaration_forbidden() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map(
                         "Base", map("properties", map("name", map("type", "string"))),
                         "Child", map("extends", "Base", "properties", map("name", map("type", "string")))))));
@@ -91,7 +91,7 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void required_references_own_property() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map(
                         "Base", map("properties", map("name", map("type", "string")), "required", list("name")),
                         "Child", map("extends", "Base", "required", list("name"))))));
@@ -100,7 +100,7 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void duplicate_discriminator_value() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map(
                         "A", map("discriminatorValue", "shared"),
                         "B", map("discriminatorValue", "shared")))));
@@ -116,14 +116,14 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void invalid_property_name() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("Foo", map("properties", map("BadName", map("type", "string")))))));
         assertTrue(e.getMessage().contains("naming rules"));
     }
 
     @Test void mutually_exclusive_minimum() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("Foo", map("properties", map(
                         "n", map("type", "integer", "minimum", 0, "exclusiveMinimum", 0)))))));
         assertTrue(e.getMessage().contains("mutually exclusive"));
@@ -131,7 +131,7 @@ class SchemaLoadingTest extends TestHelpers {
 
     @Test void nested_array_forbidden() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("Foo", map("properties", map(
                         "matrix", map("type", "array", "items",
                                 map("type", "array", "items", map("type", "integer")))))))));
@@ -142,7 +142,7 @@ class SchemaLoadingTest extends TestHelpers {
         // A TypeRef in a property that names a non-existent type must be caught
         // at load time, not silently deferred to validation time (§A.3).
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("Foo", map(
                         "properties", map("bar", map("type", "NonExistentType")))))));
         assertTrue(e.getMessage().contains("not found"));
@@ -153,9 +153,9 @@ class SchemaLoadingTest extends TestHelpers {
         // in the imported schema must also be caught at load time (§A.3).
         SchemaError e = assertThrows(SchemaError.class, () -> {
             Registry r = new Registry();
-            r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/base",
+            r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/base",
                     "types", map("RealType", map())));
-            r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/child",
+            r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/child",
                     "imports", map("base", "https://example.org/base"),
                     "types", map("Foo", map(
                             "properties", map("bar", map("type", "base.GhostType"))))));

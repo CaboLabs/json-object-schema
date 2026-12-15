@@ -49,7 +49,7 @@ class CoverageCompletionTest extends TestHelpers {
 
     @Test void registry_parse_array_property_rejects_invalid_unique_items() {
         SchemaError e = assertThrows(SchemaError.class, () -> makeRegistry(map(
-                "$oojs", "1.0", "$id", "x",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "x",
                 "types", map("Foo", map("properties", map("arr",
                         map("type", "array", "items", map("type", "string"), "uniqueItems", "yes")))))));
         assertTrue(e.getMessage().contains("uniqueItems"));
@@ -59,7 +59,7 @@ class CoverageCompletionTest extends TestHelpers {
         Object[] ar = animalRegistry();
         Registry r = (Registry) ar[0];
         Schema schema = (Schema) ar[1];
-        assertThrows(IllegalArgumentException.class, () -> new Validator(r).validateJson("{", "Dog", schema));
+        assertThrows(IllegalArgumentException.class, () -> new Validator(r).validateJson(declaredJson("{", schema), "Dog", schema));
     }
 
     @Test void validator_validate_json_unknown_type() {
@@ -67,19 +67,19 @@ class CoverageCompletionTest extends TestHelpers {
         Registry r = (Registry) ar[0];
         Schema schema = (Schema) ar[1];
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> new Validator(r).validateJson("{\"_type\":\"Dog\"}", "Missing", schema));
+                () -> new Validator(r).validateJson(declaredJson("{\"_type\":\"Dog\"}", schema), "Missing", schema));
         assertTrue(e.getMessage().contains("not found"));
     }
 
     @Test void validator_type_ref_mismatch() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/ref-mismatch",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/ref-mismatch",
                 "types", map(
                         "Parent", map("properties", map("child", map("type", "Child")), "required", list("child")),
                         "Child", map("properties", map("name", map("type", "string")), "required", list("name")))));
         Schema schema = r.getSchema("https://example.org/schemas/ref-mismatch");
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Parent", "child", "nope"), schema.types.get("Parent"), schema);
+                declared(map("_type", "Parent", "child", "nope"), schema), schema.types.get("Parent"), schema);
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
 
@@ -88,7 +88,7 @@ class CoverageCompletionTest extends TestHelpers {
         // via eager resolution (§A.3), not deferred to validation time.
         SchemaError e = assertThrows(SchemaError.class, () -> {
             Registry r = new Registry();
-            r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/ref-unknown",
+            r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/ref-unknown",
                     "types", map("Parent", map(
                             "properties", map("child", map("type", "MissingType")),
                             "required", list("child")))));
@@ -98,37 +98,37 @@ class CoverageCompletionTest extends TestHelpers {
 
     @Test void validator_type_ref_via_imports() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/other",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/other",
                 "types", map("Pet", map(
                         "properties", map("name", map("type", "string")),
                         "required", list("name")))));
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/owner",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/owner",
                 "imports", map("other", "https://example.org/schemas/other"),
                 "types", map("Owner", map(
                         "properties", map("pet", map("type", "other.Pet")),
                         "required", list("pet")))));
         Schema schema = r.getSchema("https://example.org/schemas/owner");
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Owner", "pet", map("_type", "Pet", "name", "Fido")),
+                declared(map("_type", "Owner", "pet", map("_type", "Pet", "name", "Fido")), schema),
                 schema.types.get("Owner"), schema);
         assertEquals(List.of(), errs);
     }
 
     @Test void validator_reports_json_type_name() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/type-name",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/type-name",
                 "types", map("Person", map(
                         "properties", map("age", map("type", "integer")),
                         "required", list("age")))));
         Schema schema = r.getSchema("https://example.org/schemas/type-name");
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Person", "age", list("oops")), schema.types.get("Person"), schema);
+                declared(map("_type", "Person", "age", list("oops")), schema), schema.types.get("Person"), schema);
         assertTrue(hasCodeAndMessage(errs, ErrorCode.TYPE_MISMATCH, "got array"));
     }
 
     @Test void unique_items_canonicalizes_object_keys() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$id", "https://example.org/schemas/uniq-obj",
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/uniq-obj",
                 "additionalProperties", true,
                 "types", map(
                         "Obj", map(),
@@ -137,9 +137,9 @@ class CoverageCompletionTest extends TestHelpers {
                                 "required", list("v")))));
         Schema schema = r.getSchema("https://example.org/schemas/uniq-obj");
         List<ValidationError> errs = new Validator(r).validate(
-                map("_type", "Arr", "v", list(
+                declared(map("_type", "Arr", "v", list(
                         map("_type", "Obj", "a", 1, "b", 2),
-                        map("_type", "Obj", "b", 2, "a", 1))),
+                        map("_type", "Obj", "b", 2, "a", 1))), schema),
                 schema.types.get("Arr"), schema);
         assertTrue(hasCode(errs, ErrorCode.ARRAY_DUPLICATE_ITEMS));
     }

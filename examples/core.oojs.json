@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://example.org/schemas/core",
+  "$version": "1.0.0",
   "title": "Core Domain",
   "discriminator": "_type",
   "types": {

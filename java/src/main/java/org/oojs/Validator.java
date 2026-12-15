@@ -12,6 +12,9 @@ import java.util.regex.PatternSyntaxException;
 public class Validator {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    /** Document-root members declaring the schema and version (§8.14). */
+    public static final String SCHEMA_KEY = "$schema";
+    public static final String VERSION_KEY = "$version";
 
     private final Registry registry;
     private final boolean failFast;
@@ -32,7 +35,14 @@ public class Validator {
 
     public List<ValidationError> validate(Object instance, TypeDef targetType, Schema schema) {
         List<ValidationError> errors = new ArrayList<>();
-        validateInstance(instance, targetType, schema, "", errors);
+        // Phase 0 (§8.14): the document declares the schema and version it
+        // conforms to. Its contents are not validated against a schema it does
+        // not claim.
+        if (instance instanceof Map && !checkDeclaration((Map<?, ?>) instance, schema, errors)) {
+            return errors;
+        }
+        // The document root always requires the discriminator (§7.2).
+        validateInstance(instance, targetType, schema, "", false, errors);
         return errors;
     }
 
@@ -53,6 +63,10 @@ public class Validator {
     @SuppressWarnings("unchecked")
     public List<ValidationError> validateGraphDocument(Map<String, Object> graphDoc, Schema schema) {
         List<ValidationError> errors = new ArrayList<>();
+        // Phase 0 (§8.14): declared once on the graph root, for all its objects.
+        if (!checkDeclaration(graphDoc, schema, errors)) {
+            return errors;
+        }
         String discName = schema.discriminator;
 
         // Build $id -> raw-object index from roots and objects.
@@ -139,7 +153,7 @@ public class Validator {
 
             // The synthetic instance carries the schema's discriminator key, but
             // the graph object holds "$type": report discriminator errors there.
-            validateInstance(instance, typedef, schema, path, "$type", errors);
+            validateInstance(instance, typedef, schema, path, "$type", false, errors);
         }
 
         graphIndex = null;
@@ -150,9 +164,36 @@ public class Validator {
     // Core validation phases (§9.2)
     // ------------------------------------------------------------------
 
+    /**
+     * Phase 0 (§8.14, §9.2): checks the document root's {@code $schema} and
+     * {@code $version} against the schema validated against. Returns false
+     * after reporting an error.
+     */
+    private boolean checkDeclaration(Map<?, ?> root, Schema schema, List<ValidationError> errors) {
+        int before = errors.size();
+        if (!root.containsKey(SCHEMA_KEY)) {
+            errors.add(new ValidationError("", ErrorCode.MISSING_SCHEMA,
+                    "missing schema declaration '" + SCHEMA_KEY + "'"));
+        } else if (!schema.schemaId.equals(root.get(SCHEMA_KEY))) {
+            errors.add(new ValidationError("/" + SCHEMA_KEY, ErrorCode.SCHEMA_MISMATCH,
+                    "document declares schema '" + root.get(SCHEMA_KEY) + "', validating against '"
+                            + schema.schemaId + "'"));
+        }
+        if (!root.containsKey(VERSION_KEY)) {
+            errors.add(new ValidationError("", ErrorCode.MISSING_VERSION,
+                    "missing version declaration '" + VERSION_KEY + "'"));
+        } else if (!schema.version.equals(root.get(VERSION_KEY))) {
+            errors.add(new ValidationError("/" + VERSION_KEY, ErrorCode.VERSION_MISMATCH,
+                    "document declares version '" + root.get(VERSION_KEY) + "', validating against '"
+                            + schema.version + "'"));
+        }
+        return errors.size() == before;
+    }
+
     private boolean validateInstance(Object instance, TypeDef target, Schema schema,
-            String path, List<ValidationError> errors) {
-        return validateInstance(instance, target, schema, path, schema.discriminator, errors);
+            String path, boolean discriminatorOptional, List<ValidationError> errors) {
+        return validateInstance(instance, target, schema, path, schema.discriminator,
+                discriminatorOptional, errors);
     }
 
     /**
@@ -160,9 +201,13 @@ public class Validator {
      *     document being reported on; used only to build error paths. It is the
      *     schema's discriminator for standalone instances and "$type" for
      *     top-level graph-document objects.
+     * @param discriminatorOptional true when the object may omit the
+     *     discriminator (§7.2): it is embedded (not a document root nor a
+     *     top-level graph object) and its declared type is concrete with no
+     *     subtypes, so the declared type is the only possible type.
      */
     private boolean validateInstance(Object instance, TypeDef target, Schema schema,
-            String path, String discKey, List<ValidationError> errors) {
+            String path, String discKey, boolean discriminatorOptional, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
             errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
             return !failFast;
@@ -173,33 +218,18 @@ public class Validator {
         // Phase 1: discriminator resolution
         String discName = schema.discriminator;
         String discPath = path + "/" + escape(discKey);
+        TypeDef concrete;
         if (!obj.containsKey(discName)) {
-            errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
-                    "missing discriminator property '" + discName + "'"));
-            return !failFast;
-        }
-        Object discVal = obj.get(discName);
-        if (!(discVal instanceof String)) {
-            errors.add(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
-                    "discriminator property '" + discName + "' must be a string"));
-            return !failFast;
-        }
-        String discStr = (String) discVal;
-        TypeDef concrete = registry.lookupByDiscriminatorValue(discStr);
-        if (concrete == null) {
-            errors.add(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
-                    "unknown type '" + discStr + "'"));
-            return !failFast;
-        }
-        if (concrete.abstractType) {
-            errors.add(new ValidationError(discPath, ErrorCode.ABSTRACT_TYPE,
-                    "type '" + discStr + "' is abstract and cannot be instantiated"));
-            return !failFast;
-        }
-        if (!concrete.isSubtypeOf(target)) {
-            errors.add(new ValidationError(discPath, ErrorCode.TYPE_MISMATCH,
-                    "type '" + discStr + "' is not a subtype of '" + target.name + "'"));
-            return !failFast;
+            if (!discriminatorOptional) {
+                errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
+                        "missing discriminator property '" + discName + "'"));
+                return !failFast;
+            }
+            // The declared type is the only type this object can have.
+            concrete = target;
+        } else {
+            concrete = resolveDiscriminator(obj.get(discName), discName, discPath, target, errors);
+            if (concrete == null) return !failFast;
         }
 
         // Phase 2: required properties. As in JSON Schema, the error is
@@ -219,6 +249,9 @@ public class Validator {
         for (Map.Entry<String, Object> entry : obj.entrySet()) {
             String key = entry.getKey();
             if (key.equals(discName)) continue;
+            // The document root's schema and version declaration (§8.14) is
+            // metadata, not part of the type's property set.
+            if (path.isEmpty() && (key.equals(SCHEMA_KEY) || key.equals(VERSION_KEY))) continue;
             if (!effectiveProps.containsKey(key)) {
                 if (schema.closedWorld) {
                     errors.add(new ValidationError(path + "/" + escape(key), ErrorCode.ADDITIONAL_PROPERTY,
@@ -479,7 +512,41 @@ public class Validator {
 
         Schema refSchema = registry.getSchema(refTypedef.schemaId);
         if (refSchema == null) refSchema = schema;
-        return validateInstance(value, refTypedef, refSchema, path, errors);
+        // §7.2: an embedded object may omit the discriminator when its declared
+        // type is concrete and has no subtypes.
+        boolean discriminatorOptional = !refTypedef.abstractType && !registry.hasSubtypes(refTypedef);
+        return validateInstance(value, refTypedef, refSchema, path, discriminatorOptional, errors);
+    }
+
+    /**
+     * Phase 1 dispatch for a present discriminator (§7.5): returns the concrete
+     * type, or null after reporting an error.
+     */
+    private TypeDef resolveDiscriminator(Object discVal, String discName, String discPath,
+            TypeDef target, List<ValidationError> errors) {
+        if (!(discVal instanceof String)) {
+            errors.add(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+                    "discriminator property '" + discName + "' must be a string"));
+            return null;
+        }
+        String discStr = (String) discVal;
+        TypeDef concrete = registry.lookupByDiscriminatorValue(discStr);
+        if (concrete == null) {
+            errors.add(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
+                    "unknown type '" + discStr + "'"));
+            return null;
+        }
+        if (concrete.abstractType) {
+            errors.add(new ValidationError(discPath, ErrorCode.ABSTRACT_TYPE,
+                    "type '" + discStr + "' is abstract and cannot be instantiated"));
+            return null;
+        }
+        if (!concrete.isSubtypeOf(target)) {
+            errors.add(new ValidationError(discPath, ErrorCode.TYPE_MISMATCH,
+                    "type '" + discStr + "' is not a subtype of '" + target.name + "'"));
+            return null;
+        }
+        return concrete;
     }
 
     // ------------------------------------------------------------------

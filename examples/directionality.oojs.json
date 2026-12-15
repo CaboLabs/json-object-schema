@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id":   "https://example.org/schemas/directionality",
+  "$version": "1.0.0",
   "title": "Relationship Directionality",
   "description": "Demonstrates unidirectional and bidirectional relationships (§8.11). Three domains: (1) unidirectional Invoice→Customer — only the Invoice side holds a reference; (2) bidirectional Person↔Car — both sides reference each other, Car.owner is the authoritative owning side; (3) mixed vertical+horizontal bidirectional — Report embeds Sections vertically while each Section carries a horizontal back-reference to its containing Report.",
   "discriminator": "_type",

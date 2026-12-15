@@ -35,6 +35,7 @@ This document specifies the Object-Oriented JSON Schema (OOJS) language, version
    - 8.11 [Unidirectional and Bidirectional Relationships](#811-unidirectional-and-bidirectional-relationships)
    - 8.12 [Graph Document Format](#812-graph-document-format)
    - 8.13 [Cycles in the Object Model](#813-cycles-in-the-object-model)
+   - 8.14 [Schema and Version Declaration](#814-schema-and-version-declaration)
 9. [Validation](#9-validation)
 10. [Schema Registry and Imports](#10-schema-registry-and-imports)
 11. [Naming Rules](#11-naming-rules)
@@ -57,6 +58,7 @@ JSON Schema [JSON-SCHEMA] is widely used for validating JSON documents. However,
 - `oneOf`-based polymorphism validates all branches sequentially (O(N) in the number of subtypes), producing unactionable error messages when validation fails.
 - No mechanism exists to declare a type as abstract (non-instantiable).
 - Inherited `required` constraints are not automatically propagated to subtypes.
+- JSON Schema defines no metadata in the data: a JSON document does not state which schema it conforms to, nor which version of it. The association is left outside the document (a `describedby` link or a media type parameter), and schemas themselves have no version field: versions are told apart only by giving each one a different `$id`, by convention. Data can therefore be validated against a schema, or a schema version, it was never created for, and nothing in the document shows the mismatch. OOJS formalizes this metadata layer: every schema declares a `$version` ([§4.7](#sec-4-7)), each released version has its own `$id`, and every document declares the `$schema` and `$version` it conforms to ([§8.14](#sec-8-14)), which validation checks before anything else.
 - JSON and JSON Schema assume all inter-object relationships are expressed through embedding: a child object is always nested inside its parent. This conflates two distinct OO concepts — composition (the parent owns the child) and association (the parent merely references an independently-existing object). Non-owning associations, where the referenced object has its own lifecycle and may be shared across multiple owners, cannot be expressed structurally in JSON without reducing the reference to an opaque identifier whose type and validity are invisible to the schema.
 
 OOJS provides a compact, formally specified alternative with these constructs as first-class concepts.
@@ -180,6 +182,7 @@ An OOJS schema document MUST be a JSON object with the following members:
 {
   "$oojs":                <string>,      REQUIRED
   "$id":                  <string>,      REQUIRED
+  "$version":             <string>,      REQUIRED
   "title":                <string>,      OPTIONAL
   "description":          <string>,      OPTIONAL
   "imports":              <object>,      OPTIONAL
@@ -189,7 +192,7 @@ An OOJS schema document MUST be a JSON object with the following members:
 }
 ```
 
-The `title` and `description` fields are adopted from [JSON-SCHEMA] with the same semantics: they are human-readable annotations and do not affect validation.
+The `title` and `description` fields are adopted from [JSON-SCHEMA] with the same semantics: they are human-readable annotations and do not affect validation. The `title` also serves as the schema's human-readable name; together with `$version` it forms the schema's semantic identity ([§4.7](#sec-4-7)).
 
 `additionalProperties: false` (the default) enables closed-world validation: properties not declared in the effective property set are rejected (see [§8.4](#sec-8-4)). `additionalProperties: true` enables open-world mode: undeclared properties are silently ignored (see [§8.5](#sec-8-5)). This field applies to all types in the schema. Individual types cannot override it in v1.0.
 
@@ -200,12 +203,16 @@ Additional members not defined in this specification SHOULD be ignored by confor
 
 The value MUST be the string `"1.0"`. A processor that does not support the declared version MUST report a schema load error.
 
+`$oojs` is the version of this specification that the schema document is written in. It is unrelated to `$version` ([§4.7](#sec-4-7)), the version of the schema itself.
+
 <a id="sec-4-3"></a>
 ### 4.3 `$id`
 
 The value MUST be a URI as defined in [RFC3986]. It MUST be unique within any schema registry. Two schemas with the same `$id` MUST NOT be loaded into the same registry simultaneously.
 
 The `$id` URI SHOULD use the `https` scheme for publicly accessible schemas and MAY use any URI scheme for private schemas.
+
+The `$id` is the schema's technical identity, and it identifies one version of the schema: each released version of a schema MUST have its own `$id`, and a `$id` MUST NOT be reused for a document with a different `$version` ([§4.7](#sec-4-7)). The version MAY be part of the URI, e.g. `https://example.org/schemas/pets/1.2.3`.
 
 <a id="sec-4-4"></a>
 ### 4.4 `imports`
@@ -239,6 +246,27 @@ MUST be a JSON object with at least one member. Each key is a type name (see [§
 Type names MUST be unique within a schema.
 
 ---
+
+<a id="sec-4-7"></a>
+### 4.7 `$version`
+
+The version of the schema. The value MUST be a string of the form `MAJOR.MINOR.PATCH`, where each part is a non-negative decimal integer without leading zeros, i.e. it matches:
+
+```
+^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+```
+
+Pre-release and build suffixes (`-beta`, `+build`) are not allowed. A processor MUST report a schema load error if `$version` is absent or malformed.
+
+Versions follow Semantic Versioning [SEMVER], applied to the data the schema accepts:
+
+- **MAJOR** — a change after which data valid against the previous version may be invalid, e.g. removing a type or property, adding a required property, tightening a constraint, or adding a subtype to a type, which makes the discriminator required on embedded objects of that type ([§7.2](#sec-7-2)).
+- **MINOR** — a backward-compatible addition: data valid against the previous version remains valid, e.g. a new type or a new optional property.
+- **PATCH** — a change that does not affect validation, e.g. corrected `title` or `description` text.
+
+A released version is immutable: any change produces a new version, with a new `$id` ([§4.3](#sec-4-3)). Data created for a version remains valid against that version and is not re-validated against later ones; data migrated to a new version is updated to that version's rules and re-declares its `$schema` and `$version` ([§8.14](#sec-8-14)).
+
+The `$id` is the schema's technical identity and is globally unique. The `title` together with the `$version` (e.g. "openEHR Data Types 1.0.2") is its semantic identity for people; it is not guaranteed to be unique, but helps manage the versions of different schemas.
 
 <a id="sec-5"></a>
 ## 5. Type Definitions
@@ -473,14 +501,26 @@ A valid instance value: `"cars": ["car-001", "car-002"]`
 <a id="sec-7-1"></a>
 ### 7.1 Purpose
 
-The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has concrete subtypes.
+The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has subtypes. When the declared type is concrete and has no subtypes, the schema alone determines the type, so the discriminator MAY be omitted on embedded objects of that type ([§7.2](#sec-7-2)).
 
 <a id="sec-7-2"></a>
 ### 7.2 Discriminator Property
 
-Every instance that is validated as a named type MUST include a property whose name matches the schema's `discriminator` value (default `"_type"`).
+The discriminator is a property whose name matches the schema's `discriminator` value (default `"_type"`). It MUST be present on:
 
-The discriminator property is implicitly part of every type's effective property set. Processors MUST treat it as a required, string-valued property. Validators MUST reject an instance that lacks the discriminator property.
+1. the **root instance** of a document, i.e. the instance passed to validation ([§9.1](#sec-9-1));
+2. every **top-level object of a graph document**, in `roots` and in `objects`, where it is written as `$type` ([§8.12.3](#sec-8-12-3));
+3. every **embedded object** (the value of a type-reference property, or an item of an array of a type reference) whose declared type is **abstract** or **has subtypes**.
+
+It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
+
+A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema, counting every document the schema consists of (all schema documents loaded together in the registry, [§10](#sec-10)).
+
+When the discriminator is present, it is always resolved and checked as in [§7.5](#sec-7-5), including where it could have been omitted: its value MUST be a string naming a concrete type that is the declared type or one of its subtypes.
+
+The discriminator property is implicitly part of every type's effective property set and is string-valued. Validators MUST reject an instance that lacks it where it is required, with `MISSING_DISCRIMINATOR` ([§9.7](#sec-9-7)).
+
+> **Schema evolution**: adding a subtype to a type `T` makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
 
 <a id="sec-7-3"></a>
 ### 7.3 Discriminator Value
@@ -501,7 +541,7 @@ Discriminator values MUST be unique across the combined set of all types in all 
 
 Given an instance `I` and a target type `T`:
 
-1. Read `I[discriminator]` → value `D`. If absent or not a string, report an error and stop.
+1. Read `I[discriminator]` → value `D`. If absent: when the discriminator may be omitted ([§7.2](#sec-7-2)), let `C = T` and continue at step 5; otherwise report `MISSING_DISCRIMINATOR` and stop. If not a string, report `INVALID_DISCRIMINATOR_TYPE` and stop.
 2. Locate type `C` in the registry where `C.discriminatorValue == D`. If not found, report `UNKNOWN_TYPE`.
 3. Verify that `C` is not abstract. If `C.abstract == true`, report `ABSTRACT_TYPE`.
 4. Verify that `C` is `T` or a subtype of `T` (C appears in the subtree rooted at T in the type hierarchy). If not, report `TYPE_MISMATCH`.
@@ -522,7 +562,7 @@ An OOJS instance is a JSON object. JSON arrays, strings, numbers, booleans, and 
 <a id="sec-8-2"></a>
 ### 8.2 Discriminator Presence
 
-Every instance validated as a named type MUST include the discriminator property. Its value MUST be a JSON string.
+An instance validated as a named type MUST include the discriminator property where [§7.2](#sec-7-2) requires it (the document root, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes), and MAY omit it on embedded objects whose declared type is concrete and has no subtypes. When present, its value MUST be a JSON string.
 
 <a id="sec-8-3"></a>
 ### 8.3 Property Set
@@ -967,8 +1007,10 @@ A graph document is a JSON object with the following top-level fields:
 | Field | Required | Type | Description |
 |-------|----------|------|-------------|
 | `$oojs` | Yes | string | OOJS version string (e.g. `"1.0"`). The same version as the schema's `$oojs` field ([§4.2](#sec-4-2)); both refer to the OOJS specification version. |
+| `$schema` | Yes | string | The `$id` of the schema the graph conforms to ([§8.14](#sec-8-14)). |
+| `$version` | Yes | string | The `$version` of that schema ([§8.14](#sec-8-14)). All objects of the graph conform to this one schema version. |
 | `roots` | Yes | array | Entry-point objects of the graph. Every object MUST have a `$id` and `$type`. |
-| `objects` | No | object | Map of `"$id" → object` for non-root objects. When absent it is treated as empty. |
+| `objects` | No | object | Map of `"$id" → object` for non-root objects. Every object MUST have a `$id` and `$type`. When absent it is treated as empty. |
 
 `$id` values MUST be unique across the entire graph document — including both `roots` and `objects`. A `$ref-id` MAY target any object regardless of whether it appears in `roots` or `objects`.
 
@@ -977,6 +1019,8 @@ Example — two employees sharing one department:
 ```json
 {
   "$oojs": "1.0",
+  "$schema": "https://example.org/schemas/employees",
+  "$version": "1.0.0",
   "roots": [
     {
       "$type": "Employee",
@@ -1054,7 +1098,7 @@ When validating a graph document, a `{ "$ref-id": "dept-eng" }` value in `Employ
 <a id="sec-8-12-5"></a>
 #### 8.12.5 Validation of Graph Documents
 
-Validation of a graph document proceeds in two passes:
+Validation of a graph document first checks the declaration on the graph document root against the schema validated against ([§8.14](#sec-8-14), [§9.2](#sec-9-2) Phase 0); if it is missing or does not match, the graph is not validated further. It then proceeds in two passes:
 
 **Pass 1 — Reference resolution**: Build an index of all objects in `roots` (and `objects` if present) keyed by their `$id`. A `$ref-id` may target any object in `roots` or `objects`. Verify that every `$ref-id` target exists in the index; emit `UNRESOLVED_REFERENCE` ([§9.7](#sec-9-7)) errors for any that do not.
 
@@ -1182,6 +1226,40 @@ In standalone instances that use bare ID strings for horizontal references ([§8
 
 ---
 
+<a id="sec-8-14"></a>
+### 8.14 Schema and Version Declaration
+
+A document states the schema and the schema version it conforms to, so that it is only ever validated against the schema version it was created for:
+
+| Member | Type | Value |
+|--------|------|-------|
+| `$schema` | string | The `$id` of the schema ([§4.3](#sec-4-3)) |
+| `$version` | string | The `$version` of that schema ([§4.7](#sec-4-7)) |
+
+Both members are REQUIRED on the **root object of a standalone document**, next to the discriminator:
+
+```json
+{
+  "$schema": "https://example.org/schemas/pets/1.2.3",
+  "$version": "1.2.3",
+  "_type": "Owner",
+  "name": "Ann",
+  "pet": { "name": "Rex" }
+}
+```
+
+In a **graph document** they are REQUIRED once, on the graph document root next to `$oojs` ([§8.12.2](#sec-8-12-2)), and apply to every object in `roots` and `objects`: a graph cannot mix schema versions.
+
+The declaration is document metadata, not part of any type's property set. It appears only on the document root: on an embedded object, or on a top-level graph object, `$schema` and `$version` are undeclared properties (rejected with `ADDITIONAL_PROPERTY` in closed-world mode). They cannot collide with declared properties, whose names cannot start with `$` ([§11.2](#sec-11-2)).
+
+Validation checks the declaration first, against the schema the document is validated against ([§9.2](#sec-9-2) Phase 0): a missing declaration is reported as `MISSING_SCHEMA` / `MISSING_VERSION`, a different value (including a malformed version) as `SCHEMA_MISMATCH` / `VERSION_MISMATCH`. A document with any of these errors is not validated further, since its contents would be checked against a schema version it does not claim.
+
+JSON Schema has no equivalent: it associates instances with schemas only outside the document, through a `describedby` link or a media type, and has no schema versions ([§1.1](#sec-1-1)).
+
+> **Note**: other instance examples in this document omit the declaration for brevity.
+
+---
+
 <a id="sec-9"></a>
 ## 9. Validation
 
@@ -1189,6 +1267,8 @@ In standalone instances that use bare ID strings for horizontal references ([§8
 ### 9.1 Entry Point
 
 `validate(instance I, type T, registry R) → ValidationResult`
+
+`I` is the root of a document, which declares the schema and version it conforms to ([§8.14](#sec-8-14)); `T`'s schema is the schema the declaration is checked against.
 
 A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` objects. Each `ValidationError` has:
 - `path`: JSON Pointer [RFC6901] to the offending location in the instance. When validating a graph document, the pointer is relative to the graph document root ([§8.12.5](#sec-8-12-5)).
@@ -1205,24 +1285,49 @@ Paths in error objects follow JSON Pointer [RFC6901] syntax. The root of the ins
 
 The algorithm below carries the pointer of the object being validated in `path`, which is `""` for the instance passed to [§9.1](#sec-9-1). A child location is formed as `path + "/" + escape(token)`, where `escape` replaces `~` with `~0` and then `/` with `~1` ([RFC6901 §3](https://www.rfc-editor.org/rfc/rfc6901#section-3)); array indices are written in decimal. Because an empty `path` is hard to read in human-readable output, implementations MAY display it as `(root)` when formatting an error (e.g. `(root): [MISSING_DISCRIMINATOR] ...`); the `path` value itself MUST remain `""`.
 
+**Phase 0 — Schema and version declaration** (document root only)
+
+```
+# S = the schema validated against; I = the document root (the graph root for a graph document)
+if "$schema" not in I:
+    error(path="", code=MISSING_SCHEMA)
+else if I["$schema"] != S.$id:
+    error(path="/$schema", code=SCHEMA_MISMATCH)
+if "$version" not in I:
+    error(path="", code=MISSING_VERSION)
+else if I["$version"] != S.$version:
+    error(path="/$version", code=VERSION_MISMATCH)
+if any error above:
+    stop   # the contents are not validated against a schema version the document does not claim
+```
+
 **Phase 1 — Discriminator resolution**
 
 ```
-# validateInstance(instance I, type T, path, registry R); path = "" at the entry point
+# validateInstance(instance I, type T, path, registry R, embedded)
+#   path = "" and embedded = false at the entry point (the document root);
+#   embedded = false for top-level graph-document objects;
+#   embedded = true for type-reference values and array items (Phase 4).
 D = I[schema.discriminator]
 if D is absent:
-    error(path=path, code=MISSING_DISCRIMINATOR)
-if D is not a string:
-    error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
-C = R.lookupByDiscriminatorValue(D)
-if C is null:
-    error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
-if C.abstract == true:
-    error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
-if not isSubtypeOf(C, T, R):
-    error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
-          message="C is not a subtype of T")
+    if embedded and T.abstract == false and not hasSubtypes(T, R):
+        C = T                 # §7.2: the declared type is the only possible type
+    else:
+        error(path=path, code=MISSING_DISCRIMINATOR)
+else:
+    if D is not a string:
+        error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
+    C = R.lookupByDiscriminatorValue(D)
+    if C is null:
+        error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
+    if C.abstract == true:
+        error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
+    if not isSubtypeOf(C, T, R):
+        error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
+              message="C is not a subtype of T")
 ```
+
+`hasSubtypes(T, R)` is true when some type in `R` has `T` as its supertype ([§7.2](#sec-7-2)).
 
 For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
@@ -1251,6 +1356,8 @@ effectiveProps = effectivePropertySet(C)
 for key in I:
     if key == schema.discriminator:
         continue
+    if path == "" and key in ("$schema", "$version"):
+        continue   # the document root's declaration (§8.14) is not a property
     if key not in effectiveProps:
         if schema.closedWorld:
             error(path=path + "/" + escape(key), code=ADDITIONAL_PROPERTY)
@@ -1295,7 +1402,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validateInstance(V, refType, path, R)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, R, embedded=true)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
@@ -1372,7 +1479,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 
 | Code | Meaning |
 |------|---------|
-| `MISSING_DISCRIMINATOR` | Instance has no discriminator property |
+| `MISSING_DISCRIMINATOR` | Instance has no discriminator property where one is required ([§7.2](#sec-7-2)) |
 | `INVALID_DISCRIMINATOR_TYPE` | Discriminator property value is not a string |
 | `UNKNOWN_TYPE` | Discriminator value does not match any type in the registry |
 | `ABSTRACT_TYPE` | Discriminator value refers to an abstract type |
@@ -1393,6 +1500,10 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 | `ARRAY_TOO_LONG` | Array length is above `maxItems` |
 | `ARRAY_DUPLICATE_ITEMS` | Array contains duplicate items but `uniqueItems` is true |
 | `UNRESOLVED_REFERENCE` | A `$ref-id` value in a graph document does not match any `$id` in the same document ([§8.12.5](#sec-8-12-5)) |
+| `MISSING_SCHEMA` | The document root has no `$schema` declaration ([§8.14](#sec-8-14)) |
+| `SCHEMA_MISMATCH` | The document's `$schema` is not the `$id` of the schema validated against |
+| `MISSING_VERSION` | The document root has no `$version` declaration ([§8.14](#sec-8-14)) |
+| `VERSION_MISMATCH` | The document's `$version` is not the `$version` of the schema validated against (including a malformed version) |
 
 ---
 
@@ -1411,7 +1522,7 @@ When loading a schema:
 
 1. Parse the JSON document. If parsing fails, report a load error.
 2. Validate the schema document structure against this specification ([§4](#sec-4), [§5](#sec-5), [§6](#sec-6)).
-3. Check `$id` uniqueness in the registry. If already loaded, skip (idempotent) or error (strict mode). See **Note** below.
+3. Check `$id` uniqueness in the registry. If already loaded, skip (idempotent) or error (strict mode). See **Note** below. A document with an already-loaded `$id` but a different `$version` MUST be reported as a load error in both modes: a different version has a different `$id` ([§4.3](#sec-4-3)).
 4. Resolve `imports`: for each alias → URI, load the target schema (recursively) and register the alias mapping.
 5. Resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty) within `properties`. Report unresolved references as load errors.
 6. Build the type hierarchy. Detect and report cycles.
@@ -1516,6 +1627,8 @@ Implementations MUST pass the official OOJS conformance test suite (to be publis
 
 A Compatible Processor ([§12.1](#sec-12-1) Level 2) produces JSON Schema 2020-12 [JSON-SCHEMA] output according to the following mapping.
 
+JSON Schema has no notion of a schema version or of instance metadata ([§1.1](#sec-1-1)). The mapping therefore expresses the document declaration ([§8.14](#sec-8-14)) as ordinary `const` properties checked at the document root; the rule that the contents are not validated after a declaration mismatch has no JSON Schema equivalent.
+
 <a id="sec-13-1"></a>
 ### 13.1 Schema Document → JSON Schema Root
 
@@ -1541,9 +1654,11 @@ For each type `T`:
   "description": "<T.description>",
   "properties": {
     "<discriminator>": { "type": "string", "const": "<T.discriminatorValue>" },
+    "$schema":  { "const": "<oojs.$id>" },
+    "$version": { "const": "<oojs.$version>" },
     <own properties of T>
   },
-  "required": [ "<discriminator>", <effective required set of T> ],
+  "required": [ "<discriminator>", <effective required set of T> ],   // see note on the discriminator below
   "unevaluatedProperties": false,
   "allOf": [ { "$ref": "#/$defs/<T.supertype>" } ]   // omit if no supertype
 }
@@ -1553,6 +1668,9 @@ Notes:
 - `unevaluatedProperties: false` is used (not `additionalProperties`) to correctly handle inherited properties.
 - The discriminator property is emitted as a `const` to enable discriminated-union tooling.
 - Inherited required fields are merged into the `required` array.
+- The discriminator is listed in `required` unless `T` is concrete and has no subtypes ([§7.2](#sec-7-2)); for such a type it is optional on embedded objects, and its `const` still checks it when present.
+- `$schema` and `$version` are declared on every entry (not required) so that a document root carrying them passes `unevaluatedProperties: false`; their `const` values are those of the schema document declaring `T`. JSON Schema validation therefore accepts them on embedded objects too, which OOJS rejects ([§8.14](#sec-8-14)).
+- Where `T` is used as the type of the document root, the root reference MUST require the discriminator and the declaration regardless, e.g. `{ "$ref": "#/$defs/T", "required": ["<discriminator>", "$schema", "$version"] }`.
 
 <a id="sec-13-3"></a>
 ### 13.3 Abstract Types
@@ -1590,7 +1708,7 @@ A property `"type": "ClinicalEntry"` (where `ClinicalEntry` has concrete subtype
 }
 ```
 
-The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
+The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
 
 Processors targeting OpenAPI 3.x tooling MAY additionally emit a `discriminator` object as a hint for tooling that supports it:
 
@@ -1687,6 +1805,7 @@ An adversarially crafted schema with very deep inheritance chains or very large 
 - **[RFC6901]** Bryan, P., Ed., Zyp, K., and Nottingham, M., Ed., "JavaScript Object Notation (JSON) Pointer", RFC 6901, April 2013. <https://www.rfc-editor.org/rfc/rfc6901>
 - **[RFC8259]** Bray, T., Ed., "The JavaScript Object Notation (JSON) Data Interchange Format", RFC 8259, December 2017. <https://www.rfc-editor.org/rfc/rfc8259>
 - **[JSON-SCHEMA]** Wright, A., Andrews, H., Hutton, B., "JSON Schema Validation: A Vocabulary for Structural Validation of JSON", draft-bhutton-json-schema-validation-01, December 2020. <https://json-schema.org/draft/2020-12/json-schema-validation>
+- **[SEMVER]** Preston-Werner, T., "Semantic Versioning 2.0.0". <https://semver.org/spec/v2.0.0.html> — referenced for the meaning of `MAJOR.MINOR.PATCH` in `$version` ([§4.7](#sec-4-7)).
 - **[ECMA-262]** Ecma International, "ECMAScript Language Specification", ECMA-262, 14th edition, June 2023. <https://tc39.es/ecma262/> — referenced for the regular expression syntax used by the `pattern` keyword ([§6.1.1](#sec-6-1-1), [§9.3](#sec-9-3)).
 
 ### Informative References

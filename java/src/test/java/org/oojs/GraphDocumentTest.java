@@ -20,7 +20,7 @@ class GraphDocumentTest extends TestHelpers {
 
     private Map<String, Object> employeeSchema() {
         return map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/employees",
                 "types", map(
                         "Department", map(
@@ -52,7 +52,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng", "departmentId", "D-01", "name", "Engineering")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -71,7 +71,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng", "departmentId", "D-01", "name", "Engineering")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -79,7 +79,7 @@ class GraphDocumentTest extends TestHelpers {
     void graph_with_no_objects_map() {
         Registry r = new Registry();
         Schema schema = r.loadMap(map(
-                "$oojs", "1.0",
+                "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/schemas/simple",
                 "types", map("Tag", map(
                         "properties", map("tagId", map("type", "string"), "label", map("type", "string")),
@@ -91,7 +91,7 @@ class GraphDocumentTest extends TestHelpers {
                         map("$type", "Tag", "$id", "tag-1", "tagId", "T-1", "label", "alpha"),
                         map("$type", "Tag", "$id", "tag-2", "tagId", "T-2", "label", "beta")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -110,7 +110,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng", "departmentId", "D-01", "name", "Engineering")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -131,7 +131,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng", "departmentId", "D-01", "name", "Engineering")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 
@@ -148,7 +148,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng", "departmentId", "D-01", "name", "Engineering")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertFalse(errs.isEmpty());
         assertTrue(hasCode(errs, ErrorCode.MISSING_REQUIRED));
     }
@@ -166,7 +166,7 @@ class GraphDocumentTest extends TestHelpers {
                 "objects", map(
                         "dept-eng", map("$type", "Department", "$id", "dept-eng")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertFalse(errs.isEmpty());
         assertTrue(hasCode(errs, ErrorCode.MISSING_REQUIRED));
     }
@@ -182,7 +182,7 @@ class GraphDocumentTest extends TestHelpers {
                         map("$type", "Employee", "$id", "emp-alice", "employeeId", "E-001", "name", "Alice",
                                 "department", map("$ref-id", "does-not-exist"))));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertFalse(errs.isEmpty());
         assertTrue(hasCode(errs, ErrorCode.UNRESOLVED_REFERENCE));
     }
@@ -201,7 +201,7 @@ class GraphDocumentTest extends TestHelpers {
                         "not-a-dept", map("$type", "Employee", "$id", "not-a-dept", "employeeId", "E-999", "name", "Impostor",
                                 "department", map("$ref-id", "not-a-dept"))));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertFalse(errs.isEmpty());
         assertTrue(hasCode(errs, ErrorCode.TYPE_MISMATCH));
     }
@@ -216,7 +216,7 @@ class GraphDocumentTest extends TestHelpers {
                 "roots", list(
                         map("$id", "emp-alice", "employeeId", "E-001", "name", "Alice")));
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(graphDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(graphDoc, schema), schema);
         assertFalse(errs.isEmpty());
         assertTrue(hasCode(errs, ErrorCode.MISSING_DISCRIMINATOR));
     }
@@ -232,7 +232,7 @@ class GraphDocumentTest extends TestHelpers {
         Map<String, Object> cleanDoc = new LinkedHashMap<>(graphDoc);
         cleanDoc.remove("_comment");
 
-        List<ValidationError> errs = new Validator(r).validateGraphDocument(cleanDoc, schema);
+        List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(cleanDoc, schema), schema);
         assertEquals(List.of(), errs);
     }
 }

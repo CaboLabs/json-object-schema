@@ -23,6 +23,10 @@ public final class ErrorCode {
     public static final String ARRAY_TOO_LONG             = "ARRAY_TOO_LONG";
     public static final String ARRAY_DUPLICATE_ITEMS      = "ARRAY_DUPLICATE_ITEMS";
     public static final String UNRESOLVED_REFERENCE       = "UNRESOLVED_REFERENCE";
+    public static final String MISSING_SCHEMA             = "MISSING_SCHEMA";
+    public static final String SCHEMA_MISMATCH            = "SCHEMA_MISMATCH";
+    public static final String MISSING_VERSION            = "MISSING_VERSION";
+    public static final String VERSION_MISMATCH           = "VERSION_MISMATCH";
 
     private ErrorCode() {}
 }

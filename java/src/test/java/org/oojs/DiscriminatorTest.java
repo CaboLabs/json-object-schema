@@ -21,7 +21,7 @@ class DiscriminatorTest extends TestHelpers {
     }
 
     private List<ValidationError> doValidate(Object instance, String typeName) {
-        return new Validator(r).validate(instance, schema.types.get(typeName), schema);
+        return new Validator(r).validate(declared(instance, schema), schema.types.get(typeName), schema);
     }
 
     private List<ValidationError> doValidate(Object instance) {
@@ -55,13 +55,13 @@ class DiscriminatorTest extends TestHelpers {
     @Test void custom_discriminator_value() {
         Registry r2 = new Registry();
         r2.loadMap(map(
-                "$oojs", "1.0", "$id", "https://example.org/schemas/dv-test",
+                "$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/dv-test",
                 "types", map(
                         "Vehicle", map("abstract", true, "properties", map("speed", map("type", "number"))),
                         "Car", map("extends", "Vehicle", "discriminatorValue", "automobile"))));
         Schema s = r2.getSchema("https://example.org/schemas/dv-test");
         List<ValidationError> errs = new Validator(r2).validate(
-                map("_type", "automobile", "speed", 100), s.types.get("Vehicle"), s);
+                declared(map("_type", "automobile", "speed", 100), s), s.types.get("Vehicle"), s);
         assertEquals(List.of(), errs);
     }
 }

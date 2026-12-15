@@ -1,6 +1,7 @@
 {
   "$oojs": "1.0",
   "$id": "https://specifications.openehr.org/schemas/oojs/base/base_types",
+  "$version": "1.0.0",
   "title": "openEHR Base Types",
   "description": "OOJS representation of the openEHR BASE base_types specification (BASE Release 1.2.0). Covers the definitions, builtins, and identification packages.",
   "discriminator": "_type",
