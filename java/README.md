@@ -100,7 +100,7 @@ for (ValidationError e : errors) {
 
 | Constant | Trigger |
 |----------|---------|
-| `MISSING_DISCRIMINATOR` | Discriminator property absent from instance |
+| `MISSING_DISCRIMINATOR` | Discriminator property absent where required: the document root, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes (spec §7.2) |
 | `INVALID_DISCRIMINATOR_TYPE` | Discriminator value is not a string |
 | `UNKNOWN_TYPE` | Discriminator value maps to no loaded type |
 | `ABSTRACT_TYPE` | Discriminator names an abstract type |

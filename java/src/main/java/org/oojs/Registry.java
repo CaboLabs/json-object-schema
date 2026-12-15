@@ -26,6 +26,8 @@ public class Registry {
 
     private final Map<String, org.oojs.model.Schema> schemas = new LinkedHashMap<>();
     private final Map<String, TypeDef> byDv = new LinkedHashMap<>();
+    /** Types that are the direct supertype of some loaded type; rebuilt lazily after each load. */
+    private Set<TypeDef> supertypes = null;
 
     // ------------------------------------------------------------------
     // Loading
@@ -207,6 +209,7 @@ public class Registry {
                 }
             }
             byDv.put(dv, typedef);
+            supertypes = null;
         }
 
         return schema;
@@ -453,6 +456,7 @@ public class Registry {
             TypeDef typedef = entry.getValue();
             if (typedef.extendsName != null) {
                 typedef.supertype = resolveTypeRef(typedef.extendsName, schema, source, "type '" + entry.getKey() + "'");
+                supertypes = null;
             }
         }
 
@@ -511,6 +515,22 @@ public class Registry {
 
     public TypeDef lookupByDiscriminatorValue(String dv) {
         return byDv.get(dv);
+    }
+
+    /**
+     * True if {@code type} is the superclass of any other type in the schema
+     * (all loaded files) (§7.2). Used to decide whether an embedded object may
+     * omit the discriminator.
+     */
+    public boolean hasSubtypes(TypeDef type) {
+        if (supertypes == null) {
+            Set<TypeDef> s = new HashSet<>();
+            for (TypeDef t : byDv.values()) {
+                if (t.supertype != null) s.add(t.supertype);
+            }
+            supertypes = s;
+        }
+        return supertypes.contains(type);
     }
 
     public TypeDef resolveType(String name, org.oojs.model.Schema schema) {

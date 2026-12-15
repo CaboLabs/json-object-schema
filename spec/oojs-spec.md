@@ -473,14 +473,26 @@ A valid instance value: `"cars": ["car-001", "car-002"]`
 <a id="sec-7-1"></a>
 ### 7.1 Purpose
 
-The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has concrete subtypes.
+The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has subtypes. When the declared type is concrete and has no subtypes, the schema alone determines the type, so the discriminator MAY be omitted on embedded objects of that type ([§7.2](#sec-7-2)).
 
 <a id="sec-7-2"></a>
 ### 7.2 Discriminator Property
 
-Every instance that is validated as a named type MUST include a property whose name matches the schema's `discriminator` value (default `"_type"`).
+The discriminator is a property whose name matches the schema's `discriminator` value (default `"_type"`). It MUST be present on:
 
-The discriminator property is implicitly part of every type's effective property set. Processors MUST treat it as a required, string-valued property. Validators MUST reject an instance that lacks the discriminator property.
+1. the **root instance** of a document, i.e. the instance passed to validation ([§9.1](#sec-9-1));
+2. every **top-level object of a graph document**, in `roots` and in `objects`, where it is written as `$type` ([§8.12.3](#sec-8-12-3));
+3. every **embedded object** (the value of a type-reference property, or an item of an array of a type reference) whose declared type is **abstract** or **has subtypes**.
+
+It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
+
+A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema, counting every document the schema consists of (all schema documents loaded together in the registry, [§10](#sec-10)).
+
+When the discriminator is present, it is always resolved and checked as in [§7.5](#sec-7-5), including where it could have been omitted: its value MUST be a string naming a concrete type that is the declared type or one of its subtypes.
+
+The discriminator property is implicitly part of every type's effective property set and is string-valued. Validators MUST reject an instance that lacks it where it is required, with `MISSING_DISCRIMINATOR` ([§9.7](#sec-9-7)).
+
+> **Schema evolution**: adding a subtype to a type `T` makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
 
 <a id="sec-7-3"></a>
 ### 7.3 Discriminator Value
@@ -501,7 +513,7 @@ Discriminator values MUST be unique across the combined set of all types in all 
 
 Given an instance `I` and a target type `T`:
 
-1. Read `I[discriminator]` → value `D`. If absent or not a string, report an error and stop.
+1. Read `I[discriminator]` → value `D`. If absent: when the discriminator may be omitted ([§7.2](#sec-7-2)), let `C = T` and continue at step 5; otherwise report `MISSING_DISCRIMINATOR` and stop. If not a string, report `INVALID_DISCRIMINATOR_TYPE` and stop.
 2. Locate type `C` in the registry where `C.discriminatorValue == D`. If not found, report `UNKNOWN_TYPE`.
 3. Verify that `C` is not abstract. If `C.abstract == true`, report `ABSTRACT_TYPE`.
 4. Verify that `C` is `T` or a subtype of `T` (C appears in the subtree rooted at T in the type hierarchy). If not, report `TYPE_MISMATCH`.
@@ -522,7 +534,7 @@ An OOJS instance is a JSON object. JSON arrays, strings, numbers, booleans, and 
 <a id="sec-8-2"></a>
 ### 8.2 Discriminator Presence
 
-Every instance validated as a named type MUST include the discriminator property. Its value MUST be a JSON string.
+An instance validated as a named type MUST include the discriminator property where [§7.2](#sec-7-2) requires it (the document root, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes), and MAY omit it on embedded objects whose declared type is concrete and has no subtypes. When present, its value MUST be a JSON string.
 
 <a id="sec-8-3"></a>
 ### 8.3 Property Set
@@ -968,7 +980,7 @@ A graph document is a JSON object with the following top-level fields:
 |-------|----------|------|-------------|
 | `$oojs` | Yes | string | OOJS version string (e.g. `"1.0"`). The same version as the schema's `$oojs` field ([§4.2](#sec-4-2)); both refer to the OOJS specification version. |
 | `roots` | Yes | array | Entry-point objects of the graph. Every object MUST have a `$id` and `$type`. |
-| `objects` | No | object | Map of `"$id" → object` for non-root objects. When absent it is treated as empty. |
+| `objects` | No | object | Map of `"$id" → object` for non-root objects. Every object MUST have a `$id` and `$type`. When absent it is treated as empty. |
 
 `$id` values MUST be unique across the entire graph document — including both `roots` and `objects`. A `$ref-id` MAY target any object regardless of whether it appears in `roots` or `objects`.
 
@@ -1208,21 +1220,30 @@ The algorithm below carries the pointer of the object being validated in `path`,
 **Phase 1 — Discriminator resolution**
 
 ```
-# validateInstance(instance I, type T, path, registry R); path = "" at the entry point
+# validateInstance(instance I, type T, path, registry R, embedded)
+#   path = "" and embedded = false at the entry point (the document root);
+#   embedded = false for top-level graph-document objects;
+#   embedded = true for type-reference values and array items (Phase 4).
 D = I[schema.discriminator]
 if D is absent:
-    error(path=path, code=MISSING_DISCRIMINATOR)
-if D is not a string:
-    error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
-C = R.lookupByDiscriminatorValue(D)
-if C is null:
-    error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
-if C.abstract == true:
-    error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
-if not isSubtypeOf(C, T, R):
-    error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
-          message="C is not a subtype of T")
+    if embedded and T.abstract == false and not hasSubtypes(T, R):
+        C = T                 # §7.2: the declared type is the only possible type
+    else:
+        error(path=path, code=MISSING_DISCRIMINATOR)
+else:
+    if D is not a string:
+        error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
+    C = R.lookupByDiscriminatorValue(D)
+    if C is null:
+        error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
+    if C.abstract == true:
+        error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
+    if not isSubtypeOf(C, T, R):
+        error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
+              message="C is not a subtype of T")
 ```
+
+`hasSubtypes(T, R)` is true when some type in `R` has `T` as its supertype ([§7.2](#sec-7-2)).
 
 For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
@@ -1295,7 +1316,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validateInstance(V, refType, path, R)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, R, embedded=true)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
@@ -1372,7 +1393,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 
 | Code | Meaning |
 |------|---------|
-| `MISSING_DISCRIMINATOR` | Instance has no discriminator property |
+| `MISSING_DISCRIMINATOR` | Instance has no discriminator property where one is required ([§7.2](#sec-7-2)) |
 | `INVALID_DISCRIMINATOR_TYPE` | Discriminator property value is not a string |
 | `UNKNOWN_TYPE` | Discriminator value does not match any type in the registry |
 | `ABSTRACT_TYPE` | Discriminator value refers to an abstract type |
@@ -1543,7 +1564,7 @@ For each type `T`:
     "<discriminator>": { "type": "string", "const": "<T.discriminatorValue>" },
     <own properties of T>
   },
-  "required": [ "<discriminator>", <effective required set of T> ],
+  "required": [ "<discriminator>", <effective required set of T> ],   // see note on the discriminator below
   "unevaluatedProperties": false,
   "allOf": [ { "$ref": "#/$defs/<T.supertype>" } ]   // omit if no supertype
 }
@@ -1553,6 +1574,8 @@ Notes:
 - `unevaluatedProperties: false` is used (not `additionalProperties`) to correctly handle inherited properties.
 - The discriminator property is emitted as a `const` to enable discriminated-union tooling.
 - Inherited required fields are merged into the `required` array.
+- The discriminator is listed in `required` unless `T` is concrete and has no subtypes ([§7.2](#sec-7-2)); for such a type it is optional on embedded objects, and its `const` still checks it when present.
+- Where `T` is used as the type of the document root, the root reference MUST require the discriminator regardless, e.g. `{ "$ref": "#/$defs/T", "required": ["<discriminator>"] }`.
 
 <a id="sec-13-3"></a>
 ### 13.3 Abstract Types
@@ -1590,7 +1613,7 @@ A property `"type": "ClinicalEntry"` (where `ClinicalEntry` has concrete subtype
 }
 ```
 
-The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
+The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
 
 Processors targeting OpenAPI 3.x tooling MAY additionally emit a `discriminator` object as a hint for tooling that supports it:
 
