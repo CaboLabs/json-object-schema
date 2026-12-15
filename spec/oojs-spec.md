@@ -1198,32 +1198,39 @@ A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` 
 <a id="sec-9-2"></a>
 ### 9.2 Validation Algorithm
 
+**Error paths**
+
+Paths in error objects follow JSON Pointer [RFC6901] syntax. The root of the instance is represented by the empty string `""`; it is not `"/"`, which in RFC 6901 refers to a member named `""`. A property `foo` at the root is `"/foo"`, a property `bar` of the object in `foo` is `"/foo/bar"`, and the item at index `0` of an array in `foo` is `"/foo/0"`.
+
+The algorithm below carries the pointer of the object being validated in `path`, which is `""` for the instance passed to [§9.1](#sec-9-1). A child location is formed as `path + "/" + escape(token)`, where `escape` replaces `~` with `~0` and then `/` with `~1` ([RFC6901 §3](https://www.rfc-editor.org/rfc/rfc6901#section-3)); array indices are written in decimal. Because an empty `path` is hard to read in human-readable output, implementations MAY display it as `(root)` when formatting an error (e.g. `(root): [MISSING_DISCRIMINATOR] ...`); the `path` value itself MUST remain `""`.
+
 **Phase 1 — Discriminator resolution**
 
-Paths in error objects follow JSON Pointer [RFC6901] syntax. The root of the instance is represented by the empty string `""`. A property `foo` at the root is `"/foo"`.
-
 ```
+# validateInstance(instance I, type T, path, registry R); path = "" at the entry point
 D = I[schema.discriminator]
 if D is absent:
-    error(path="", code=MISSING_DISCRIMINATOR)
+    error(path=path, code=MISSING_DISCRIMINATOR)
 if D is not a string:
-    error(path="/" + schema.discriminator, code=INVALID_DISCRIMINATOR_TYPE)
+    error(path=path + "/" + escape(schema.discriminator), code=INVALID_DISCRIMINATOR_TYPE)
 C = R.lookupByDiscriminatorValue(D)
 if C is null:
-    error(path="/" + schema.discriminator, code=UNKNOWN_TYPE, message="unknown type: D")
+    error(path=path + "/" + escape(schema.discriminator), code=UNKNOWN_TYPE, message="unknown type: D")
 if C.abstract == true:
-    error(path="/" + schema.discriminator, code=ABSTRACT_TYPE)
+    error(path=path + "/" + escape(schema.discriminator), code=ABSTRACT_TYPE)
 if not isSubtypeOf(C, T, R):
-    error(path="/" + schema.discriminator, code=TYPE_MISMATCH,
+    error(path=path + "/" + escape(schema.discriminator), code=TYPE_MISMATCH,
           message="C is not a subtype of T")
 ```
+
+For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
 **Phase 2 — Required properties**
 
 ```
 for name in effectiveRequired(C):
     if name not in I:
-        error(path="/" + name, code=MISSING_REQUIRED, message="missing required property: name")
+        error(path=path + "/" + escape(name), code=MISSING_REQUIRED, message="missing required property: name")
 ```
 
 **Phase 3 — Property validation**
@@ -1235,11 +1242,11 @@ for key in I:
         continue
     if key not in effectiveProps:
         if schema.closedWorld:
-            error(path="/" + key, code=ADDITIONAL_PROPERTY)
+            error(path=path + "/" + escape(key), code=ADDITIONAL_PROPERTY)
         else:
             continue
     propDef = effectiveProps[key]
-    validateProperty(I[key], propDef, key, R)
+    validateProperty(I[key], propDef, path + "/" + escape(key), R)
 ```
 
 **Phase 4 — Property-level validation (`validateProperty`)**
@@ -1277,7 +1284,7 @@ function validateProperty(value V, propertyDefinition P, path, registry R):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validate(V, refType, R)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, R)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
