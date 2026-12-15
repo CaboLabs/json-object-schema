@@ -2,11 +2,13 @@ package org.oojs;
 
 import org.junit.jupiter.api.Test;
 import org.oojs.model.Schema;
+import org.oojs.model.TypeDef;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -21,13 +23,18 @@ class OptionalDiscriminatorTest extends TestHelpers {
 
     /**
      * Code: concrete, no subtypes. Text: concrete, extended by CodedText.
-     * Base: abstract, extended by Leaf.
+     * Base: abstract, extended by Leaf. Wrapper: concrete, no subtypes, holds a
+     * Code and a Text.
      */
     private static Map<String, Object> schemaMap() {
         return map(
                 "$oojs", "1.0", "$version", "1.0.0",
                 "$id", ID,
                 "types", map(
+                        "Wrapper", map(
+                                "properties", map(
+                                        "code", map("type", "Code"),
+                                        "text", map("type", "Text"))),
                         "Code", map(
                                 "properties", map("value", map("type", "string")),
                                 "required", list("value")),
@@ -42,8 +49,10 @@ class OptionalDiscriminatorTest extends TestHelpers {
                                         "code", map("type", "Code"),
                                         "text", map("type", "Text"),
                                         "base", map("type", "Base"),
+                                        "wrapper", map("type", "Wrapper"),
                                         "codes", map("type", "array", "items", map("type", "Code")),
-                                        "texts", map("type", "array", "items", map("type", "Text"))))));
+                                        "texts", map("type", "array", "items", map("type", "Text")),
+                                        "bases", map("type", "array", "items", map("type", "Base"))))));
     }
 
     private Registry registry;
@@ -120,6 +129,13 @@ class OptionalDiscriminatorTest extends TestHelpers {
     }
 
     @Test
+    void present_abstract_discriminator_is_abstract_type() {
+        ValidationError e = only(validateEntry("code", map("_type", "Base", "value", "a")));
+        assertEquals(ErrorCode.ABSTRACT_TYPE, e.code);
+        assertEquals("/code/_type", e.path);
+    }
+
+    @Test
     void present_non_string_discriminator_is_invalid() {
         ValidationError e = only(validateEntry("code", map("_type", 1, "value", "a")));
         assertEquals(ErrorCode.INVALID_DISCRIMINATOR_TYPE, e.code);
@@ -158,6 +174,112 @@ class OptionalDiscriminatorTest extends TestHelpers {
         ValidationError e = only(validateEntry("texts", list(map("_type", "Text", "value", "a"), map("value", "b"))));
         assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
         assertEquals("/texts/1", e.path);
+    }
+
+    @Test
+    void array_items_of_abstract_type_require_discriminator() {
+        ValidationError e = only(validateEntry("bases", list(map("_type", "Leaf"), map())));
+        assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
+        assertEquals("/bases/1", e.path);
+    }
+
+    // -- the rule applies at every nesting level ---------------------------------
+
+    @Test
+    void nested_objects_may_all_omit_discriminator() {
+        assertEquals(List.of(), validateEntry("wrapper", map("code", map("value", "a"))));
+    }
+
+    @Test
+    void nested_object_without_discriminator_is_validated_as_declared_type() {
+        ValidationError e = only(validateEntry("wrapper", map("code", map("value", 1))));
+        assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
+        assertEquals("/wrapper/code/value", e.path);
+    }
+
+    @Test
+    void nested_object_of_type_with_subtypes_still_requires_discriminator() {
+        // Wrapper may omit it, but the Text it holds has a subtype (CodedText)
+        ValidationError e = only(validateEntry("wrapper", map("text", map("value", "a"))));
+        assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
+        assertEquals("/wrapper/text", e.path);
+
+        assertEquals(List.of(), validateEntry("wrapper", map("text", map("_type", "Text", "value", "a"))));
+    }
+
+    // -- open-world mode ---------------------------------------------------------
+
+    @Test
+    void omitted_discriminator_open_world_ignores_undeclared_properties() {
+        Map<String, Object> open = schemaMap();
+        open.put("$id", ID + "/open");
+        open.put("additionalProperties", true);
+        Registry r = makeRegistry(open);
+        Schema s = r.getSchema(ID + "/open");
+        Map<String, Object> entry = map("_type", "Entry", "code", map("value", "a", "extra", 1));
+        assertEquals(List.of(), new Validator(r).validate(declared(entry, s), s.types.get("Entry"), s));
+
+        // still validated as the declared type
+        entry = map("_type", "Entry", "code", map("value", 1, "extra", 1));
+        ValidationError e = only(new Validator(r).validate(declared(entry, s), s.types.get("Entry"), s));
+        assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
+        assertEquals("/code/value", e.path);
+    }
+
+    // -- declared type from an imported schema ------------------------------------
+
+    @Test
+    void imported_concrete_type_without_subtypes_may_omit_discriminator() {
+        Registry r = makeRegistry(
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/lib",
+                        "discriminator", "kind",
+                        "types", map("Unit", map(
+                                "properties", map("symbol", map("type", "string")),
+                                "required", list("symbol")))),
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/app",
+                        "imports", map("lib", "https://example.org/lib"),
+                        "types", map("Measure", map(
+                                "properties", map("unit", map("type", "lib.Unit"))))));
+        Schema app = r.getSchema("https://example.org/app");
+        TypeDef measure = app.types.get("Measure");
+
+        assertEquals(List.of(), new Validator(r).validate(
+                declared(map("_type", "Measure", "unit", map("symbol", "kg")), app), measure, app));
+
+        ValidationError e = only(new Validator(r).validate(
+                declared(map("_type", "Measure", "unit", map()), app), measure, app));
+        assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
+        assertEquals("/unit", e.path);
+
+        // when present, the imported schema's discriminator name ("kind") carries it
+        String unitDv = r.getSchema("https://example.org/lib").types.get("Unit").getEffectiveDiscriminatorValue();
+        assertEquals(List.of(), new Validator(r).validate(
+                declared(map("_type", "Measure", "unit", map("kind", unitDv, "symbol", "kg")), app), measure, app));
+        e = only(new Validator(r).validate(
+                declared(map("_type", "Measure", "unit", map("kind", "Nope", "symbol", "kg")), app), measure, app));
+        assertEquals(ErrorCode.UNKNOWN_TYPE, e.code);
+        assertEquals("/unit/kind", e.path);
+    }
+
+    // -- Registry.hasSubtypes -----------------------------------------------------
+
+    @Test
+    void registry_has_subtypes() {
+        Registry r = makeRegistry(schemaMap());
+        Schema s = r.getSchema(ID);
+        assertTrue(r.hasSubtypes(s.types.get("Text")));
+        assertTrue(r.hasSubtypes(s.types.get("Base")));
+        assertFalse(r.hasSubtypes(s.types.get("Code")));
+        assertFalse(r.hasSubtypes(s.types.get("CodedText")));
+        assertFalse(r.hasSubtypes(s.types.get("Leaf")));
+        assertFalse(r.hasSubtypes(s.types.get("Entry")));
+
+        // the answer is recomputed after another document of the schema is loaded
+        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", ID + "/ext",
+                "imports", map("o", ID),
+                "types", map("SpecialCode", map("extends", "o.Code"))));
+        assertTrue(r.hasSubtypes(s.types.get("Code")));
+        assertFalse(r.hasSubtypes(s.types.get("Entry")));
     }
 
     // -- required: document root ------------------------------------------------
