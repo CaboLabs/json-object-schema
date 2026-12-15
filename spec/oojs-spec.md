@@ -1194,6 +1194,7 @@ A `ValidationResult` is either `valid` or a non-empty list of `ValidationError` 
 - `path`: JSON Pointer [RFC6901] to the offending location in the instance. When validating a graph document, the pointer is relative to the graph document root ([§8.12.5](#sec-8-12-5)).
 - `code`: A machine-readable error code (see [§9.7](#sec-9-7)).
 - `message`: A human-readable description.
+- `params` (optional): An object with machine-readable details specific to the error code, following the convention of common JSON Schema validators. For `MISSING_REQUIRED` it MUST contain `missingProperty`, the name of the absent property. Codes that define no details MAY omit `params` or report it as an empty object.
 
 <a id="sec-9-2"></a>
 ### 9.2 Validation Algorithm
@@ -1230,8 +1231,18 @@ For a top-level object of a graph document, the discriminator member in the docu
 ```
 for name in effectiveRequired(C):
     if name not in I:
-        error(path=path + "/" + escape(name), code=MISSING_REQUIRED, message="missing required property: name")
+        error(path=path, code=MISSING_REQUIRED, params={"missingProperty": name},
+              message="missing required property: name")
 ```
+
+A missing property has no location in the instance, so, as in JSON Schema (where the error's `instanceLocation` is the object being evaluated), `MISSING_REQUIRED` is reported at the **containing object**, and the property name is given in `params.missingProperty`. For example, validating against a type `Owner` that requires `age` and has a property `pet` of a type that requires `name`:
+
+| Instance | `path` | `params` |
+|---|---|---|
+| `{"_type":"Owner"}` | `""` | `{"missingProperty":"age"}` |
+| `{"_type":"Owner","age":1,"pet":{"_type":"Pet"}}` | `"/pet"` | `{"missingProperty":"name"}` |
+
+This keeps every error path resolvable against the instance.
 
 **Phase 3 — Property validation**
 
@@ -1366,7 +1377,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 | `UNKNOWN_TYPE` | Discriminator value does not match any type in the registry |
 | `ABSTRACT_TYPE` | Discriminator value refers to an abstract type |
 | `TYPE_MISMATCH` | Value's JSON kind does not match the declared type |
-| `MISSING_REQUIRED` | A required property is absent |
+| `MISSING_REQUIRED` | A required property is absent; reported at the containing object, with the name in `params.missingProperty` ([§9.2](#sec-9-2)) |
 | `ADDITIONAL_PROPERTY` | An undeclared property is present (closed-world mode) |
 | `STRING_TOO_SHORT` | String length is below `minLength` |
 | `STRING_TOO_LONG` | String length is above `maxLength` |

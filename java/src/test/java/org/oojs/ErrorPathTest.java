@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.oojs.model.Schema;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,10 +24,12 @@ class ErrorPathTest extends TestHelpers {
                 + "'pets':{'type':'array','items':{'type':'Pet'}}},'required':['age']}}}").replace('\'', '"'));
     }
 
+    private List<ValidationError> errors(String instance) {
+        return new Validator(r).validateJson(instance.replace('\'', '"'), "Owner", schema);
+    }
+
     private List<String> paths(String instance) {
-        return new Validator(r)
-                .validateJson(instance.replace('\'', '"'), "Owner", schema)
-                .stream().map(e -> e.path).collect(Collectors.toList());
+        return errors(instance).stream().map(e -> e.path).collect(Collectors.toList());
     }
 
     @Test void root_error_path_is_empty_string() {
@@ -47,11 +50,17 @@ class ErrorPathTest extends TestHelpers {
                 paths("{'_type':'Owner','age':1,'pets':[{'_type':'Pet','name':'a','age':'x'}]}"));
     }
 
-    @Test void missing_required_at_root_points_to_property() {
-        assertEquals(List.of("/age"), paths("{'_type':'Owner'}"));
+    // #13: as in JSON Schema, MISSING_REQUIRED is reported at the containing
+    // object and the property name is given in params.missingProperty (§9.2).
+    @Test void missing_required_at_root_points_to_containing_object() {
+        List<ValidationError> errs = errors("{'_type':'Owner'}");
+        assertEquals(List.of(""), errs.stream().map(e -> e.path).collect(Collectors.toList()));
+        assertEquals(Map.of("missingProperty", "age"), errs.get(0).params);
     }
 
-    @Test void missing_required_nested_points_to_property() {
-        assertEquals(List.of("/pet/name"), paths("{'_type':'Owner','age':1,'pet':{'_type':'Pet'}}"));
+    @Test void missing_required_nested_points_to_containing_object() {
+        List<ValidationError> errs = errors("{'_type':'Owner','age':1,'pet':{'_type':'Pet'}}");
+        assertEquals(List.of("/pet"), errs.stream().map(e -> e.path).collect(Collectors.toList()));
+        assertEquals(Map.of("missingProperty", "name"), errs.get(0).params);
     }
 }
