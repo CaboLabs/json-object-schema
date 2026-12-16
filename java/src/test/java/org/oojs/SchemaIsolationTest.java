@@ -93,6 +93,75 @@ class SchemaIsolationTest extends TestHelpers {
         assertDoesNotThrow(() -> registry.loadMap(extended("DV_FIXED", "DATA_VALUE")));
     }
 
+    // -- versions of a schema loaded together (Appendix B.4) -----------------------
+
+    private static final String V2_ID = ID + "/2.0.0";
+
+    /** Version 2 of rm: CODE.id becomes an integer and DATA_VALUE gets a new subtype. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> rmV2() {
+        Map<String, Object> schema = rm(V2_ID, "2.0.0");
+        Map<String, Object> types = (Map<String, Object>) schema.get("types");
+        types.put("CODE", map("properties", map("id", map("type", "integer"))));
+        types.put("DV_COUNT", map("extends", "DATA_VALUE"));
+        return schema;
+    }
+
+    private static List<ValidationError> validateAs(Registry registry, String id, String version,
+                                                    Map<String, Object> instance) {
+        Schema schema = registry.getSchema(id);
+        instance.put("$schema", id);
+        instance.put("$version", version);
+        return new Validator(registry).validate(instance, schema.types.get("ELEMENT"), schema);
+    }
+
+    @Test void same_payload_is_valid_in_one_version_and_invalid_in_the_other() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"), rmV2());
+
+        assertEquals(List.of(), validateAs(registry, ID, "1.0.0",
+                map("_type", "ELEMENT", "code", map("id", "a"))));
+
+        List<ValidationError> errors = validateAs(registry, V2_ID, "2.0.0",
+                map("_type", "ELEMENT", "code", map("id", "a")));
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals(ErrorCode.TYPE_MISMATCH, errors.get(0).code);
+        assertEquals("/code/id", errors.get(0).path);
+    }
+
+    @Test void subtype_added_in_a_new_version_is_accepted_only_in_that_version() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"), rmV2());
+
+        assertEquals(List.of(), validateAs(registry, V2_ID, "2.0.0",
+                map("_type", "ELEMENT", "value", map("_type", "DV_COUNT"))));
+
+        List<ValidationError> errors = validateAs(registry, ID, "1.0.0",
+                map("_type", "ELEMENT", "value", map("_type", "DV_COUNT")));
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals("/value/_type", errors.get(0).path);
+    }
+
+    @Test void validation_does_not_depend_on_the_order_the_versions_were_loaded() {
+        Registry registry = makeRegistry(rmV2(), rm(ID, "1.0.0"));
+
+        assertEquals(List.of(), validateAs(registry, ID, "1.0.0",
+                map("_type", "ELEMENT", "code", map("id", "a"))));
+        assertEquals(List.of(), validateAs(registry, V2_ID, "2.0.0",
+                map("_type", "ELEMENT", "code", map("id", 1))));
+    }
+
+    @Test void data_declaring_one_version_is_not_validated_against_another() {
+        Registry registry = makeRegistry(rm(ID, "1.0.0"), rmV2());
+        Schema v2 = registry.getSchema(V2_ID);
+
+        // valid for v2 in every respect except the schema and version it declares
+        Map<String, Object> instance = map("$schema", ID, "$version", "1.0.0",
+                "_type", "ELEMENT", "code", map("id", 1));
+        List<String> codes = new Validator(registry)
+                .validate(instance, v2.types.get("ELEMENT"), v2).stream().map(e -> e.code).toList();
+        assertTrue(codes.contains(ErrorCode.SCHEMA_MISMATCH), codes.toString());
+        assertTrue(codes.contains(ErrorCode.VERSION_MISMATCH), codes.toString());
+    }
+
     // -- graph documents ----------------------------------------------------------
 
     @Test void graph_object_with_a_type_from_another_schema_is_unknown() {
