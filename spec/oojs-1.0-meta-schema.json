@@ -41,17 +41,35 @@
       "minLength": 1
     },
 
-    "imports": {
-      "description": "Map of alias → schema URI for cross-schema type references (§4.4).",
+    "packages": {
+      "description": "All the packages of the schema: package name → path of its file, relative to the schema's directory. Identical in every file of the schema (§4.4).",
       "type": "object",
+      "minProperties": 1,
       "propertyNames": {
-        "description": "Alias name. MUST match [a-z_][A-Za-z0-9_]* (§11.3).",
+        "description": "Package name. MUST match [a-z_][A-Za-z0-9_]* (§11.3).",
         "pattern": "^[a-z_][A-Za-z0-9_]*$"
       },
       "additionalProperties": {
-        "description": "URI of the imported schema.",
+        "description": "Relative path of the package's file, without '.' or '..' segments.",
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "not": { "pattern": "(^|/)(\\.{1,2})?(/|$)|[\\\\:]" }
+      }
+    },
+
+    "package": {
+      "description": "Name of the package this file defines. MUST be a key of 'packages' (§4.4).",
+      "type": "string",
+      "pattern": "^[a-z_][A-Za-z0-9_]*$"
+    },
+
+    "imports": {
+      "description": "Names of the other packages of the same schema whose types this file references (§4.4).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_][A-Za-z0-9_]*$"
       }
     },
 
@@ -69,12 +87,18 @@
 
   },
 
+  "dependentRequired": {
+    "packages": ["package"],
+    "package": ["packages"],
+    "imports": ["packages"]
+  },
+
   "unevaluatedProperties": true,
 
   "$defs": {
 
     "TypeName": {
-      "description": "A local type name ([A-Z][A-Za-z0-9_]*) or a qualified alias-prefixed reference (alias.TypeName) (§5.2, §11.1, §11.3).",
+      "description": "A local type name ([A-Z][A-Za-z0-9_]*) or a package-qualified reference (package.TypeName) (§5.2, §11.1, §11.3).",
       "type": "string",
       "pattern": "^([A-Z][A-Za-z0-9_]*|[a-z_][A-Za-z0-9_]*\\.[A-Z][A-Za-z0-9_]*)$"
     },
@@ -91,7 +115,7 @@
       "properties": {
 
         "extends": {
-          "description": "Supertype reference — local name or alias-qualified name. The referenced type MUST exist in the registry (§5.2).",
+          "description": "Supertype reference — local name or package-qualified name. The referenced type MUST exist in the same schema (§5.2).",
           "$ref": "#/$defs/TypeName"
         },
 
@@ -101,7 +125,7 @@
         },
 
         "discriminatorValue": {
-          "description": "Override for the discriminator value of this type. MUST be unique across the registry (§5.4).",
+          "description": "Override for the discriminator value of this type. MUST be unique across the schema (§5.4).",
           "type": "string",
           "minLength": 1
         },
@@ -213,7 +237,7 @@
       "required": ["type"],
       "properties": {
         "type": {
-          "description": "Type name (local or alias-qualified). Must not be a primitive keyword or 'array'.",
+          "description": "Type name (local or package-qualified). Must not be a primitive keyword or 'array'.",
           "$ref": "#/$defs/TypeName"
         },
         "title":       { "type": "string" },

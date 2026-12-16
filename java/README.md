@@ -44,7 +44,7 @@ if (errors.isEmpty()) {
 
 Holds loaded schemas and provides O(1) lookup by discriminator value.
 
-Schemas in a registry are isolated: a validation against a schema only sees the types of that schema and of the schemas it imports, directly or transitively (spec §10.5). Lookups therefore take the schema whose scope is searched.
+Schemas in a registry are isolated: a schema cannot reference another one, and a validation against a schema only sees the types of that schema, from all its packages (spec §10.5). Lookups therefore take the schema to search.
 
 ```java
 Registry registry = new Registry();
@@ -54,6 +54,11 @@ Schema schema = registry.loadFile("/path/to/my.oojs.json");
 Schema schema = registry.loadJson("{\"$oojs\":\"1.0\", ...}");
 Schema schema = registry.loadMap(Map.of("$oojs", "1.0", ...));
 
+// A schema split into packages: load any of its files, the others are read from its `packages`
+Schema schema = registry.loadFile("/path/to/core.oojs.json");
+// ...or pass all its files already parsed, in any order
+Schema schema = registry.loadMaps(List.of(coreMap, billingMap));
+
 // Lookup
 Schema  schema  = registry.getSchema("https://example.org/schemas/my");
 TypeDef typedef = registry.lookupByDiscriminatorValue("Observation", schema);
@@ -62,7 +67,7 @@ TypeDef typedef = registry.resolveType("Observation", schema);
 TypeDef typedef = registry.resolveTypeIn("Observation", schemaId);
 ```
 
-Multiple schemas can be loaded into one registry; cross-schema `imports` are resolved automatically.
+Multiple schemas, and multiple versions of a schema, can be loaded into one registry. `schema.types` holds the types of all the packages of a schema, keyed by type name (or `package.TypeName` for a name declared in more than one package).
 
 ### `Validator`
 
@@ -155,9 +160,6 @@ try {
   "title": "Optional title (the schema's human-readable name)",
   "discriminator": "_type",
   "additionalProperties": false,
-  "imports": {
-    "base": "https://example.org/schemas/base"
-  },
   "types": {
     "MyBase": {
       "abstract": true,
@@ -173,7 +175,7 @@ try {
       "properties": {
         "tags":   { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
         "status": { "type": "string", "enum": ["active", "inactive"] },
-        "ref":    { "type": "base.SomeType" }
+        "ref":    { "type": "SomeType" }
       },
       "required": ["status"]
     }
@@ -187,7 +189,7 @@ try {
 |---------|---------|---------|
 | Type names | `^[A-Z][A-Za-z0-9_]*$` | `Observation`, `ClinicalEntry` |
 | Property names | `^[a-z_][A-Za-z0-9_]*$` | `subject_id`, `icdCode` |
-| Import aliases | same as property names | `base`, `clinical` |
+| Package names | same as property names | `core`, `data_types` |
 
 ### Primitive property constraints
 
@@ -216,7 +218,7 @@ java/
 │   │   ├── TypeRefProperty.java    Reference to another named type
 │   │   ├── ArrayProperty.java      Array with homogeneous item type
 │   │   ├── TypeDef.java            Type definition with inheritance helpers
-│   │   └── Schema.java             Schema document (types + imports)
+│   │   └── Schema.java             Schema (types of all its packages)
 │   ├── SchemaError.java            Thrown on structural schema errors
 │   ├── Registry.java               Two-pass loader + discriminator index
 │   ├── ErrorCode.java              All 20 error code constants
