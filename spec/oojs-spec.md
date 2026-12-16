@@ -44,6 +44,8 @@ This document specifies the Object-Oriented JSON Schema (OOJS) language, version
 14. [IANA Considerations](#14-iana-considerations)
 15. [Security Considerations](#15-security-considerations)
 
+[Appendix B — Implementation Rules (Normative)](#appendix-b)
+
 ---
 
 <a id="sec-1"></a>
@@ -231,7 +233,7 @@ Example:
 }
 ```
 
-An imported schema's types are accessible as `<alias>.<TypeName>` in property definitions and `extends` declarations.
+An imported schema's types are accessible as `<alias>.<TypeName>` in property definitions (`type` and `refType`). They cannot be extended: `extends` only references types of the same schema ([§5.2](#sec-5-2)).
 
 <a id="sec-4-5"></a>
 ### 4.5 `discriminator`
@@ -295,11 +297,11 @@ A type definition with no `properties` and no `extends` is valid (an empty concr
 <a id="sec-5-2"></a>
 ### 5.2 `extends`
 
-When present, the value MUST be one of:
-- A type name declared in the same schema: `"Animal"`
-- A qualified type name from an imported schema: `"<alias>.<TypeName>"` (e.g., `"core.Entity"`)
+When present, the value MUST be the name of a type declared in the same schema, e.g. `"Animal"`. When a schema is made of several files, the same schema means any of those files ([Appendix B.1](#sec-b-1)).
 
-The referenced type MUST exist in the schema registry. The `extends` relationship MUST NOT create a cycle.
+A type MUST NOT extend a type of another schema, including a schema it imports or one that is already loaded in the registry. A processor MUST report a schema load error. To add a subtype to a type of an existing schema, a new version of that schema is created ([Appendix B.3](#sec-b-3)).
+
+The referenced type MUST exist. The `extends` relationship MUST NOT create a cycle.
 
 **Semantics**: All properties and effective required set of the supertype are available on the subtype.
 
@@ -516,13 +518,13 @@ The discriminator is a property whose name matches the schema's `discriminator` 
 
 It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
 
-A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the scope of the schema validated against, i.e. that schema and the schemas it imports, directly or transitively ([§10.5](#sec-10-5)). A subtype declared in a schema outside that scope does not count, even if that schema is loaded in the same registry, and even if it imports the schema that declares the type.
+A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema that declares it, counting all the files of that schema. Since a type cannot be extended from another schema, and a loaded schema cannot change ([Appendix B](#appendix-b)), whether a type has subtypes is fixed for a given schema version, whatever else is loaded in the registry.
 
 When the discriminator is present, it is always resolved and checked as in [§7.5](#sec-7-5), including where it could have been omitted: its value MUST be a string naming a concrete type that is the declared type or one of its subtypes.
 
 The discriminator property is implicitly part of every type's effective property set and is string-valued. Validators MUST reject an instance that lacks it where it is required, with `MISSING_DISCRIMINATOR` ([§9.7](#sec-9-7)).
 
-> **Schema evolution**: adding a subtype to a type `T`, within the scope of a schema, makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
+> **Schema evolution**: adding a subtype to a type `T`, in a new version of the schema that declares it, makes the discriminator required on embedded objects declared as `T`. Data that omitted it remains valid against the schema version it was created for, but not against the new version; such a change is therefore breaking and calls for a new schema version. Data migrated to the new version must add the discriminator to those objects.
 
 <a id="sec-7-3"></a>
 ### 7.3 Discriminator Value
@@ -1534,18 +1536,16 @@ When loading a schema:
 5. Resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty) within `properties`. Report unresolved references as load errors.
 6. Build the type hierarchy. Detect and report cycles.
 7. Check discriminator value uniqueness within the scope of each loaded schema ([§7.4](#sec-7-4)).
+8. Index types by discriminator value (O(1) lookup).
 
 If any step fails, the schema MUST NOT remain in the registry.
-8. Index types by discriminator value (O(1) lookup).
 
 > **Note — $id collision behaviour**: Step 3 allows two strategies. Idempotent mode (skip if already loaded) is the RECOMMENDED default because it allows schemas to be loaded in any order without tracking dependencies. Strict mode (error on duplicate) is valid but places the ordering burden on the caller. What MUST NOT happen in either mode is silently replacing an already-registered schema with a different schema that shares its `$id` — this would invalidate previously resolved type references and produce undefined validator behaviour. Implementations SHOULD document which mode they implement.
 
 <a id="sec-10-3"></a>
 ### 10.3 Circular Imports
 
-Two schemas MAY import each other (A imports B, B imports A) provided that:
-- No type in A extends a type in B that extends a type back in A (no circular inheritance).
-- The loader detects import cycles and does not enter infinite recursion (mark schemas as "loading in progress").
+Two schemas MAY import each other (A imports B, B imports A), provided that the loader detects import cycles and does not enter infinite recursion (mark schemas as "loading in progress"). Inheritance cannot cross schemas ([§5.2](#sec-5-2)), so an import cycle cannot produce an inheritance cycle.
 
 <a id="sec-10-4"></a>
 ### 10.4 Cross-Schema Type References
@@ -1569,11 +1569,14 @@ For example, with these schemas loaded together:
 |---|---|---|
 | `A` | — | `Value` (abstract), `Text extends Value` |
 | `B` | — | `Invoice` |
-| `C` | `a` → `A` | `Money extends a.Value` |
+| `C` | `a` → `A` | `Form`, with a property of type `a.Value` |
 
-- The scope of `A` is `Value`, `Text`. A document declaring `A` cannot use `Money` or `Invoice`.
+- The scope of `A` is `Value`, `Text`. A document declaring `A` cannot use `Form` or `Invoice`.
 - The scope of `B` is `Invoice`.
-- The scope of `C` is `Value`, `Text`, `Money`. A document declaring `C` can use `Money` where a `Value` is expected.
+- The scope of `C` is `Form`, `Value`, `Text`. A document declaring `C` can use `Text` in a `Form`.
+- `C` cannot declare `Money extends a.Value`: that is a load error ([§5.2](#sec-5-2)).
+
+How schemas are loaded, versioned and unloaded at runtime is specified in [Appendix B](#appendix-b).
 
 The schema that determines the scope is identified by its `$id`. A processor MAY also let callers select it by `title` and `$version` ([§4.7](#sec-4-7)); since that pair is not guaranteed to be unique, a pair matching more than one loaded schema MUST be reported as an error.
 
@@ -1914,3 +1917,45 @@ Neither strategy allows silent replacement.
 ### A.5 Cross-Schema Discriminator Values
 
 When a schema imports another schema under an alias, the default discriminator value for an imported type is `"<alias>.<TypeName>"` ([§7.3](#sec-7-3)). This default is relative to the importing schema's alias, not to any canonical name in the source schema. The same type loaded under different aliases in different importing schemas will have different default discriminator values. Schema authors who need stable discriminator values across multiple importers SHOULD set `discriminatorValue` explicitly on the relevant types.
+
+---
+
+<a id="appendix-b"></a>
+## Appendix B — Implementation Rules (Normative)
+
+The rest of this specification defines what a schema is and when a document is valid against it. This appendix defines how a processor manages schemas at runtime.
+
+<a id="sec-b-1"></a>
+### B.1 A Schema Is One Unit
+
+A schema has a single `$id` and a single `$version`. It MAY be split into several files for authoring or distribution. The files of a schema are parts of that one schema: they are not schemas of their own, and they share its `$id` and `$version`.
+
+This version of the specification does not define how the files of a schema are listed or located.
+
+<a id="sec-b-2"></a>
+### B.2 A Schema Is Loaded All at Once
+
+A processor MUST load a schema, with all its files, into the registry in a single operation. If any part fails to load, no part of the schema is loaded.
+
+Types or files MUST NOT be added to a schema after it has been loaded.
+
+<a id="sec-b-3"></a>
+### B.3 A Loaded Schema Does Not Change
+
+Loading another schema MUST NOT add to, remove from, or otherwise change the types of a schema already in the registry. In particular, a type cannot be extended from outside its schema ([§5.2](#sec-5-2)): a type and all its subtypes are declared in the same schema and loaded together.
+
+Extending or otherwise changing an existing schema produces a new version of it, with a new `$version` ([§4.7](#sec-4-7)) and a new `$id` ([§4.3](#sec-4-3)). The new version is a complete schema, loaded like any other.
+
+<a id="sec-b-4"></a>
+### B.4 Versions Coexist
+
+Several versions of the same schema MAY be loaded in the registry at the same time. Each is an independent schema.
+
+Data created for a version of a schema MUST be validated against that version and only that version, as declared by the document's `$schema` and `$version` ([§8.14](#sec-8-14)). A processor MUST NOT validate it against another version, including a newer one, and MUST NOT fall back to another version when the declared one is not loaded.
+
+<a id="sec-b-5"></a>
+### B.5 Unloading
+
+A processor MUST provide a way to unload a schema from the registry. Unloading removes the whole schema, with all its files.
+
+An application that wants to use a new version of a schema, and only that version, unloads the previous version. An application that needs to keep validating data created for both versions keeps both loaded.
