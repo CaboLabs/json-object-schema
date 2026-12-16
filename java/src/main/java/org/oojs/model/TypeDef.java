@@ -19,6 +19,8 @@ public final class TypeDef {
     public Map<String, PropertyDef> ownProperties = new LinkedHashMap<>();
     public List<String> ownRequired = new ArrayList<>();
     public TypeDef supertype = null;
+    /** Name of the package that declares this type; null in a single-file schema. */
+    public String packageName = null;
 
     public TypeDef(String name, String schemaId, boolean abstractType, String extendsName,
             String discriminatorValue, String title, String description) {

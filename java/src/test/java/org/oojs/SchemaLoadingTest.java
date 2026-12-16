@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.oojs.model.Schema;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -149,17 +150,15 @@ class SchemaLoadingTest extends TestHelpers {
     }
 
     @Test void property_typeref_to_unknown_type_in_import_fails_at_load_time() {
-        // A qualified TypeRef (alias.TypeName) where the type does not exist
-        // in the imported schema must also be caught at load time (§A.3).
-        SchemaError e = assertThrows(SchemaError.class, () -> {
-            Registry r = new Registry();
-            r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/base",
-                    "types", map("RealType", map())));
-            r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/child",
-                    "imports", map("base", "https://example.org/base"),
-                    "types", map("Foo", map(
-                            "properties", map("bar", map("type", "base.GhostType"))))));
-        });
+        // A qualified TypeRef (package.TypeName) where the type does not exist
+        // in the imported package must also be caught at load time (§A.3).
+        Map<String, Object> packages = map("base", "base.json", "child", "child.json");
+        SchemaError e = assertThrows(SchemaError.class, () -> new Registry().loadMaps(List.of(
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "x", "packages", packages,
+                        "package", "base", "types", map("RealType", map())),
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "x", "packages", packages,
+                        "package", "child", "imports", list("base"),
+                        "types", map("Foo", map("properties", map("bar", map("type", "base.GhostType"))))))));
         assertTrue(e.getMessage().contains("not found"));
     }
 }

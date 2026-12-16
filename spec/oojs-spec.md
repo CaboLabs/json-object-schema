@@ -37,7 +37,7 @@ This document specifies the Object-Oriented JSON Schema (OOJS) language, version
    - 8.13 [Cycles in the Object Model](#813-cycles-in-the-object-model)
    - 8.14 [Schema and Version Declaration](#814-schema-and-version-declaration)
 9. [Validation](#9-validation)
-10. [Schema Registry and Imports](#10-schema-registry-and-imports)
+10. [Schema Registry and Packages](#10-schema-registry-and-packages)
 11. [Naming Rules](#11-naming-rules)
 12. [Conformance](#12-conformance)
 13. [JSON Schema Compatibility](#13-json-schema-compatibility)
@@ -83,7 +83,7 @@ This specification defines:
 - Type and property definition syntax
 - Discriminator and polymorphic dispatch rules
 - Instance validity conditions
-- Cross-schema import and reference rules
+- Packages within a schema, and references between them
 - Mapping to JSON Schema 2020-12
 
 Out of scope for v1.0:
@@ -124,7 +124,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 **Schema registry**: A collection of loaded schemas indexed by their `$id` URI.
 
-**Schema scope**: The set of types that exist for a schema: the types it defines and the types of the schemas it imports, directly or transitively (see [§10.5](#sec-10-5)).
+**Package**: A named part of a schema that groups some of its types, defined in its own file (see [§4.4](#sec-4-4)). Also known as a namespace or component.
+
+**Schema scope**: The set of types that exist for a schema: all the types of all its packages, and nothing else (see [§10.5](#sec-10-5)).
 
 **Effective required set**: For a type T, the union of all `required` arrays in T's inheritance chain (from root to T inclusive).
 
@@ -160,7 +162,7 @@ An array type is an ordered, homogeneous collection of values of a single item t
 <a id="sec-3-3"></a>
 ### 3.3 Type References
 
-A type reference names a type defined in the current schema or in an imported schema. References are resolved by the schema registry at schema load time. A type reference in a property definition enables polymorphic dispatch: the property accepts instances of the referenced type or any concrete subtype thereof that is in the scope of the schema validated against ([§10.5](#sec-10-5)).
+A type reference names a type defined in the same schema: in the same package, or in a package it imports. References are resolved by the schema registry at schema load time. A type reference in a property definition enables polymorphic dispatch: the property accepts instances of the referenced type or any concrete subtype thereof that is in the scope of the schema validated against ([§10.5](#sec-10-5)).
 
 <a id="sec-3-4"></a>
 ### 3.4 Type Hierarchy
@@ -189,9 +191,11 @@ An OOJS schema document MUST be a JSON object with the following members:
   "$version":             <string>,      REQUIRED
   "title":                <string>,      OPTIONAL
   "description":          <string>,      OPTIONAL
-  "imports":              <object>,      OPTIONAL
   "discriminator":        <string>,      OPTIONAL, default: "_type"
   "additionalProperties": <boolean>,     OPTIONAL, default: false
+  "packages":             <object>,      OPTIONAL
+  "package":              <string>,      REQUIRED if "packages" is present
+  "imports":              <array>,       OPTIONAL, only if "packages" is present
   "types":                <object>       REQUIRED
 }
 ```
@@ -219,21 +223,64 @@ The `$id` URI SHOULD use the `https` scheme for publicly accessible schemas and 
 The `$id` is the schema's technical identity, and it identifies one version of the schema: each released version of a schema MUST have its own `$id`, and a `$id` MUST NOT be reused for a document with a different `$version` ([§4.7](#sec-4-7)). The version MAY be part of the URI, e.g. `https://example.org/schemas/pets/1.2.3`.
 
 <a id="sec-4-4"></a>
-### 4.4 `imports`
+### 4.4 `packages`, `package` and `imports`
 
-When present, the value MUST be a JSON object whose:
-- Keys are alias strings (see [§11](#sec-11) for naming rules).
-- Values are URI strings identifying schemas to import.
+A schema describes one object model. It is written either as a single schema document that declares all its types, or split into packages, with one schema document (file) per package. A single-document schema has none of `packages`, `package` or `imports`.
 
-Example:
+In a schema split into packages, every file carries:
+
+- `packages`: a non-empty JSON object listing all the packages of the schema. Each key is a package name (see [§11.3](#sec-11-3)) and each value is the path of that package's file. Paths are relative to the schema's directory, use `/` as separator, and MUST NOT be absolute or contain `.` or `..` segments. Two packages MUST NOT share a file.
+- `package`: the name of the package this file defines. It MUST be a key of `packages`.
+- `imports`: an array with the names of the other packages of the same schema whose types this file references. It MAY be omitted when there are none. Each entry MUST be a key of `packages`, without duplicates.
+
+All top-level members of a file other than `package`, `imports` and `types` are **schema metadata**. Schema metadata, including `$id`, `$version` and `packages`, MUST be identical in all the files of the schema. There is no main file: any file of the schema identifies the schema and lists all its files.
+
+Example, a schema with two packages. `core.oojs.json`:
 ```json
-"imports": {
-  "core": "https://example.org/schemas/core",
-  "fhir": "https://example.org/schemas/fhir-base"
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/schemas/shop",
+  "$version": "1.0.0",
+  "packages": {
+    "core":    "core.oojs.json",
+    "billing": "billing.oojs.json"
+  },
+
+  "package": "core",
+  "types": {
+    "Entity": {
+      "abstract": true,
+      "properties": { "id": { "type": "string" } }
+    }
+  }
 }
 ```
 
-An imported schema's types are accessible as `<alias>.<TypeName>` in property definitions (`type` and `refType`). They cannot be extended: `extends` only references types of the same schema ([§5.2](#sec-5-2)).
+`billing.oojs.json`:
+```json
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/schemas/shop",
+  "$version": "1.0.0",
+  "packages": {
+    "core":    "core.oojs.json",
+    "billing": "billing.oojs.json"
+  },
+
+  "package": "billing",
+  "imports": ["core"],
+  "types": {
+    "Invoice": {
+      "extends": "core.Entity",
+      "properties": { "amount": { "type": "number" } }
+    }
+  }
+}
+```
+
+The types of an imported package are referenced as `<package>.<TypeName>`, in `extends`, `type` and `refType`. A file references the types of its own package by their unqualified name. Imports are not transitive: a file MUST import every other package it references. Packages MAY import each other.
+
+`imports` only names packages of the same schema. A schema MUST NOT reference the types of another schema.
 
 <a id="sec-4-5"></a>
 ### 4.5 `discriminator`
@@ -297,11 +344,13 @@ A type definition with no `properties` and no `extends` is valid (an empty concr
 <a id="sec-5-2"></a>
 ### 5.2 `extends`
 
-When present, the value MUST be the name of a type declared in the same schema, e.g. `"Animal"`. When a schema is made of several files, the same schema means any of those files ([Appendix B.1](#sec-b-1)).
+When present, the value MUST be one of:
+- The name of a type declared in the same package, or in the same file for a single-document schema: `"Animal"`
+- A qualified name of a type declared in an imported package of the same schema: `"<package>.<TypeName>"` (e.g., `"core.Entity"`)
 
-A type MUST NOT extend a type of another schema, including a schema it imports or one that is already loaded in the registry. A processor MUST report a schema load error. To add a subtype to a type of an existing schema, a new version of that schema is created ([Appendix B.3](#sec-b-3)).
+A type MUST NOT extend a type of another schema. To add a subtype to a type of an existing schema, a new version of that schema is created ([Appendix B.3](#sec-b-3)).
 
-The referenced type MUST exist. The `extends` relationship MUST NOT create a cycle.
+The referenced type MUST exist. The `extends` relationship MUST NOT create a cycle, within a package or across packages.
 
 **Semantics**: All properties and effective required set of the supertype are available on the subtype.
 
@@ -315,9 +364,9 @@ An abstract type MAY be used as the declared type of a property. In that case, o
 <a id="sec-5-4"></a>
 ### 5.4 `discriminatorValue`
 
-Overrides the discriminator value for this type. When absent, the discriminator value defaults to the type name as declared in the `types` map (or `"<alias>.<TypeName>"` for imported types; see [§7.3](#sec-7-3)).
+Overrides the discriminator value for this type. When absent, the discriminator value defaults to the type name as declared in the `types` map, without the package name (see [§7.3](#sec-7-3)).
 
-The discriminator value MUST be unique across all types in a schema scope (same schema + all imports). Two types with the same discriminator value MUST NOT appear in the same scope; they MAY appear in the same registry if no scope contains both (see [§7.4](#sec-7-4) for the uniqueness rule and [§10.2](#sec-10-2) for when it is enforced).
+The discriminator value MUST be unique across all the types of a schema, in all its packages. Different schemas MAY use the same discriminator values (see [§7.4](#sec-7-4) for the uniqueness rule and [§10.2](#sec-10-2) for when it is enforced).
 
 <a id="sec-5-5"></a>
 ### 5.5 `properties`
@@ -423,9 +472,9 @@ No constraints are defined for `boolean` or `null` primitive types. This is cons
 }
 ```
 
-`<TypeName>` MUST resolve to a type in the schema registry. It MAY be:
+`<TypeName>` MUST resolve to a type of the same schema. It MAY be:
 - A name declared in the current schema: `"Animal"`
-- A qualified name from an imported schema: `"core.Entity"`
+- A qualified name from an imported package of the same schema: `"core.Entity"`
 
 **Polymorphism**: A type reference property is implicitly polymorphic. The property accepts any instance whose discriminator value resolves to the referenced type or any concrete subtype thereof.
 
@@ -478,9 +527,9 @@ An `IdRefProperty` declares a **typed horizontal reference**: the property value
 
 `<TypeName>` follows the same resolution rules as `type` in [§6.2](#sec-6-2):
 - A name declared in the current schema: `"Car"`
-- A qualified name from an imported schema: `"fleet.Car"`
+- A qualified name from an imported package of the same schema: `"fleet.Car"`
 
-The target type MUST exist in the schema registry. Unresolved `refType` references are reported as load errors, exactly like unresolved `type` references (see [§10.2](#sec-10-2) step 5).
+The target type MUST exist in the same schema. Unresolved `refType` references are reported as load errors, exactly like unresolved `type` references (see [§10.2](#sec-10-2) step 5).
 
 **String constraints** from [§6.1.1](#sec-6-1-1) (`minLength`, `maxLength`, `pattern`) MAY be applied to constrain the format of the ID string. `enum` is intentionally excluded — individual ID values are application data, not schema-level constants.
 
@@ -518,7 +567,7 @@ The discriminator is a property whose name matches the schema's `discriminator` 
 
 It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
 
-A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema that declares it, counting all the files of that schema. Since a type cannot be extended from another schema, and a loaded schema cannot change ([Appendix B](#appendix-b)), whether a type has subtypes is fixed for a given schema version, whatever else is loaded in the registry.
+A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema, counting the types of all its packages. Since a type cannot be extended from another schema, and a loaded schema cannot change ([Appendix B](#appendix-b)), whether a type has subtypes is fixed for a given schema version, whatever else is loaded in the registry.
 
 When the discriminator is present, it is always resolved and checked as in [§7.5](#sec-7-5), including where it could have been omitted: its value MUST be a string naming a concrete type that is the declared type or one of its subtypes.
 
@@ -533,14 +582,14 @@ For type `T`, the discriminator value is:
 1. The value of `T.discriminatorValue` if present.
 2. Otherwise, the key under which `T` is declared in the `types` map.
 
-For types imported from another schema, the discriminator value defaults to `"<alias>.<TypeName>"`. This may be overridden by `discriminatorValue`.
+The package that declares `T` is not part of its discriminator value: a type `Invoice` of package `billing` appears in data as `"_type": "Invoice"`, not `"billing.Invoice"`. Packages organize the schema and do not affect the data.
 
 <a id="sec-7-4"></a>
 ### 7.4 Uniqueness
 
-Discriminator values MUST be unique across all types in a schema scope ([§10.5](#sec-10-5)). A registry loader MUST report an error if loading a schema would produce a collision in the scope of any loaded schema.
+Discriminator values MUST be unique across all the types of a schema, in all its packages. A registry loader MUST report a collision as a load error. Two packages MAY declare types with the same name only if their discriminator values differ, which requires `discriminatorValue` on at least one of them.
 
-Uniqueness is not required across the registry. Two schemas that are not in a common scope, such as two unrelated schemas or two versions of the same schema, MAY define types with the same discriminator value and MUST be loadable into the same registry.
+Uniqueness is not required across the registry. Different schemas, including two versions of the same schema, MAY define types with the same discriminator value and MUST be loadable into the same registry.
 
 <a id="sec-7-5"></a>
 ### 7.5 Dispatch Algorithm
@@ -1274,7 +1323,7 @@ JSON Schema has no equivalent: it associates instances with schemas only outside
 
 `validate(instance I, type T, schema V, registry R) → ValidationResult`
 
-`I` is the root of a document, which declares the schema and version it conforms to ([§8.14](#sec-8-14)). `V` is the schema validated against: the declaration is checked against it, and its scope `S = scope(V, R)` ([§10.5](#sec-10-5)) determines which types exist for the whole validation, including inside values whose types are defined in imported schemas.
+`I` is the root of a document, which declares the schema and version it conforms to ([§8.14](#sec-8-14)). `V` is the schema validated against: the declaration is checked against it, and its scope `S = scope(V, R)` ([§10.5](#sec-10-5)) determines which types exist for the whole validation, including inside values whose types are defined in other packages of `V`.
 
 `T` MUST be a type in `S`. If it is not, the validator MUST report `UNKNOWN_TYPE` and MUST NOT validate the instance as `T`.
 
@@ -1517,68 +1566,67 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 ---
 
 <a id="sec-10"></a>
-## 10. Schema Registry and Imports
+## 10. Schema Registry and Packages
 
 <a id="sec-10-1"></a>
 ### 10.1 Registry
 
-A schema registry is a stateful store indexed by schema `$id` URI. Processors MUST maintain a registry for the lifetime of a validation session.
+A schema registry is a stateful store of schemas indexed by schema `$id` URI. Processors MUST maintain a registry for the lifetime of a validation session.
 
 <a id="sec-10-2"></a>
 ### 10.2 Loading
 
-When loading a schema:
+A schema is loaded from all its files. Loading MAY start from any file of the schema: its `packages` member gives the others. When loading a schema:
 
-1. Parse the JSON document. If parsing fails, report a load error.
-2. Validate the schema document structure against this specification ([§4](#sec-4), [§5](#sec-5), [§6](#sec-6)).
-3. Check `$id` uniqueness in the registry. If already loaded, skip (idempotent) or error (strict mode). See **Note** below. A document with an already-loaded `$id` but a different `$version` MUST be reported as a load error in both modes: a different version has a different `$id` ([§4.3](#sec-4-3)).
-4. Resolve `imports`: for each alias → URI, load the target schema (recursively) and register the alias mapping.
-5. Resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty) within `properties`. Report unresolved references as load errors.
+1. Parse all its files. If any file is missing or cannot be parsed, report a load error.
+2. Check that the schema metadata is identical in all files, and that each file declares the package name under which it is listed ([§4.4](#sec-4-4)).
+3. Validate each file's structure against this specification ([§4](#sec-4), [§5](#sec-5), [§6](#sec-6)).
+4. Check `$id` uniqueness in the registry. If already loaded, skip (idempotent) or error (strict mode). See **Note** below. A schema with an already-loaded `$id` but a different `$version` or a different set of packages MUST be reported as a load error in both modes.
+5. After all files have been parsed, resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty). Report unresolved references, and references to packages that are not imported, as load errors.
 6. Build the type hierarchy. Detect and report cycles.
-7. Check discriminator value uniqueness within the scope of each loaded schema ([§7.4](#sec-7-4)).
+7. Check discriminator value uniqueness across the schema ([§7.4](#sec-7-4)).
 8. Index types by discriminator value (O(1) lookup).
 
-If any step fails, the schema MUST NOT remain in the registry.
+If any step fails, no part of the schema is added to the registry.
 
-> **Note — $id collision behaviour**: Step 3 allows two strategies. Idempotent mode (skip if already loaded) is the RECOMMENDED default because it allows schemas to be loaded in any order without tracking dependencies. Strict mode (error on duplicate) is valid but places the ordering burden on the caller. What MUST NOT happen in either mode is silently replacing an already-registered schema with a different schema that shares its `$id` — this would invalidate previously resolved type references and produce undefined validator behaviour. Implementations SHOULD document which mode they implement.
+> **Note — $id collision behaviour**: Step 4 allows two strategies. Idempotent mode (skip if already loaded) is the RECOMMENDED default. Strict mode (error on duplicate) is also valid. What MUST NOT happen in either mode is silently replacing an already-registered schema with a different schema that shares its `$id` — this would invalidate previously resolved type references and produce undefined validator behaviour. Implementations SHOULD document which mode they implement.
 
 <a id="sec-10-3"></a>
-### 10.3 Circular Imports
+### 10.3 Order of Files and Circular Imports
 
-Two schemas MAY import each other (A imports B, B imports A), provided that the loader detects import cycles and does not enter infinite recursion (mark schemas as "loading in progress"). Inheritance cannot cross schemas ([§5.2](#sec-5-2)), so an import cycle cannot produce an inheritance cycle.
+The order in which the files of a schema are read MUST NOT affect the result of loading it. References are resolved only after all files have been parsed (step 5), so two packages MAY import each other.
+
+Circular imports do not permit circular inheritance: an `extends` chain that returns to its starting type is a load error, whether or not it crosses packages.
 
 <a id="sec-10-4"></a>
-### 10.4 Cross-Schema Type References
+### 10.4 References Between Packages
 
-A property of type `"core.Entity"` refers to the type named `Entity` in the schema loaded under the alias `core`. The discriminator value for that type follows the rule in [§7.3](#sec-7-3): if the `core` schema's `Entity` type definition sets `discriminatorValue`, that value is used as-is; otherwise the discriminator value defaults to `"core.Entity"` (the alias followed by a dot followed by the type name as declared in the source schema). The prefix used is the **local alias** as declared in the importing schema's `imports` map, not any canonical prefix from the source schema.
+A property of type `"core.Entity"`, in a file that imports `core`, refers to the type named `Entity` declared by package `core` of the same schema. The package name is used to resolve references in schema files only. It is not part of the type's discriminator value ([§7.3](#sec-7-3)).
 
 <a id="sec-10-5"></a>
 ### 10.5 Schema Scope and Isolation
 
 A registry MAY hold any number of schemas, including unrelated schemas and several versions of the same schema. They are isolated from each other.
 
-The **scope** of a schema `V` is the set of types defined in `V` and in every schema that `V` imports, directly or transitively. Only the types in the scope of `V` exist for a validation against `V`: discriminator resolution ([§7.5](#sec-7-5)), the subtypes of a type ([§7.2](#sec-7-2)), the admissible root types ([§9.1](#sec-9-1)), and graph-document objects ([§8.12.5](#sec-8-12-5)) are all determined within it.
+The **scope** of a schema is the set of all the types of all its packages. Only the types in the scope of a schema exist for a validation against it: discriminator resolution ([§7.5](#sec-7-5)), the subtypes of a type ([§7.2](#sec-7-2)), the admissible root types ([§9.1](#sec-9-1)), and graph-document objects ([§8.12.5](#sec-8-12-5)) are all determined within it.
 
-Imports are directional. If `C` imports `A`, the types of `A` are in the scope of `C`, and the types of `C` are not in the scope of `A`.
-
-It follows that loading a schema into a registry MUST NOT change the result of validating a document against a schema that does not import it, directly or transitively.
+It follows that loading a schema into a registry MUST NOT change the result of validating a document against any other schema.
 
 For example, with these schemas loaded together:
 
-| Schema | Imports | Defines |
+| Schema | Packages | Types |
 |---|---|---|
-| `A` | — | `Value` (abstract), `Text extends Value` |
-| `B` | — | `Invoice` |
-| `C` | `a` → `A` | `Form`, with a property of type `a.Value` |
+| `shop` 1.0.0 | `core`, `billing` | `core.Entity`, `billing.Invoice extends core.Entity` |
+| `shop` 2.0.0 | `core`, `billing` | the same, plus `billing.CreditNote extends core.Entity` |
+| `clinic` 1.0.0 | — | `Encounter` |
 
-- The scope of `A` is `Value`, `Text`. A document declaring `A` cannot use `Form` or `Invoice`.
-- The scope of `B` is `Invoice`.
-- The scope of `C` is `Form`, `Value`, `Text`. A document declaring `C` can use `Text` in a `Form`.
-- `C` cannot declare `Money extends a.Value`: that is a load error ([§5.2](#sec-5-2)).
-
-How schemas are loaded, versioned and unloaded at runtime is specified in [Appendix B](#appendix-b).
+- A document declaring `shop` 1.0.0 can use `Invoice`. It cannot use `CreditNote` or `Encounter`.
+- A document declaring `shop` 2.0.0 can use `Invoice` and `CreditNote`.
+- `clinic` cannot reference `Entity`: it belongs to another schema.
 
 The schema that determines the scope is identified by its `$id`. A processor MAY also let callers select it by `title` and `$version` ([§4.7](#sec-4-7)); since that pair is not guaranteed to be unique, a pair matching more than one loaded schema MUST be reported as an error.
+
+How schemas are versioned and unloaded at runtime is specified in [Appendix B](#appendix-b).
 
 ---
 
@@ -1600,9 +1648,9 @@ Property names MUST match the regular expression: `[a-z_][A-Za-z0-9_]*`
 Examples of valid property names: `name`, `icdCode`, `_internalRef`, `startTime`
 
 <a id="sec-11-3"></a>
-### 11.3 Schema Aliases
+### 11.3 Package Names
 
-Schema aliases MUST match the same regular expression as property names: `[a-z_][A-Za-z0-9_]*`
+Package names MUST match the same regular expression as property names: `[a-z_][A-Za-z0-9_]*`
 
 <a id="sec-11-4"></a>
 ### 11.4 Reserved Type Names
@@ -1632,7 +1680,7 @@ This specification defines two conformance levels:
 
 A Core Validator:
 - MUST load and parse OOJS schema documents per [§4](#sec-4).
-- MUST resolve `extends`, type references, and imports per [§10](#sec-10).
+- MUST load schemas split into packages, and resolve `extends`, type references, and imports per [§10](#sec-10).
 - MUST validate instances per [§9](#sec-9).
 - MUST report all error codes defined in [§9.7](#sec-9-7).
 - MUST implement both fail-fast and full validation modes ([§9.6](#sec-9-6)).
@@ -1654,7 +1702,7 @@ A Compatible Processor:
 Implementations MUST pass the official OOJS conformance test suite (to be published as a companion document). The test suite includes:
 - Schema load tests (valid schemas, invalid schemas, error detection)
 - Instance validation tests (valid instances, each error code triggered)
-- Cross-schema import and reference tests
+- Package loading, import and reference tests
 - Inheritance chain tests (depth ≥ 3)
 
 ---
@@ -1818,7 +1866,7 @@ A maximum nesting depth for recursive TypeRef validation SHOULD be configurable 
 <a id="sec-15-2"></a>
 ### 15.2 Schema Injection
 
-Schema `$id` URIs and import URIs are processed by schema loaders. Implementations that resolve URIs by fetching remote resources MUST:
+Schema `$id` URIs and package file paths are processed by schema loaders. A loader MUST reject package file paths that leave the schema's directory ([§4.4](#sec-4-4)). Implementations that resolve URIs by fetching remote resources MUST:
 - Restrict URI schemes to a configured allowlist (e.g., `https` only).
 - Implement timeouts and size limits on remote schema fetches.
 - Validate fetched content against this specification before trusting it.
@@ -1861,31 +1909,13 @@ This appendix collects practical guidance for implementors. Nothing here overrid
 
 The `$id` URI ([§4.3](#sec-4-3)) uniquely names a schema within a registry. It is an opaque identifier — no conforming processor is required to resolve it over a network or map it to a filesystem path. An implementation that attempts to HTTP-GET a `$id` URI and receives a 404 is not witnessing a spec violation; it is observing that the URI was never intended to be dereferenceable.
 
-**Consequence**: there is no automatic schema discovery in OOJS. An implementation cannot read a single root schema and silently pull in its imports from the network. All schemas that are transitively imported MUST be explicitly loaded into the registry by the caller before validation begins (see §A.2).
-
-Implementations MAY offer a URI-to-path mapping table as a convenience feature:
-
-```
-registry.addMapping(
-  "https://specifications.openehr.org/schemas/oojs/base/base_types",
-  "/schemas/openehr-base-types.oojs.json"
-);
-registry.loadFile("/schemas/openehr-ehr.oojs.json"); // imports resolved via mapping
-```
-
-This is purely a quality-of-life feature; the spec does not require it.
+**Consequence**: there is no automatic schema discovery in OOJS. The files of a schema are located through its `packages` member, not through its `$id`.
 
 ### A.2 Registry Bootstrapping Is the Caller's Responsibility
 
-Because §A.1 defines no automatic resolution, the caller is responsible for populating the registry with every schema that may be referenced — directly or transitively — before calling `validate()`. A practical loading sequence for a multi-schema setup:
+Because §A.1 defines no automatic resolution, the caller loads each schema it wants to validate against, before calling `validate()`. Since a schema does not reference other schemas, schemas can be loaded in any order. For a schema split into packages, loading any one of its files loads the whole schema ([§10.2](#sec-10-2)).
 
-1. Load all leaf schemas (those with no imports, or whose imports are already loaded).
-2. Load schemas that import the above.
-3. Continue up the dependency tree until the root schema is loaded.
-
-Because idempotent loading is RECOMMENDED ([§10.2](#sec-10-2) Note), the order in steps 1–3 does not matter in practice: loading a schema whose `$id` is already registered is a no-op. Callers can therefore load all known schemas unconditionally at startup.
-
-If a schema references an import whose `$id` is not yet in the registry when `resolveHierarchy` runs, the loader MUST report a load error ([§10.2](#sec-10-2) step 5) rather than deferring the failure to validation time.
+A processor that loads schemas from a source other than a file system (a database, an archive, memory) SHOULD accept all the files of a schema in one call, in any order.
 
 ### A.3 Eager vs Lazy Type Reference Resolution
 
@@ -1914,9 +1944,9 @@ To avoid this, implementations MUST choose one of:
 
 Neither strategy allows silent replacement.
 
-### A.5 Cross-Schema Discriminator Values
+### A.5 Discriminator Values and Packages
 
-When a schema imports another schema under an alias, the default discriminator value for an imported type is `"<alias>.<TypeName>"` ([§7.3](#sec-7-3)). This default is relative to the importing schema's alias, not to any canonical name in the source schema. The same type loaded under different aliases in different importing schemas will have different default discriminator values. Schema authors who need stable discriminator values across multiple importers SHOULD set `discriminatorValue` explicitly on the relevant types.
+The package of a type is not part of its discriminator value ([§7.3](#sec-7-3)). This keeps data independent of how the schema is organized: moving a type to another package does not invalidate existing documents. When two packages need types with the same name, the schema author sets `discriminatorValue` on one of them.
 
 ---
 
@@ -1928,9 +1958,7 @@ The rest of this specification defines what a schema is and when a document is v
 <a id="sec-b-1"></a>
 ### B.1 A Schema Is One Unit
 
-A schema has a single `$id` and a single `$version`. It MAY be split into several files for authoring or distribution. The files of a schema are parts of that one schema: they are not schemas of their own, and they share its `$id` and `$version`.
-
-This version of the specification does not define how the files of a schema are listed or located.
+A schema describes one object model and has a single `$id` and a single `$version`. It MAY be split into packages, one file per package ([§4.4](#sec-4-4)). The files of a schema are parts of that one schema: they are not schemas of their own, and they all carry the same schema metadata.
 
 <a id="sec-b-2"></a>
 ### B.2 A Schema Is Loaded All at Once

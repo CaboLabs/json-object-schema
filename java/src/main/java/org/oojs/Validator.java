@@ -48,7 +48,7 @@ public class Validator {
             boolean declared = instance instanceof Map && ((Map<?, ?>) instance).containsKey(schema.discriminator);
             errors.add(new ValidationError(declared ? "/" + escape(schema.discriminator) : "",
                     ErrorCode.UNKNOWN_TYPE, "type '" + targetType.name + "' is not defined in schema '"
-                            + schema.schemaId + "' or in the schemas it imports"));
+                            + schema.schemaId + "'"));
             return errors;
         }
         // The document root always requires the discriminator (§7.2).
@@ -210,8 +210,7 @@ public class Validator {
     /**
      * @param schema the schema that defines {@code target}; gives the discriminator
      *     name and the open/closed-world setting.
-     * @param scope the scope of the schema the document is validated against. It
-     *     does not change when descending into a type from an imported schema.
+     * @param scope the types of the schema the document is validated against.
      * @param discKey the member name that holds the discriminator in the
      *     document being reported on; used only to build error paths. It is the
      *     schema's discriminator for standalone instances and "$type" for

@@ -98,15 +98,18 @@ class CoverageCompletionTest extends TestHelpers {
 
     @Test void validator_type_ref_via_imports() {
         Registry r = new Registry();
-        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/other",
-                "types", map("Pet", map(
-                        "properties", map("name", map("type", "string")),
-                        "required", list("name")))));
-        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/owner",
-                "imports", map("other", "https://example.org/schemas/other"),
-                "types", map("Owner", map(
-                        "properties", map("pet", map("type", "other.Pet")),
-                        "required", list("pet")))));
+        java.util.Map<String, Object> packages = map("other", "other.json", "owners", "owners.json");
+        r.loadMaps(List.of(
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/owner",
+                        "packages", packages, "package", "other",
+                        "types", map("Pet", map(
+                                "properties", map("name", map("type", "string")),
+                                "required", list("name")))),
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/schemas/owner",
+                        "packages", packages, "package", "owners", "imports", list("other"),
+                        "types", map("Owner", map(
+                                "properties", map("pet", map("type", "other.Pet")),
+                                "required", list("pet"))))));
         Schema schema = r.getSchema("https://example.org/schemas/owner");
         List<ValidationError> errs = new Validator(r).validate(
                 declared(map("_type", "Owner", "pet", map("_type", "Pet", "name", "Fido")), schema),

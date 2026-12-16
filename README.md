@@ -79,7 +79,7 @@ A valid instance:
 - **Abstract types** — `"abstract": true` prevents direct instantiation
 - **Polymorphic dispatch** — any type-reference property accepts subtypes automatically via a discriminator
 - **Inherited required** — required sets compose across the inheritance chain
-- **Cross-schema imports** — reference types from other OOJS schemas by alias
+- **Packages** — split one schema into several files, one per package, with imports between packages of the same schema
 - **JSON Schema output** — a conforming processor can emit equivalent JSON Schema 2020-12
 
 ## Packages
@@ -114,9 +114,9 @@ spec/                      Phase 4: Formal specification (in progress)
 examples/
   clinical.oojs.json       Example schema (clinical domain)
   clinical-instances.json  Valid and invalid instance examples
-  core.oojs.json           Base schema for cross-schema imports
-  billing.oojs.json        Schema importing `core` via alias-qualified types
-  billing-instances.json   Valid and invalid instances for the cross-schema example
+  core.oojs.json           Package `core` of the two-package "shop" example schema
+  billing.oojs.json        Package `billing` of the same schema, importing `core`
+  billing-instances.json   Valid and invalid instances for the two-package example
 js/                        @oojs/browser — vanilla JS, browser ES modules
 js-node/                   @oojs/node   — vanilla JS, Node.js 18+
 ts/                        @oojs/core   — TypeScript, Node.js + bundlers

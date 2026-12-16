@@ -7,8 +7,7 @@ import java.util.*;
 
 /**
  * The types that exist for a validation against one schema (§10.5): the types of
- * that schema and of the schemas it imports, directly or transitively. Nothing
- * else loaded in the registry is visible.
+ * that schema, from all its packages. Nothing else loaded in the registry is visible.
  */
 final class Scope {
 
@@ -16,36 +15,25 @@ final class Scope {
     private final Set<TypeDef> types = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<TypeDef> supertypes = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    static Scope of(Schema schema, Map<String, Schema> loaded) {
+    static Scope of(Schema schema) {
         Scope scope = new Scope();
-        Set<String> visited = new HashSet<>();
-        Deque<Schema> pending = new ArrayDeque<>();
-        pending.add(schema);
-        while (!pending.isEmpty()) {
-            Schema current = pending.remove();
-            if (!visited.add(current.schemaId)) continue;
-            for (TypeDef type : current.types.values()) {
-                scope.add(type, schema);
+        for (TypeDef type : schema.types.values()) {
+            String dv = type.getEffectiveDiscriminatorValue();
+            TypeDef existing = scope.byDiscriminatorValue.putIfAbsent(dv, type);
+            if (existing != null) {
+                throw new SchemaError("discriminator value '" + dv + "' is used by both "
+                        + describe(existing) + " and " + describe(type) + " in schema '" + schema.schemaId
+                        + "'; it must be unique across the schema");
             }
-            for (String importedId : current.imports.values()) {
-                Schema imported = loaded.get(importedId);
-                if (imported != null) pending.add(imported);
-            }
+            scope.types.add(type);
+            if (type.supertype != null) scope.supertypes.add(type.supertype);
         }
         return scope;
     }
 
-    private void add(TypeDef type, Schema schema) {
-        String dv = type.getEffectiveDiscriminatorValue();
-        TypeDef existing = byDiscriminatorValue.putIfAbsent(dv, type);
-        if (existing != null) {
-            throw new SchemaError("discriminator value '" + dv + "' is used by type '" + existing.name
-                    + "' in schema '" + existing.schemaId + "' and by type '" + type.name
-                    + "' in schema '" + type.schemaId + "', both in the scope of schema '"
-                    + schema.schemaId + "'");
-        }
-        types.add(type);
-        if (type.supertype != null) supertypes.add(type.supertype);
+    private static String describe(TypeDef type) {
+        return "type '" + type.name + "'"
+                + (type.packageName != null ? " of package '" + type.packageName + "'" : "");
     }
 
     TypeDef lookup(String discriminatorValue) {
