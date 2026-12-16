@@ -1,13 +1,21 @@
 {
   "$oojs": "1.0",
-  "$id": "https://specifications.openehr.org/schemas/oojs/rm/data_types",
+  "$id": "https://specifications.openehr.org/schemas/oojs/rm",
   "$version": "1.0.0",
-  "title": "openEHR Data Types Information Model",
-  "description": "OOJS representation of the openEHR RM data_types package (RM Release 1.1.0). Covers the basic, text, quantity, date_time, time_specification, encapsulated, and uri packages.",
+  "title": "openEHR Reference Model",
+  "description": "OOJS representation of the openEHR Reference Model: BASE base_types (Release 1.2.0), data_types, data_structures, common and ehr (RM Release 1.1.0), and demographic (RM Release 1.0.3).",
   "discriminator": "_type",
-  "imports": {
-    "bt": "https://specifications.openehr.org/schemas/oojs/base/base_types"
+  "packages": {
+    "base_types":      "openehr-base-types.oojs.json",
+    "data_types":      "openehr-data-types.oojs.json",
+    "data_structures": "openehr-data-structures.oojs.json",
+    "common":          "openehr-common.oojs.json",
+    "ehr":             "openehr-ehr.oojs.json",
+    "demographic":     "openehr-demographic.oojs.json"
   },
+
+  "package": "data_types",
+  "imports": ["base_types"],
   "types": {
 
     "DATA_VALUE": {
@@ -49,7 +57,7 @@
     "CODE_PHRASE": {
       "description": "A fully coordinated term from a terminology service, identified by a terminology_id and a code_string.",
       "properties": {
-        "terminology_id":  { "type": "bt.TERMINOLOGY_ID" },
+        "terminology_id":  { "type": "base_types.TERMINOLOGY_ID" },
         "code_string":     { "type": "string", "description": "The key used by the terminology service to identify a concept." },
         "preferred_term":  { "type": "string", "description": "Optional preferred term corresponding to the code_string." }
       },
@@ -220,10 +228,7 @@
     "DV_ABSOLUTE_QUANTITY": {
       "extends": "DV_QUANTIFIED",
       "abstract": true,
-      "description": "Abstract class for quantities whose values are absolute with respect to an origin. Dates and times are the primary examples. The accuracy attribute is a DV_AMOUNT.",
-      "properties": {
-        "accuracy": { "type": "DV_AMOUNT", "description": "Optional accuracy expressed as a differential amount." }
-      }
+      "description": "Abstract class for quantities whose values are absolute with respect to an origin. Dates and times are the primary examples. The accuracy attribute is declared by DV_TEMPORAL, its only subtype, as a DV_DURATION (redefining an inherited property is not supported)."
     },
 
     "DV_TEMPORAL": {

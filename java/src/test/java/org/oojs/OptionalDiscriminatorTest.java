@@ -226,21 +226,22 @@ class OptionalDiscriminatorTest extends TestHelpers {
         assertEquals("/code/value", e.path);
     }
 
-    // -- declared type from an imported schema ------------------------------------
+    // -- declared type from an imported package -----------------------------------
 
     @Test
     void imported_concrete_type_without_subtypes_may_omit_discriminator() {
-        Registry r = makeRegistry(
-                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/lib",
-                        "discriminator", "kind",
+        Map<String, Object> packages = map("lib", "lib.json", "app", "app.json");
+        Registry r = new Registry();
+        Schema app = r.loadMaps(List.of(
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/app",
+                        "packages", packages, "package", "lib",
                         "types", map("Unit", map(
                                 "properties", map("symbol", map("type", "string")),
                                 "required", list("symbol")))),
                 map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/app",
-                        "imports", map("lib", "https://example.org/lib"),
+                        "packages", packages, "package", "app", "imports", list("lib"),
                         "types", map("Measure", map(
-                                "properties", map("unit", map("type", "lib.Unit"))))));
-        Schema app = r.getSchema("https://example.org/app");
+                                "properties", map("unit", map("type", "lib.Unit")))))));
         TypeDef measure = app.types.get("Measure");
 
         assertEquals(List.of(), new Validator(r).validate(
@@ -251,14 +252,13 @@ class OptionalDiscriminatorTest extends TestHelpers {
         assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
         assertEquals("/unit", e.path);
 
-        // when present, the imported schema's discriminator name ("kind") carries it
-        String unitDv = r.getSchema("https://example.org/lib").types.get("Unit").getEffectiveDiscriminatorValue();
+        // when present, the schema's discriminator carries the bare type name
         assertEquals(List.of(), new Validator(r).validate(
-                declared(map("_type", "Measure", "unit", map("kind", unitDv, "symbol", "kg")), app), measure, app));
+                declared(map("_type", "Measure", "unit", map("_type", "Unit", "symbol", "kg")), app), measure, app));
         e = only(new Validator(r).validate(
-                declared(map("_type", "Measure", "unit", map("kind", "Nope", "symbol", "kg")), app), measure, app));
+                declared(map("_type", "Measure", "unit", map("_type", "Nope", "symbol", "kg")), app), measure, app));
         assertEquals(ErrorCode.UNKNOWN_TYPE, e.code);
-        assertEquals("/unit/kind", e.path);
+        assertEquals("/unit/_type", e.path);
     }
 
     // -- Registry.hasSubtypes -----------------------------------------------------
@@ -274,14 +274,17 @@ class OptionalDiscriminatorTest extends TestHelpers {
         assertFalse(r.hasSubtypes(s.types.get("Leaf"), s));
         assertFalse(r.hasSubtypes(s.types.get("Entry"), s));
 
-        // a schema that imports this one and extends Code sees the subtype;
-        // this schema does not, since it does not import the other one
-        Schema ext = r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", ID + "/ext",
-                "imports", map("o", ID),
-                "types", map("SpecialCode", map("extends", "o.Code"))));
-        assertTrue(r.hasSubtypes(s.types.get("Code"), ext));
+        // another version of the schema, where Code has a subtype, changes nothing here
+        Map<String, Object> next = schemaMap();
+        next.put("$id", ID + "/2.0.0");
+        next.put("$version", "2.0.0");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> nextTypes = new java.util.LinkedHashMap<>((Map<String, Object>) next.get("types"));
+        nextTypes.put("SpecialCode", map("extends", "Code"));
+        next.put("types", nextTypes);
+        Schema v2 = r.loadMap(next);
+        assertTrue(r.hasSubtypes(v2.types.get("Code"), v2));
         assertFalse(r.hasSubtypes(s.types.get("Code"), s));
-        assertFalse(r.hasSubtypes(s.types.get("Entry"), ext));
     }
 
     // -- required: document root ------------------------------------------------
@@ -293,33 +296,26 @@ class OptionalDiscriminatorTest extends TestHelpers {
         assertEquals("", e.path);
     }
 
-    // -- subtypes declared in another file of the schema ------------------------
+    // -- subtypes declared in another version of the schema -----------------------
 
     @Test
-    void subtype_in_another_file_counts_only_where_that_file_is_in_scope() {
-        Registry r = makeRegistry(map(
-                "$oojs", "1.0", "$version", "1.0.0",
-                "$id", "https://example.org/base",
-                "types", map(
-                        "Quantity", map("properties", map("magnitude", map("type", "number"))),
-                        "Holder", map("properties", map("q", map("type", "Quantity"))))));
-        Schema base = r.getSchema("https://example.org/base");
+    void subtype_added_in_a_new_version_makes_the_discriminator_required_in_that_version_only() {
+        Map<String, Object> quantity = map("properties", map("magnitude", map("type", "number")));
+        Map<String, Object> holderType = map("properties", map("q", map("type", "Quantity")));
+        Registry r = makeRegistry(
+                map("$oojs", "1.0", "$version", "1.0.0", "$id", "https://example.org/base",
+                        "types", map("Quantity", quantity, "Holder", holderType)),
+                map("$oojs", "1.0", "$version", "2.0.0", "$id", "https://example.org/base/2.0.0",
+                        "types", map("Quantity", quantity, "Holder", holderType,
+                                "Money", map("extends", "Quantity",
+                                        "properties", map("currency", map("type", "string"))))));
+        Schema v1 = r.getSchema("https://example.org/base");
+        Schema v2 = r.getSchema("https://example.org/base/2.0.0");
         Map<String, Object> holder = map("_type", "Holder", "q", map("magnitude", 1));
 
-        assertEquals(List.of(), new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
+        assertEquals(List.of(), new Validator(r).validate(declared(holder, v1), v1.types.get("Holder"), v1));
 
-        Schema ext = r.loadMap(map(
-                "$oojs", "1.0", "$version", "1.0.0",
-                "$id", "https://example.org/ext",
-                "imports", map("base", "https://example.org/base"),
-                "types", map("Money", map("extends", "base.Quantity",
-                        "properties", map("currency", map("type", "string"))))));
-
-        // base does not import ext, so Money does not exist for base (§10.5)
-        assertEquals(List.of(), new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
-
-        // ext imports base, so for ext the same Quantity has a subtype
-        ValidationError e = only(new Validator(r).validate(declared(holder, ext), base.types.get("Holder"), ext));
+        ValidationError e = only(new Validator(r).validate(declared(holder, v2), v2.types.get("Holder"), v2));
         assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
         assertEquals("/q", e.path);
     }

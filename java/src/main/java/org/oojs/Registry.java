@@ -5,15 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.oojs.model.*;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Holds loaded schemas. Schemas are isolated from each other: type lookups are
- * made in the scope of one schema, made of that schema and its imports (§10.5).
+ * Holds loaded schemas. Schemas are isolated from each other: a schema cannot
+ * reference another one, and type lookups are made within one schema (§10.5).
  */
 public class Registry {
 
@@ -25,49 +27,192 @@ public class Registry {
             Arrays.asList("string", "integer", "number", "boolean", "null"));
     private static final Set<String> RESERVED_TYPE_NAMES = new HashSet<>(
             Arrays.asList("string", "integer", "number", "boolean", "null", "array"));
+    /** Members that belong to one file of a schema; every other member is schema metadata. */
+    private static final Set<String> FILE_MEMBERS = new HashSet<>(
+            Arrays.asList("package", "imports", "types"));
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final Map<String, org.oojs.model.Schema> schemas = new LinkedHashMap<>();
-    /** Scope of each schema, by $id; rebuilt after each load. */
+    /** Scope of each schema, by $id. */
     private final Map<String, Scope> scopes = new ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------
     // Loading
     // ------------------------------------------------------------------
 
+    /** One file of a schema being loaded. */
+    private static final class SchemaFile {
+        final Map<String, Object> data;
+        final String source;
+        String packageName = null;
+        Set<String> imports = Collections.emptySet();
+        final Map<String, TypeDef> types = new LinkedHashMap<>();
+
+        SchemaFile(Map<String, Object> data, String source) {
+            this.data = data;
+            this.source = source;
+        }
+    }
+
+    /**
+     * Loads a schema from a file. If the schema is made of several packages, {@code path}
+     * can be any of its files: the other files are read from its {@code packages}.
+     */
     public org.oojs.model.Schema loadFile(String path) {
+        Map<String, Object> data = readFile(Paths.get(path), path);
+        if (!data.containsKey("packages")) {
+            return load(Collections.singletonList(new SchemaFile(data, path)));
+        }
+
+        Map<String, String> packages = parsePackages(data, path);
+        String own = parsePackageName(data, packages, path);
+        Path start = Paths.get(path).toAbsolutePath().normalize();
+        Path listed = Paths.get(packages.get(own)).normalize();
+        if (!start.endsWith(listed)) {
+            throw new SchemaError(path + ": declares package '" + own + "', which 'packages' lists as '"
+                    + packages.get(own) + "'");
+        }
+        // Listed paths are relative to the schema's directory: this file's location
+        // without its own entry.
+        Path dir = start;
+        for (int i = 0; i < listed.getNameCount(); i++) dir = dir.getParent();
+
+        List<SchemaFile> files = new ArrayList<>();
+        for (Map.Entry<String, String> entry : packages.entrySet()) {
+            if (entry.getKey().equals(own)) {
+                files.add(new SchemaFile(data, path));
+                continue;
+            }
+            Path file = dir.resolve(entry.getValue());
+            if (!Files.isRegularFile(file)) {
+                throw new SchemaError(path + ": file '" + entry.getValue() + "' of package '" + entry.getKey()
+                        + "' not found in " + dir);
+            }
+            Map<String, Object> fileData = readFile(file, file.toString());
+            Object declared = fileData.get("package");
+            if (!entry.getKey().equals(declared)) {
+                throw new SchemaError(file + ": is listed as package '" + entry.getKey()
+                        + "' but declares package '" + declared + "'");
+            }
+            files.add(new SchemaFile(fileData, file.toString()));
+        }
+        return load(files);
+    }
+
+    /** Loads a single-file schema from JSON text. */
+    public org.oojs.model.Schema loadJson(String text) {
+        return load(Collections.singletonList(new SchemaFile(parseJson(text, "<string>"), "<string>")));
+    }
+
+    /** Loads a single-file schema. */
+    public org.oojs.model.Schema loadMap(Map<String, Object> data) {
+        return load(Collections.singletonList(new SchemaFile(data, "<dict>")));
+    }
+
+    /**
+     * Loads a schema from all its files, already parsed, in any order. Use this when
+     * the files do not come from the file system.
+     */
+    public org.oojs.model.Schema loadMaps(Collection<Map<String, Object>> files) {
+        if (files.isEmpty()) {
+            throw new SchemaError("<dict>: no schema files to load");
+        }
+        List<SchemaFile> list = new ArrayList<>();
+        for (Map<String, Object> data : files) {
+            Object pkg = data.get("package");
+            list.add(new SchemaFile(data, pkg != null ? "<dict:" + pkg + ">" : "<dict>"));
+        }
+        return load(list);
+    }
+
+    private Map<String, Object> readFile(Path path, String source) {
         String text;
         try {
-            text = new String(Files.readAllBytes(Paths.get(path)));
+            text = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new SchemaError("Cannot read file: " + path);
+            throw new SchemaError("Cannot read file: " + source);
         }
-        try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> data = MAPPER.readValue(text, Map.class);
-            return load(data, path);
-        } catch (JsonProcessingException e) {
-            throw new SchemaError(path + ": invalid JSON: " + e.getMessage());
-        }
-    }
-
-    public org.oojs.model.Schema loadJson(String text) {
-        try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> data = MAPPER.readValue(text, Map.class);
-            return load(data, "<string>");
-        } catch (JsonProcessingException e) {
-            throw new SchemaError("<string>: invalid JSON: " + e.getMessage());
-        }
-    }
-
-    public org.oojs.model.Schema loadMap(Map<String, Object> data) {
-        return load(data, "<dict>");
+        return parseJson(text, source);
     }
 
     @SuppressWarnings("unchecked")
-    private org.oojs.model.Schema load(Map<String, Object> data, String source) {
+    private Map<String, Object> parseJson(String text, String source) {
+        try {
+            return MAPPER.readValue(text, Map.class);
+        } catch (JsonProcessingException e) {
+            throw new SchemaError(source + ": invalid JSON: " + e.getMessage());
+        }
+    }
+
+    private Map<String, String> parsePackages(Map<String, Object> data, String source) {
+        Object raw = data.get("packages");
+        if (!(raw instanceof Map) || ((Map<?, ?>) raw).isEmpty()) {
+            throw new SchemaError(source + ": 'packages' must be a non-empty object");
+        }
+        Map<String, String> packages = new LinkedHashMap<>();
+        Set<Path> paths = new HashSet<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) raw).entrySet()) {
+            String name = String.valueOf(entry.getKey());
+            if (!PROP_NAME_RE.matcher(name).matches()) {
+                throw new SchemaError(source + ": package name '" + name + "' violates naming rules");
+            }
+            Object value = entry.getValue();
+            if (!(value instanceof String) || ((String) value).isEmpty()) {
+                throw new SchemaError(source + ": file of package '" + name + "' must be a non-empty string");
+            }
+            String file = (String) value;
+            if (file.startsWith("/") || file.contains("\\") || file.contains(":")
+                    || Arrays.asList(file.split("/", -1)).stream()
+                            .anyMatch(s -> s.isEmpty() || s.equals(".") || s.equals(".."))) {
+                throw new SchemaError(source + ": file of package '" + name + "' must be a relative path "
+                        + "without '.' or '..' segments, got '" + file + "'");
+            }
+            if (!paths.add(Paths.get(file))) {
+                throw new SchemaError(source + ": file '" + file + "' is listed for more than one package");
+            }
+            packages.put(name, file);
+        }
+        return packages;
+    }
+
+    private String parsePackageName(Map<String, Object> data, Map<String, String> packages, String source) {
+        if (!data.containsKey("package")) {
+            throw new SchemaError(source + ": missing required field 'package'");
+        }
+        Object name = data.get("package");
+        if (!(name instanceof String) || !packages.containsKey(name)) {
+            throw new SchemaError(source + ": package '" + name + "' is not listed in 'packages'");
+        }
+        return (String) name;
+    }
+
+    private Set<String> parseImports(Map<String, Object> data, Map<String, String> packages, String source) {
+        if (!data.containsKey("imports")) return Collections.emptySet();
+        Object raw = data.get("imports");
+        if (!(raw instanceof List)) {
+            throw new SchemaError(source + ": 'imports' must be an array of package names of this schema");
+        }
+        Set<String> imports = new LinkedHashSet<>();
+        for (Object name : (List<?>) raw) {
+            if (!(name instanceof String) || !packages.containsKey(name)) {
+                throw new SchemaError(source + ": 'imports' entry '" + name
+                        + "' is not a package of this schema");
+            }
+            if (!imports.add((String) name)) {
+                throw new SchemaError(source + ": 'imports' lists '" + name + "' more than once");
+            }
+        }
+        return imports;
+    }
+
+    /** Loads one schema, from all its files. Nothing is registered unless all of it loads. */
+    @SuppressWarnings("unchecked")
+    private org.oojs.model.Schema load(List<SchemaFile> files) {
+        SchemaFile first = files.get(0);
+        Map<String, Object> data = first.data;
+        String source = first.source;
+
         // $oojs version
         if (!data.containsKey("$oojs")) {
             throw new SchemaError(source + ": missing required field '$oojs'");
@@ -97,13 +242,21 @@ public class Registry {
         }
         String version = (String) versionObj;
 
+        Map<String, String> packages = data.containsKey("packages")
+                ? parsePackages(data, source) : Collections.emptyMap();
+
         // Idempotent reload. Each released version has its own $id (§4.3), so
-        // the same $id with a different $version is never a reload.
+        // the same $id with a different $version is never a reload, and neither
+        // is the same $id with other packages.
         if (schemas.containsKey(schemaId)) {
             org.oojs.model.Schema existing = schemas.get(schemaId);
             if (!existing.version.equals(version)) {
                 throw new SchemaError(source + ": schema '" + schemaId + "' is already loaded with $version '"
                         + existing.version + "'; a different version must have a different $id");
+            }
+            if (!existing.packages.equals(packages)) {
+                throw new SchemaError(source + ": schema '" + schemaId + "' is already loaded with packages "
+                        + existing.packages + "; packages cannot be added to or removed from a loaded schema");
             }
             return existing;
         }
@@ -115,34 +268,18 @@ public class Registry {
         }
         String discriminator = (String) discObj;
 
-        // imports
-        Map<String, String> rawImports = new LinkedHashMap<>();
-        if (data.containsKey("imports")) {
-            Object imp = data.get("imports");
-            if (!(imp instanceof Map)) {
-                throw new SchemaError(source + ": 'imports' must be an object");
+        if (packages.isEmpty()) {
+            if (files.size() > 1) {
+                throw new SchemaError(source + ": a schema made of several files must declare 'packages'");
             }
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) imp).entrySet()) {
-                String alias = String.valueOf(entry.getKey());
-                if (!PROP_NAME_RE.matcher(alias).matches()) {
-                    throw new SchemaError(source + ": import alias '" + alias + "' violates naming rules");
+            for (String member : Arrays.asList("package", "imports")) {
+                if (data.containsKey(member)) {
+                    throw new SchemaError(source + ": '" + member + "' requires the schema to declare 'packages'");
                 }
-                if (!(entry.getValue() instanceof String)) {
-                    throw new SchemaError(source + ": import value for alias '" + alias + "' must be a string");
-                }
-                rawImports.put(alias, (String) entry.getValue());
             }
+        } else {
+            checkFiles(files, packages);
         }
-
-        // types
-        if (!data.containsKey("types")) {
-            throw new SchemaError(source + ": missing required field 'types'");
-        }
-        Object rawTypesObj = data.get("types");
-        if (!(rawTypesObj instanceof Map) || ((Map<?, ?>) rawTypesObj).isEmpty()) {
-            throw new SchemaError(source + ": 'types' must be a non-empty object");
-        }
-        Map<String, Object> rawTypes = (Map<String, Object>) rawTypesObj;
 
         boolean closedWorld = !Boolean.TRUE.equals(data.get("additionalProperties"));
         org.oojs.model.Schema schema = new org.oojs.model.Schema(
@@ -150,34 +287,85 @@ public class Registry {
                 data.getOrDefault("title", "").toString(),
                 data.getOrDefault("description", "").toString(),
                 discriminator, closedWorld);
-        schema.imports = rawImports;
+        schema.packages = Collections.unmodifiableMap(packages);
 
-        // Register early to handle circular imports
-        schemas.put(schemaId, schema);
-        try {
-            loadTypes(schema, rawTypes, source);
-            // A new schema can complete the imports of one already loaded, so every
-            // scope is rebuilt, which also checks discriminator uniqueness (§7.4).
-            scopes.clear();
-            for (org.oojs.model.Schema loaded : schemas.values()) {
-                scopes.put(loaded.schemaId, Scope.of(loaded, schemas));
+        // All files are parsed before any reference is resolved, so the order of
+        // the files does not matter and packages can import each other.
+        Map<String, SchemaFile> byPackage = new HashMap<>();
+        Map<String, Integer> nameCount = new HashMap<>();
+        for (SchemaFile file : files) {
+            parseTypes(schema, file);
+            byPackage.put(file.packageName, file);
+            for (String name : file.types.keySet()) nameCount.merge(name, 1, Integer::sum);
+        }
+        for (SchemaFile file : files) {
+            for (TypeDef type : file.types.values()) {
+                schema.types.put(nameCount.get(type.name) > 1 ? file.packageName + "." + type.name : type.name, type);
             }
-        } catch (RuntimeException e) {
-            // a schema that fails to load must leave the registry as it was
-            schemas.remove(schemaId);
-            scopes.clear();
-            throw e;
         }
 
+        resolveHierarchy(files, byPackage);
+        for (SchemaFile file : files) {
+            resolvePropertyTypeRefs(file, byPackage);
+        }
+        for (SchemaFile file : files) {
+            checkTypes(file);
+        }
+
+        // Also checks that discriminator values are unique in the schema (§7.4).
+        Scope scope = Scope.of(schema);
+        scopes.put(schemaId, scope);
+        schemas.put(schemaId, schema);
         return schema;
     }
 
-    @SuppressWarnings("unchecked")
-    private void loadTypes(org.oojs.model.Schema schema, Map<String, Object> rawTypes, String source) {
-        String discriminator = schema.discriminator;
+    /** Checks that the files are exactly the packages of one schema, with identical metadata. */
+    private void checkFiles(List<SchemaFile> files, Map<String, String> packages) {
+        Map<String, Object> metadata = metadataOf(files.get(0).data);
+        Set<String> seen = new HashSet<>();
+        for (SchemaFile file : files) {
+            Map<String, Object> other = metadataOf(file.data);
+            Set<String> members = new LinkedHashSet<>(metadata.keySet());
+            members.addAll(other.keySet());
+            for (String member : members) {
+                if (metadata.containsKey(member) != other.containsKey(member)
+                        || !Objects.equals(metadata.get(member), other.get(member))) {
+                    throw new SchemaError(file.source + ": schema metadata '" + member + "' differs from "
+                            + files.get(0).source + " (" + other.get(member) + " vs " + metadata.get(member)
+                            + "); it must be identical in all the files of a schema");
+                }
+            }
+            file.packageName = parsePackageName(file.data, packages, file.source);
+            if (!seen.add(file.packageName)) {
+                throw new SchemaError(file.source + ": package '" + file.packageName + "' is declared by more than one file");
+            }
+            file.imports = parseImports(file.data, packages, file.source);
+        }
+        for (String name : packages.keySet()) {
+            if (!seen.contains(name)) {
+                throw new SchemaError(files.get(0).source + ": the file of package '" + name + "' ('"
+                        + packages.get(name) + "') is missing");
+            }
+        }
+    }
 
-        // Pass 1: parse type definitions
-        for (Map.Entry<String, Object> entry : rawTypes.entrySet()) {
+    private Map<String, Object> metadataOf(Map<String, Object> data) {
+        Map<String, Object> metadata = new LinkedHashMap<>(data);
+        metadata.keySet().removeAll(FILE_MEMBERS);
+        return metadata;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void parseTypes(org.oojs.model.Schema schema, SchemaFile file) {
+        String source = file.source;
+        if (!file.data.containsKey("types")) {
+            throw new SchemaError(source + ": missing required field 'types'");
+        }
+        Object rawTypesObj = file.data.get("types");
+        if (!(rawTypesObj instanceof Map) || ((Map<?, ?>) rawTypesObj).isEmpty()) {
+            throw new SchemaError(source + ": 'types' must be a non-empty object");
+        }
+        for (Map.Entry<String, Object> entry : ((Map<String, Object>) rawTypesObj).entrySet()) {
             String typeName = entry.getKey();
             if (RESERVED_TYPE_NAMES.contains(typeName)) {
                 throw new SchemaError(source + ": '" + typeName + "' is a reserved name");
@@ -188,26 +376,20 @@ public class Registry {
             if (!(entry.getValue() instanceof Map)) {
                 throw new SchemaError(source + ": type '" + typeName + "' definition must be a JSON object");
             }
-            schema.types.put(typeName, parseType(typeName, (Map<String, Object>) entry.getValue(), schema, source));
-        }
-
-        // Check discriminator collision
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
-            if (entry.getValue().ownProperties.containsKey(discriminator)) {
-                throw new SchemaError(source + ": type '" + entry.getKey() + "' declares property '"
-                        + discriminator + "' which collides with the schema discriminator");
+            TypeDef typedef = parseType(typeName, (Map<String, Object>) entry.getValue(), schema, source);
+            typedef.packageName = file.packageName;
+            if (typedef.ownProperties.containsKey(schema.discriminator)) {
+                throw new SchemaError(source + ": type '" + typeName + "' declares property '"
+                        + schema.discriminator + "' which collides with the schema discriminator");
             }
+            file.types.put(typeName, typedef);
         }
+    }
 
-        // Pass 2: resolve hierarchy
-        resolveHierarchy(schema, source);
-
-        // Pass 3: eagerly resolve TypeRef property type names to TypeDef objects.
-        // Broken references are caught at load time, not deferred to validation (§A.3).
-        resolvePropertyTypeRefs(schema, source);
-
-        // Check required entries reference own properties only
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
+    /** Checks that need the hierarchy to be resolved. */
+    private void checkTypes(SchemaFile file) {
+        String source = file.source;
+        for (Map.Entry<String, TypeDef> entry : file.types.entrySet()) {
             String typeName = entry.getKey();
             TypeDef typedef = entry.getValue();
             for (String req : typedef.ownRequired) {
@@ -216,12 +398,6 @@ public class Registry {
                             + "' in 'required' but it is not declared in own 'properties'");
                 }
             }
-        }
-
-        // Check for property redeclaration
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
-            String typeName = entry.getKey();
-            TypeDef typedef = entry.getValue();
             if (typedef.supertype != null) {
                 Set<String> inherited = typedef.supertype.effectiveProperties().keySet();
                 List<String> overlap = new ArrayList<>();
@@ -235,7 +411,6 @@ public class Registry {
                 }
             }
         }
-
     }
 
     // ------------------------------------------------------------------
@@ -450,79 +625,76 @@ public class Registry {
     // Property type-reference resolution (pass 3)
     // ------------------------------------------------------------------
 
-    private void resolvePropertyTypeRefs(org.oojs.model.Schema schema, String source) {
-        for (Map.Entry<String, TypeDef> typeEntry : schema.types.entrySet()) {
+    private void resolvePropertyTypeRefs(SchemaFile file, Map<String, SchemaFile> byPackage) {
+        for (Map.Entry<String, TypeDef> typeEntry : file.types.entrySet()) {
             String typeName = typeEntry.getKey();
             for (Map.Entry<String, PropertyDef> propEntry : typeEntry.getValue().ownProperties.entrySet()) {
-                resolvePropertyTypeRef(propEntry.getValue(), schema, source,
+                resolvePropertyTypeRef(propEntry.getValue(), file, byPackage,
                         "type '" + typeName + "', property '" + propEntry.getKey() + "'");
             }
         }
     }
 
-    private void resolvePropertyTypeRef(PropertyDef prop, org.oojs.model.Schema schema,
-            String source, String context) {
+    private void resolvePropertyTypeRef(PropertyDef prop, SchemaFile file,
+            Map<String, SchemaFile> byPackage, String context) {
         if (prop instanceof TypeRefProperty) {
             TypeRefProperty trp = (TypeRefProperty) prop;
-            trp.resolvedType = resolveTypeRef(trp.typeName, schema, source, context);
+            trp.resolvedType = resolveTypeRef(trp.typeName, file, byPackage, context);
         } else if (prop instanceof IdRefProperty) {
             IdRefProperty irp = (IdRefProperty) prop;
-            irp.resolvedType = resolveTypeRef(irp.typeName, schema, source, context);
+            irp.resolvedType = resolveTypeRef(irp.typeName, file, byPackage, context);
         } else if (prop instanceof ArrayProperty) {
-            resolvePropertyTypeRef(((ArrayProperty) prop).items, schema, source, context + ".items");
+            resolvePropertyTypeRef(((ArrayProperty) prop).items, file, byPackage, context + ".items");
         }
         // PrimitiveProperty has no type references to resolve
     }
 
-    private void resolveHierarchy(org.oojs.model.Schema schema, String source) {
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
-            TypeDef typedef = entry.getValue();
-            if (typedef.extendsName != null) {
-                typedef.supertype = resolveTypeRef(typedef.extendsName, schema, source, "type '" + entry.getKey() + "'");
+    private void resolveHierarchy(List<SchemaFile> files, Map<String, SchemaFile> byPackage) {
+        for (SchemaFile file : files) {
+            for (Map.Entry<String, TypeDef> entry : file.types.entrySet()) {
+                TypeDef typedef = entry.getValue();
+                if (typedef.extendsName != null) {
+                    typedef.supertype = resolveTypeRef(typedef.extendsName, file, byPackage,
+                            "type '" + entry.getKey() + "'");
+                }
             }
         }
 
-        // Cycle detection
-        for (Map.Entry<String, TypeDef> entry : schema.types.entrySet()) {
-            String typeName = entry.getKey();
-            Set<String> visited = new LinkedHashSet<>();
-            TypeDef current = entry.getValue();
-            while (current != null) {
-                String key = current.schemaId + "#" + current.name;
-                if (visited.contains(key)) {
-                    throw new SchemaError(source + ": inheritance cycle detected involving type '" + typeName + "'");
+        // Cycle detection, across packages
+        for (SchemaFile file : files) {
+            for (TypeDef typedef : file.types.values()) {
+                Set<TypeDef> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+                for (TypeDef current = typedef; current != null; current = current.supertype) {
+                    if (!visited.add(current)) {
+                        throw new SchemaError(file.source + ": inheritance cycle detected involving type '"
+                                + typedef.name + "'");
+                    }
                 }
-                visited.add(key);
-                current = current.supertype;
             }
         }
     }
 
-    private TypeDef resolveTypeRef(String ref, org.oojs.model.Schema schema, String source, String context) {
+    /** Resolves a type reference written in {@code file}: a name of its package, or {@code package.Name}. */
+    private TypeDef resolveTypeRef(String ref, SchemaFile file, Map<String, SchemaFile> byPackage, String context) {
+        String prefix = file.source + ": " + context + ": ";
         if (ref.contains(".")) {
             String[] parts = ref.split("\\.", 2);
-            String alias = parts[0], name = parts[1];
-            String importedId = schema.imports.get(alias);
-            if (importedId == null) {
-                throw new SchemaError(source + ": " + context + ": unknown import alias '" + alias + "'");
+            String pkg = parts[0], name = parts[1];
+            if (!pkg.equals(file.packageName) && !file.imports.contains(pkg)) {
+                throw new SchemaError(prefix + "'" + ref + "' references package '" + pkg
+                        + "', which is not in 'imports'");
             }
-            org.oojs.model.Schema importedSchema = schemas.get(importedId);
-            if (importedSchema == null) {
-                throw new SchemaError(source + ": " + context + ": imported schema '" + importedId
-                        + "' (alias '" + alias + "') is not loaded");
-            }
-            TypeDef typedef = importedSchema.types.get(name);
+            TypeDef typedef = byPackage.get(pkg).types.get(name);
             if (typedef == null) {
-                throw new SchemaError(source + ": " + context + ": type '" + name
-                        + "' not found in schema '" + importedId + "'");
+                throw new SchemaError(prefix + "type '" + name + "' not found in package '" + pkg + "'");
             }
             return typedef;
         }
 
-        TypeDef typedef = schema.types.get(ref);
+        TypeDef typedef = file.types.get(ref);
         if (typedef == null) {
-            throw new SchemaError(source + ": " + context + ": type '" + ref
-                    + "' not found in schema '" + schema.schemaId + "'");
+            throw new SchemaError(prefix + "type '" + ref + "' not found in "
+                    + (file.packageName != null ? "package '" + file.packageName + "'" : "the schema"));
         }
         return typedef;
     }
@@ -554,16 +726,16 @@ public class Registry {
     }
 
     /**
-     * The type with the given discriminator value in the scope of {@code schema}
-     * (the schema and its imports), or null if there is none.
+     * The type of {@code schema} with the given discriminator value, or null if
+     * there is none.
      */
     public TypeDef lookupByDiscriminatorValue(String dv, org.oojs.model.Schema schema) {
         return scopeOf(schema).lookup(dv);
     }
 
     /**
-     * True if {@code type} is the supertype of some type in the scope of
-     * {@code schema} (§7.2). Used to decide whether an embedded object may omit
+     * True if {@code type} is the supertype of some type of {@code schema},
+     * in any of its packages (§7.2). Used to decide whether an embedded object may omit
      * the discriminator.
      */
     public boolean hasSubtypes(TypeDef type, org.oojs.model.Schema schema) {
@@ -571,25 +743,26 @@ public class Registry {
     }
 
     Scope scopeOf(org.oojs.model.Schema schema) {
-        return scopes.computeIfAbsent(schema.schemaId, id -> Scope.of(schema, schemas));
+        return scopes.computeIfAbsent(schema.schemaId, id -> Scope.of(schema));
     }
 
+    /**
+     * The type of {@code schema} with the given name, or null. The name can be qualified
+     * with its package ({@code billing.Invoice}), which is required if several packages
+     * declare the same name.
+     */
     public TypeDef resolveType(String name, org.oojs.model.Schema schema) {
-        try {
-            return resolveTypeRef(name, schema, "<lookup>", "");
-        } catch (SchemaError e) {
-            return null;
+        TypeDef typedef = schema.types.get(name);
+        if (typedef != null || !name.contains(".")) return typedef;
+        for (TypeDef candidate : schema.types.values()) {
+            if (name.equals(candidate.packageName + "." + candidate.name)) return candidate;
         }
+        return null;
     }
 
     public TypeDef resolveTypeIn(String name, String schemaId) {
         org.oojs.model.Schema schema = schemas.get(schemaId);
-        if (schema == null) return null;
-        try {
-            return resolveTypeRef(name, schema, "<lookup>", "");
-        } catch (SchemaError e) {
-            return null;
-        }
+        return schema == null ? null : resolveType(name, schema);
     }
 
     // ------------------------------------------------------------------

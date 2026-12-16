@@ -1,9 +1,15 @@
 {
   "$oojs": "1.0",
-  "$id": "https://example.org/schemas/core",
+  "$id": "https://example.org/schemas/shop",
   "$version": "1.0.0",
-  "title": "Core Domain",
+  "title": "Shop",
   "discriminator": "_type",
+  "packages": {
+    "core":    "core.oojs.json",
+    "billing": "billing.oojs.json"
+  },
+
+  "package": "core",
   "types": {
     "Entity": {
       "abstract": true,

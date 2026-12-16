@@ -1,10 +1,20 @@
 {
   "$oojs": "1.0",
-  "$id": "https://specifications.openehr.org/schemas/oojs/base/base_types",
+  "$id": "https://specifications.openehr.org/schemas/oojs/rm",
   "$version": "1.0.0",
-  "title": "openEHR Base Types",
-  "description": "OOJS representation of the openEHR BASE base_types specification (BASE Release 1.2.0). Covers the definitions, builtins, and identification packages.",
+  "title": "openEHR Reference Model",
+  "description": "OOJS representation of the openEHR Reference Model: BASE base_types (Release 1.2.0), data_types, data_structures, common and ehr (RM Release 1.1.0), and demographic (RM Release 1.0.3).",
   "discriminator": "_type",
+  "packages": {
+    "base_types":      "openehr-base-types.oojs.json",
+    "data_types":      "openehr-data-types.oojs.json",
+    "data_structures": "openehr-data-structures.oojs.json",
+    "common":          "openehr-common.oojs.json",
+    "ehr":             "openehr-ehr.oojs.json",
+    "demographic":     "openehr-demographic.oojs.json"
+  },
+
+  "package": "base_types",
   "types": {
 
     "BASIC_DEFINITIONS": {
