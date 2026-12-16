@@ -267,19 +267,21 @@ class OptionalDiscriminatorTest extends TestHelpers {
     void registry_has_subtypes() {
         Registry r = makeRegistry(schemaMap());
         Schema s = r.getSchema(ID);
-        assertTrue(r.hasSubtypes(s.types.get("Text")));
-        assertTrue(r.hasSubtypes(s.types.get("Base")));
-        assertFalse(r.hasSubtypes(s.types.get("Code")));
-        assertFalse(r.hasSubtypes(s.types.get("CodedText")));
-        assertFalse(r.hasSubtypes(s.types.get("Leaf")));
-        assertFalse(r.hasSubtypes(s.types.get("Entry")));
+        assertTrue(r.hasSubtypes(s.types.get("Text"), s));
+        assertTrue(r.hasSubtypes(s.types.get("Base"), s));
+        assertFalse(r.hasSubtypes(s.types.get("Code"), s));
+        assertFalse(r.hasSubtypes(s.types.get("CodedText"), s));
+        assertFalse(r.hasSubtypes(s.types.get("Leaf"), s));
+        assertFalse(r.hasSubtypes(s.types.get("Entry"), s));
 
-        // the answer is recomputed after another document of the schema is loaded
-        r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", ID + "/ext",
+        // a schema that imports this one and extends Code sees the subtype;
+        // this schema does not, since it does not import the other one
+        Schema ext = r.loadMap(map("$oojs", "1.0", "$version", "1.0.0", "$id", ID + "/ext",
                 "imports", map("o", ID),
                 "types", map("SpecialCode", map("extends", "o.Code"))));
-        assertTrue(r.hasSubtypes(s.types.get("Code")));
-        assertFalse(r.hasSubtypes(s.types.get("Entry")));
+        assertTrue(r.hasSubtypes(s.types.get("Code"), ext));
+        assertFalse(r.hasSubtypes(s.types.get("Code"), s));
+        assertFalse(r.hasSubtypes(s.types.get("Entry"), ext));
     }
 
     // -- required: document root ------------------------------------------------
@@ -294,7 +296,7 @@ class OptionalDiscriminatorTest extends TestHelpers {
     // -- subtypes declared in another file of the schema ------------------------
 
     @Test
-    void subtype_in_another_file_makes_discriminator_required() {
+    void subtype_in_another_file_counts_only_where_that_file_is_in_scope() {
         Registry r = makeRegistry(map(
                 "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/base",
@@ -306,14 +308,18 @@ class OptionalDiscriminatorTest extends TestHelpers {
 
         assertEquals(List.of(), new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
 
-        r.loadMap(map(
+        Schema ext = r.loadMap(map(
                 "$oojs", "1.0", "$version", "1.0.0",
                 "$id", "https://example.org/ext",
                 "imports", map("base", "https://example.org/base"),
                 "types", map("Money", map("extends", "base.Quantity",
                         "properties", map("currency", map("type", "string"))))));
 
-        ValidationError e = only(new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
+        // base does not import ext, so Money does not exist for base (§10.5)
+        assertEquals(List.of(), new Validator(r).validate(declared(holder, base), base.types.get("Holder"), base));
+
+        // ext imports base, so for ext the same Quantity has a subtype
+        ValidationError e = only(new Validator(r).validate(declared(holder, ext), base.types.get("Holder"), ext));
         assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
         assertEquals("/q", e.path);
     }

@@ -44,6 +44,8 @@ if (errors.isEmpty()) {
 
 Holds loaded schemas and provides O(1) lookup by discriminator value.
 
+Schemas in a registry are isolated: a validation against a schema only sees the types of that schema and of the schemas it imports, directly or transitively (spec §10.5). Lookups therefore take the schema whose scope is searched.
+
 ```java
 Registry registry = new Registry();
 
@@ -54,7 +56,8 @@ Schema schema = registry.loadMap(Map.of("$oojs", "1.0", ...));
 
 // Lookup
 Schema  schema  = registry.getSchema("https://example.org/schemas/my");
-TypeDef typedef = registry.lookupByDiscriminatorValue("Observation");
+TypeDef typedef = registry.lookupByDiscriminatorValue("Observation", schema);
+Schema  byName  = registry.findSchema("Clinical", "1.0.0");  // title + $version; throws if ambiguous
 TypeDef typedef = registry.resolveType("Observation", schema);
 TypeDef typedef = registry.resolveTypeIn("Observation", schemaId);
 ```
