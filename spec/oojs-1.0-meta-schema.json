@@ -161,17 +161,37 @@
     "PropertyDefinition": {
       "description": "A property definition — primitive, array, or type reference — dispatched by the value of 'type' (§6).",
       "type": "object",
-      "required": ["type"],
-      "properties": {
-        "type": { "type": "string", "minLength": 1 }
-      },
-      "if":   { "properties": { "type": { "const": "array" } } },
-      "then": { "$ref": "#/$defs/ArrayProperty" },
+      "if":   { "required": ["refType"] },
+      "then": { "$ref": "#/$defs/IdRefProperty" },
       "else": {
-        "if":   { "properties": { "type": { "enum": ["string", "integer", "number", "boolean", "null"] } } },
-        "then": { "$ref": "#/$defs/PrimitiveProperty" },
-        "else": { "$ref": "#/$defs/TypeRefProperty" }
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "minLength": 1 }
+        },
+        "if":   { "properties": { "type": { "const": "array" } } },
+        "then": { "$ref": "#/$defs/ArrayProperty" },
+        "else": {
+          "if":   { "properties": { "type": { "enum": ["string", "integer", "number", "boolean", "null"] } } },
+          "then": { "$ref": "#/$defs/PrimitiveProperty" },
+          "else": { "$ref": "#/$defs/TypeRefProperty" }
+        }
       }
+    },
+
+    "IdRefProperty": {
+      "description": "Property whose value is the string ID of an instance of a named type (§6.4).",
+      "type": "object",
+      "required": ["refType"],
+      "properties": {
+        "refType":     { "$ref": "#/$defs/TypeName" },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
+        "title":       { "type": "string" },
+        "description": { "type": "string" },
+        "minLength":   { "type": "integer", "minimum": 0 },
+        "maxLength":   { "type": "integer", "minimum": 0 },
+        "pattern":     { "type": "string" }
+      },
+      "additionalProperties": false
     },
 
     "PrimitiveProperty": {
@@ -180,6 +200,7 @@
       "required": ["type"],
       "properties": {
         "type":        { "enum": ["string", "integer", "number", "boolean", "null"] },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" },
         "format":      { "type": "string", "description": "Semantic hint; informational in v1.0 (§6.1)." },
@@ -209,6 +230,7 @@
       "required": ["type", "items"],
       "properties": {
         "type":        { "const": "array" },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" },
         "minItems":    { "type": "integer", "minimum": 0 },
@@ -220,15 +242,20 @@
     },
 
     "ArrayItemDefinition": {
-      "description": "Item type definition inside an array property — either a primitive or a type reference; nested arrays are not permitted in v1.0 (§6.3).",
+      "description": "Item type definition inside an array property — a primitive, a type reference or an id reference; nested arrays are not permitted in v1.0 (§6.3). 'redefines' is not allowed here: it goes on the array property (§6.5).",
       "type": "object",
-      "required": ["type"],
-      "properties": {
-        "type": { "type": "string", "minLength": 1 }
-      },
-      "if":   { "properties": { "type": { "enum": ["string", "integer", "number", "boolean", "null"] } } },
-      "then": { "$ref": "#/$defs/PrimitiveProperty" },
-      "else": { "$ref": "#/$defs/TypeRefProperty" }
+      "not": { "required": ["redefines"] },
+      "if":   { "required": ["refType"] },
+      "then": { "$ref": "#/$defs/IdRefProperty" },
+      "else": {
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "minLength": 1 }
+        },
+        "if":   { "properties": { "type": { "enum": ["string", "integer", "number", "boolean", "null"] } } },
+        "then": { "$ref": "#/$defs/PrimitiveProperty" },
+        "else": { "$ref": "#/$defs/TypeRefProperty" }
+      }
     },
 
     "TypeRefProperty": {
@@ -244,6 +271,7 @@
           "description": "Type assumed for a value without the discriminator. Only valid if 'type' has subtypes; must be a concrete type that is 'type' or one of its subtypes (§6.2.1).",
           "$ref": "#/$defs/TypeName"
         },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" }
       },

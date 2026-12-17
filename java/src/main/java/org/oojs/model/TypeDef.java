@@ -18,6 +18,8 @@ public final class TypeDef {
 
     public Map<String, PropertyDef> ownProperties = new LinkedHashMap<>();
     public List<String> ownRequired = new ArrayList<>();
+    /** Names of own properties declared with {@code "redefines": true} (§6.5). */
+    public java.util.Set<String> ownRedefines = new java.util.LinkedHashSet<>();
     public TypeDef supertype = null;
     /** Name of the package that declares this type; null in a single-file schema. */
     public String packageName = null;

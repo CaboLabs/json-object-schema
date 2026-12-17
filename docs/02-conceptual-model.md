@@ -48,7 +48,7 @@ A **Property** belongs to a type and describes a named slot on instances of that
 - Optional constraints (specific to primitive types — see §2.4)
 - Optional metadata: `title`, `description`
 
-**Property inheritance rule:** A type inherits all properties defined on its supertype (and recursively on the supertype's supertype). A subtype may not re-declare a property with the same name as an inherited property (no overriding in v1.0).
+**Property inheritance rule:** A type inherits all properties defined on its supertype (and recursively on the supertype's supertype). A subtype may not re-declare a property with the same name as an inherited property by accident. It can replace one only by declaring it with `"redefines": true`, and the replacement can only restrict the inherited definition (a subtype of the type, tighter constraints, optional made required).
 
 ### 2.4 Primitive Types
 

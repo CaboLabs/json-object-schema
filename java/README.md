@@ -65,9 +65,12 @@ TypeDef typedef = registry.lookupByDiscriminatorValue("Observation", schema);
 Schema  byName  = registry.findSchema("Clinical", "1.0.0");  // title + $version; throws if ambiguous
 TypeDef typedef = registry.resolveType("Observation", schema);
 TypeDef typedef = registry.resolveTypeIn("Observation", schemaId);
+
+// Unload a schema, with all its packages (Appendix B.5)
+boolean wasLoaded = registry.unload("https://example.org/schemas/my");  // false if it was not loaded
 ```
 
-Multiple schemas, and multiple versions of a schema, can be loaded into one registry. `schema.types` holds the types of all the packages of a schema, keyed by type name (or `package.TypeName` for a name declared in more than one package).
+Multiple schemas, and multiple versions of a schema, can be loaded into one registry. `unload` removes one of them without touching the others; a validation already running completes against the schema it was given, and validations that start later do not find it. `schema.types` holds the types of all the packages of a schema, keyed by type name (or `package.TypeName` for a name declared in more than one package).
 
 ### `Validator`
 
@@ -262,6 +265,43 @@ The integration tests (`ClinicalExampleTest`) read directly from `../examples/` 
 
 - **JSON decoding:** Jackson deserialises JSON objects as `Map<String, Object>`, arrays as `List<Object>`, and numbers as `Integer`, `Long`, or `Double` depending on magnitude and presence of a decimal point. The validator handles all three numeric types uniformly via `Number.doubleValue()`.
 - **String lengths:** `String.codePointCount(0, s.length())` is used so that supplementary Unicode characters count as one code point, matching the behaviour of the other implementations.
-- **Regex patterns:** `Pattern.compile(pattern).matcher(value).find()` uses search semantics (anchors are not implicit), consistent with ECMA regex behaviour. Invalid patterns yield `PATTERN_MISMATCH` rather than a runtime exception.
+- **Regex patterns:** `Pattern.compile(pattern).matcher(value).find()` uses search semantics (anchors are not implicit), like ECMA-262. The syntax and some behaviors are those of `java.util.regex`, not ECMA-262; see [Known Limitations](#known-limitations). Invalid patterns yield `PATTERN_MISMATCH` rather than a runtime exception.
 - **`multipleOf` precision:** `Math.round(remainder * 1e10) / 1e10` mirrors the Python `round(num % m, 10)` approach to avoid floating-point false positives.
 - **`uniqueItems`:** objects are compared by serialising them to JSON with recursively sorted keys via Jackson, so `{"a":1,"b":2}` and `{"b":2,"a":1}` are treated as equal.
+
+## Known Limitations
+
+Where this implementation differs from the specification, or does not check what the specification asks. Found by testing the Java implementation; the other implementations were not checked. Each limitation has a test in [`KnownLimitationsTest`](src/test/java/org/oojs/KnownLimitationsTest.java) that asserts today's behavior, so the test fails when the limitation is fixed.
+
+### Regular expressions are Java's, not ECMA-262's
+
+The spec requires `pattern` to be an ECMA-262 regular expression ([§6.1.1](../spec/oojs-spec.md)). The implementation uses `java.util.regex`. Simple patterns behave the same (`^https?://`, `^[a-z]+-[0-9]+$`). These differences were observed:
+
+| Pattern | Value | ECMA-262 | This implementation |
+|---------|-------|----------|---------------------|
+| `^abc$` | `"abc\n"` | no match (`$` only at the end) | matches (`$` also matches before a final line break) |
+| `^a\sb$` | `"a\u00A0b"` (no-break space) | matches (`\s` includes Unicode spaces) | no match (`\s` is ASCII only) |
+| `^[^]$` | `"x"` | matches (`[^]` is any character) | error: the pattern is invalid in Java |
+| `^\p{L}+$` | `"abc"` | no match without the `u` flag (`\p` is a literal `p`) | matches (Unicode property class) |
+
+A schema that uses such constructs can give different results here than in an ECMA-262 implementation, and than in JSON Schema validators that follow ECMA-262. Until the dialect is handled, keep patterns to the common subset (character classes, quantifiers, groups, alternation, `^` and `$`). Keep in mind that `$` here also accepts a final line break, so a value like `"abc\n"` passes `^abc$`.
+
+### A pattern is not checked when the schema is loaded
+
+The spec says the value of `pattern` MUST be a valid regular expression. The loader only checks that it is a string. A pattern that Java cannot compile loads without error, and is reported when a value is validated, as a `PATTERN_MISMATCH` error that says the pattern is invalid. The pattern is also compiled again for each value validated.
+
+### Unknown keywords on a property are ignored
+
+A property definition with a keyword OOJS does not define (`{ "type": "string", "bogus": 1 }`) loads, and the keyword has no effect. The meta-schema rejects it. Before `redefines` was supported, a misspelled or unsupported keyword was accepted silently in the same way. Validate schema files against `spec/oojs-1.0-meta-schema.json` to catch them.
+
+### Integers beyond 2^53 lose precision in range checks
+
+`minimum`, `maximum` and the exclusive bounds are compared as `double`. With `"maximum": 9007199254740992`, the value `9007199254740993` is accepted. This only matters for integers above 2^53.
+
+### Performance
+
+Two paths are slower than they need to be, tracked in issues #32 (effective properties and required set rebuilt on each call) and #33 (`uniqueItems` serializes every item).
+
+### Referential integrity is not checked
+
+`refType` properties are validated as strings only, as the spec says ([§6.4](../spec/oojs-spec.md)): the validator does not check that the reference exists or that it has the declared type.

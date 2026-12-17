@@ -1,0 +1,15 @@
+# Sample .htaccess for a host whose root folder is NOT public/ (the document root is its
+# parent, and the website was uploaded to public/). It sends everything to public/.
+# Not needed when public/ is itself the document root: use public.htaccess there.
+
+Options +SymLinksIfOwnerMatch -Indexes -MultiViews
+
+RewriteEngine On
+RewriteBase /
+
+# Already inside public/ — stop (prevents loop)
+RewriteCond %{REQUEST_URI} ^/public [NC]
+RewriteRule ^ - [L]
+
+# Forward everything else to public/
+RewriteRule ^(.*)$ public/$1 [L]

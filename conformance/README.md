@@ -9,6 +9,8 @@ One directory per feature, containing JSON files:
 | Directory | Feature | Spec |
 |-----------|---------|------|
 | `assumed-type/` | `assumedType` on type reference properties | §6.2.1 |
+| `redefinition/` | `redefines`: narrowing an inherited property in a subtype | §6.5 |
+| `meta-schema/` | property definitions the meta-schema must accept or reject (not validator tests: a different format, see below) | §6 |
 
 ## Format
 
@@ -60,3 +62,7 @@ The Java runner is [`ConformanceTest.java`](../java/src/test/java/org/oojs/Confo
 cd java
 ./gradlew test --tests '*ConformanceTest'
 ```
+
+## Meta-schema fixtures
+
+`meta-schema/property-definitions.json` is an array of `{ "description", "property", "valid" }`. To run a case, put `property` in a schema document as the property `p` of a type, and validate that document against `spec/oojs-1.0-meta-schema.json`: the meta-schema MUST accept it when `valid` is true and MUST reject it otherwise. Runners of the cases above skip this folder. The Java runner is [`MetaSchemaTest.java`](../java/src/test/java/org/oojs/MetaSchemaTest.java), which also checks that every schema in `examples/` and every conformance schema that loads is accepted.

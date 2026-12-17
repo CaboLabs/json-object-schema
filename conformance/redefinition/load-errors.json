@@ -1,0 +1,1502 @@
+[
+  {
+    "description": "redeclare an inherited property without 'redefines'",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "'redefines' on a property no supertype declares",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Child": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "'redefines' is not a boolean",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string",
+              "redefines": "yes"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "narrow to a type that is not a subtype",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "id": {
+              "type": "Base",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "widen a type to a supertype",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "id": {
+              "type": "HierObjectId",
+              "redefines": true
+            }
+          }
+        },
+        "Child2": {
+          "extends": "Child",
+          "properties": {
+            "id": {
+              "type": "ObjectId",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "change a primitive into a type reference",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "ObjectId",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "change an embedded type into a reference",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "id": {
+              "refType": "HierObjectId",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "change a number into a string",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "c": {
+              "type": "string",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "widen integer back to number",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "c": {
+              "type": "integer",
+              "minimum": 0,
+              "redefines": true
+            }
+          }
+        },
+        "Child2": {
+          "extends": "Child",
+          "properties": {
+            "c": {
+              "type": "number",
+              "minimum": 0,
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "loosen maxLength",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 20,
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "drop an inherited maxLength",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "loosen minimum",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "c": {
+              "type": "number",
+              "minimum": -1,
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "drop an inherited minimum",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "c": {
+              "type": "number",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "enum is not a subset",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "z"
+              ],
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "drop an inherited enum",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "e": {
+              "type": "string",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "lower minItems",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "l": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "type": "ObjectId"
+              },
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "array items widen",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "l": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "Base"
+              },
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "refType does not narrow",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "r": {
+              "refType": "Base",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "list a property already required by the supertype",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 5,
+              "redefines": true
+            }
+          },
+          "required": [
+            "n"
+          ]
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "'redefines' on the items of an array instead of on the property",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              }
+            }
+          }
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "l": {
+              "type": "array",
+              "redefines": true,
+              "items": {
+                "type": "HierObjectId",
+                "redefines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  }
+]

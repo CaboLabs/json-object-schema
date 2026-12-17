@@ -95,7 +95,7 @@ JSON is inherently a tree format. JSON Schema supports `$ref` for referencing de
 |------|-------------|
 | F-01 | Define named types with typed properties |
 | F-02 | Express single inheritance (0..1 supertype) |
-| F-03 | Inherited properties must not be re-declared in subtypes |
+| F-03 | Inherited properties must not be re-declared in subtypes, except to redefine them explicitly (`"redefines": true`) with a definition that only restricts the inherited one |
 | F-04 | Required constraints must be inheritable |
 | F-05 | Support abstract types (non-instantiable) |
 | F-06 | Support polymorphic properties (a property whose value may be any subtype of a declared type) |
