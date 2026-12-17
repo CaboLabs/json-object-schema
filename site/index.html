@@ -1701,8 +1701,9 @@
 
     <div class="insight" style="margin-top:16px;">
       <strong>Measured, one case study:</strong> validating openEHR RM 1.0.2 data with the openEHR JSON Schema and an
-      equivalent OOJS schema, both in Java, gives the same results on 2,770 documents. OOJS validated small documents
-      8-11x faster, and large ones 12-48x faster with one JVM garbage collector and much more with another. This schema
+      equivalent OOJS schema, both in Java, gives the same results on 2,770 documents. Against networknt
+      json-schema-validator 2.0.8, OOJS validated 1.7x to 3.9x faster, depending on the documents. Against the older
+      1.0.73 the ratios were much larger, because of a defect of that version that was fixed in 1.0.80. This schema
       dispatches with <code>if</code>/<code>then</code> and the comparison uses one JSON Schema validator, so it does
       not test the <code>oneOf</code> claim above.
       <a href="render_md.php?md=../docs/benchmark-openehr-rm.md">Read the case study</a>.
