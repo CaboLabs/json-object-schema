@@ -1,0 +1,40 @@
+# .htaccess for the document root (public/) of the OOJS website.
+# Needs: Apache with mod_rewrite, and AllowOverride FileInfo Options Indexes (or All).
+
+Options +SymLinksIfOwnerMatch -Indexes -MultiViews
+DirectoryIndex index.html index.php
+
+RewriteEngine On
+# No RewriteBase: Apache works out the URL of this folder, so the rules also work when the
+# document root is the parent folder and a rule there forwards to public/.
+
+# http:// goes to https:// on the server. Not on localhost, so the site can be tested without a
+# certificate. X-Forwarded-Proto covers a proxy or CDN that ends TLS and talks http to Apache.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+RewriteCond %{THE_REQUEST} ^[A-Z]+\ ([^?\ ]*)
+RewriteRule ^ https://%{HTTP_HOST}%1 [R=301,L]
+
+# The home page is site/index.html. A redirect (not an internal rewrite) is used because
+# the home page links to ../spec/, ../js/src/ and other folders relative to
+# site/, so the browser has to be at /site/ for those paths to resolve.
+# Use R=301 once everything works: browsers cache 301s.
+RewriteRule ^/?$ /site/ [R=302,L]
+
+# Documents have clean URLs: /spec/oojs-spec shows spec/oojs-spec.md, /js/README shows
+# js/README.md. The request is routed internally to site/render_md.php, which reads the file
+# from disk, so neither the script nor the .md file appears in the address.
+# The raw .md files are not served.
+RewriteRule \.md$ - [R=404,L]
+
+# The file does not exist: if it is a document, the script finds it. The substitution is
+# relative on purpose (no leading slash), so it is resolved from this folder.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+?)/?$ site/render_md.php?doc=$1 [L,QSA]
+
+# Not served.
+<Files ".htaccess">
+    Require all denied
+</Files>
