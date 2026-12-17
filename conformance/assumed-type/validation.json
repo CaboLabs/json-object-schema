@@ -1,0 +1,742 @@
+[
+  {
+    "description": "concrete declared type with subtypes, assuming the declared type",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "name": {
+              "type": "Text",
+              "assumedType": "Text"
+            },
+            "plain": {
+              "type": "Text"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "discriminator absent: valid as the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "discriminator absent: required properties of the assumed type apply",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {}
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      },
+      {
+        "description": "discriminator absent: constraints of the assumed type apply",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": 1
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/name/value"
+          }
+        ]
+      },
+      {
+        "description": "discriminator absent: a property of a subtype is undeclared, the subtype is not inferred",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/name/code"
+          }
+        ]
+      },
+      {
+        "description": "discriminator present, naming the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "Text",
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "discriminator present, naming a subtype",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "CodedText",
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "discriminator present, naming a subtype: validated as the subtype",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "CodedText",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      },
+      {
+        "description": "discriminator present, naming an unrelated type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "Other",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "discriminator present, naming an unknown type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "Nope",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "UNKNOWN_TYPE",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "discriminator present, naming an abstract type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "AbstractText",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "ABSTRACT_TYPE",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "discriminator present, not a string",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": 1,
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "INVALID_DISCRIMINATOR_TYPE",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "a null discriminator is present, not absent",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": null,
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "INVALID_DISCRIMINATOR_TYPE",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "value that is not an object",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": "a"
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/name"
+          }
+        ]
+      },
+      {
+        "description": "another property of the same type without assumedType still requires the discriminator",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "plain": {
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_DISCRIMINATOR",
+            "path": "/plain"
+          }
+        ]
+      },
+      {
+        "description": "the document root requires the discriminator",
+        "type": "Text",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "value": "a"
+        },
+        "errors": [
+          {
+            "code": "MISSING_DISCRIMINATOR",
+            "path": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "assuming a subtype of a concrete declared type",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "name": {
+              "type": "Text",
+              "assumedType": "CodedText"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid as the assumed subtype",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "validated as the assumed subtype, not the declared type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      },
+      {
+        "description": "the declared type can still be named explicitly",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "_type": "Text",
+            "value": "a"
+          }
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "abstract declared type",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Id": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "SimpleId": {
+          "extends": "Id"
+        },
+        "VersionedId": {
+          "extends": "Id",
+          "properties": {
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "version"
+          ]
+        },
+        "Node": {
+          "properties": {
+            "id": {
+              "type": "Id",
+              "assumedType": "SimpleId"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "discriminator absent: valid as the assumed subtype",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "id": {
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "discriminator absent: inherited required properties apply",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "id": {}
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/id"
+          }
+        ]
+      },
+      {
+        "description": "no other subtype is tried",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "id": {
+            "value": "a",
+            "version": "2"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/id/version"
+          }
+        ]
+      },
+      {
+        "description": "another subtype can be named",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "id": {
+            "_type": "VersionedId",
+            "value": "a",
+            "version": "2"
+          }
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "the assumed type has subtypes of its own",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Base": {
+          "abstract": true
+        },
+        "Mid": {
+          "extends": "Base",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        },
+        "Leaf": {
+          "extends": "Mid",
+          "properties": {
+            "b": {
+              "type": "string"
+            }
+          }
+        },
+        "Node": {
+          "properties": {
+            "x": {
+              "type": "Base",
+              "assumedType": "Mid"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "validated as exactly the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "x": {
+            "a": "1",
+            "b": "2"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/x/b"
+          }
+        ]
+      },
+      {
+        "description": "its subtypes can be named",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "x": {
+            "_type": "Leaf",
+            "a": "1",
+            "b": "2"
+          }
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "assumedType belongs to the property",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Item": {
+          "properties": {
+            "child": {
+              "type": "Item"
+            }
+          }
+        },
+        "Special": {
+          "extends": "Item"
+        },
+        "Parent": {
+          "abstract": true,
+          "properties": {
+            "item": {
+              "type": "Item",
+              "assumedType": "Item"
+            }
+          }
+        },
+        "Node": {
+          "extends": "Parent"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "it is inherited with the property",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "item": {}
+        },
+        "errors": []
+      },
+      {
+        "description": "it does not extend to nested properties of the same type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "item": {
+            "child": {}
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_DISCRIMINATOR",
+            "path": "/item/child"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "schema with a custom discriminator name",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "discriminator": "kind",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "name": {
+              "type": "Text",
+              "assumedType": "Text"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "assumed when the configured discriminator is absent",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "kind": "Node",
+          "name": {
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "not assumed when the configured discriminator is present",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "kind": "Node",
+          "name": {
+            "kind": "Other",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/name/kind"
+          }
+        ]
+      }
+    ]
+  }
+]

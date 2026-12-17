@@ -1,0 +1,87 @@
+[
+  {
+    "description": "open-world mode",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "additionalProperties": true,
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "name": {
+              "type": "Text",
+              "assumedType": "Text"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a property of a subtype is ignored like any undeclared property",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "required properties of the assumed type still apply",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "code": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      }
+    ]
+  }
+]

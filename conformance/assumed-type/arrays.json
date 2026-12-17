@@ -1,0 +1,124 @@
+[
+  {
+    "description": "assumedType on the items of an array",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "Text",
+                "assumedType": "Text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "all items without discriminator",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "names": [
+            {
+              "value": "a"
+            },
+            {
+              "value": "b"
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "items with and without discriminator",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "names": [
+            {
+              "value": "a"
+            },
+            {
+              "_type": "CodedText",
+              "value": "b",
+              "code": "1"
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "each item without discriminator is validated as the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "names": [
+            {
+              "value": "a"
+            },
+            {},
+            {
+              "value": "c",
+              "code": "1"
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/names/1"
+          },
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/names/2/code"
+          }
+        ]
+      }
+    ]
+  }
+]
