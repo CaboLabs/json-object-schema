@@ -1,0 +1,547 @@
+[
+  {
+    "description": "declared type has no subtypes",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "CodedText",
+              "assumedType": "CodedText"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumed type is abstract",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "Text",
+              "assumedType": "AbstractText"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumed type is unrelated to the declared type",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "Text",
+              "assumedType": "Other"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumed type is a supertype of the declared type",
+    "loadError": true,
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Top": {},
+        "Mid": {
+          "extends": "Top"
+        },
+        "Leaf": {
+          "extends": "Mid"
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "Mid",
+              "assumedType": "Top"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "assumed type does not exist",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "Text",
+              "assumedType": "Nope"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumedType is not a string",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "Text",
+              "assumedType": 1
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumedType on a primitive property",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "string",
+              "assumedType": "Text"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumedType on an array property instead of its items",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "array",
+              "assumedType": "Text",
+              "items": {
+                "type": "Text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumedType on primitive items",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "assumedType": "Text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "assumedType on an id reference",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "refType": "Text",
+              "assumedType": "Text"
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  },
+  {
+    "description": "invalid assumedType on array items",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "AbstractText": {
+          "extends": "Text",
+          "abstract": true
+        },
+        "Node": {
+          "properties": {
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "Text",
+                "assumedType": "Other"
+              }
+            }
+          }
+        }
+      }
+    },
+    "loadError": true
+  }
+]

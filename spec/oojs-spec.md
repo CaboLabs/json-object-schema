@@ -467,6 +467,7 @@ No constraints are defined for `boolean` or `null` primitive types. This is cons
 ```json
 {
   "type":        "<TypeName>",
+  "assumedType": "<TypeName>",
   "title":       "<string>",
   "description": "<string>"
 }
@@ -477,6 +478,35 @@ No constraints are defined for `boolean` or `null` primitive types. This is cons
 - A qualified name from an imported package of the same schema: `"core.Entity"`
 
 **Polymorphism**: A type reference property is implicitly polymorphic. The property accepts any instance whose discriminator value resolves to the referenced type or any concrete subtype thereof.
+
+<a id="sec-6-2-1"></a>
+#### 6.2.1 `assumedType`
+
+`assumedType` is OPTIONAL. It names the type of a value of the property that does not carry the discriminator.
+
+```json
+"name": { "type": "Text", "assumedType": "Text" }
+```
+
+With `CodedText` extending `Text`, this property accepts `{ "value": "a" }` as a `Text`, and `{ "_type": "CodedText", "value": "a", "code": "1" }` as a `CodedText`. Without `assumedType`, the first value would be rejected with `MISSING_DISCRIMINATOR`, because `Text` has subtypes.
+
+Schema rules. A schema that violates any of them MUST be rejected when it is loaded:
+
+1. `assumedType` MAY appear only on a type reference property, including a type reference used as the `items` of an array property. It MUST NOT appear on a primitive property, on an array property itself, or on an id reference property.
+2. The declared `type` MUST have subtypes ([§7.2](#sec-7-2)). If it has none, the assumed type could only be the declared type, and the discriminator can already be omitted.
+3. The value MUST be a string that resolves as a type reference, with the same rules as `type`.
+4. The assumed type MUST be concrete, and MUST be the declared type or one of its subtypes. The declared type itself MAY be abstract.
+
+Validation rules:
+
+1. If the discriminator is absent from a value of the property, the value MUST be validated as the assumed type, with the same rules as if it named that type, including closed-world or open-world handling of undeclared properties.
+2. A validator MUST NOT try any other type, whether the value is valid as the assumed type or not.
+3. If the discriminator is present, including with the value `null`, `assumedType` has no effect.
+4. `assumedType` applies only to values of the property that declares it. It is inherited with the property, and does not apply to other properties of the same declared type, including properties nested in the value.
+
+> **Note**: a producer that means another type and omits the discriminator has produced data with a different meaning, or invalid data. For example, a `CodedText` written without `_type` in the property above is a `Text` with an undeclared property `code`: rejected in closed-world mode, and accepted with `code` ignored in open-world mode. Detecting this is outside the scope of validation.
+
+> **Schema evolution**: adding an `assumedType` to a property keeps existing valid data valid. Removing it, or changing it to another type, is a breaking change.
 
 <a id="sec-6-3"></a>
 ### 6.3 Array Property
@@ -506,6 +536,8 @@ The keywords `items`, `minItems`, `maxItems`, and `uniqueItems` are adopted from
 When both `minItems` and `maxItems` are present, `minItems` MUST be ≤ `maxItems`.
 
 The `items` object MUST NOT itself be an array property (no nested arrays in v1.0).
+
+A type reference used as `items` MAY declare `assumedType` ([§6.2.1](#sec-6-2-1)), which applies to each item.
 
 The `items` object MAY be an `IdRefProperty` (see [§6.4](#sec-6-4)), in which case each array element is a string ID rather than an embedded object.
 
@@ -554,7 +586,7 @@ A valid instance value: `"cars": ["car-001", "car-002"]`
 <a id="sec-7-1"></a>
 ### 7.1 Purpose
 
-The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has subtypes. When the declared type is concrete and has no subtypes, the schema alone determines the type, so the discriminator MAY be omitted on embedded objects of that type ([§7.2](#sec-7-2)).
+The discriminator is the mechanism by which a validator identifies the actual type of an instance when the declared property type is abstract or has subtypes. When the declared type is concrete and has no subtypes, the schema alone determines the type, so the discriminator MAY be omitted on embedded objects of that type ([§7.2](#sec-7-2)). A property whose declared type has subtypes can also allow omission, by declaring the type to assume ([§6.2.1](#sec-6-2-1)).
 
 <a id="sec-7-2"></a>
 ### 7.2 Discriminator Property
@@ -565,7 +597,12 @@ The discriminator is a property whose name matches the schema's `discriminator` 
 2. every **top-level object of a graph document**, in `roots` and in `objects`, where it is written as `$type` ([§8.12.3](#sec-8-12-3));
 3. every **embedded object** (the value of a type-reference property, or an item of an array of a type reference) whose declared type is **abstract** or **has subtypes**.
 
-It MAY be omitted on an embedded object whose declared type is **concrete and has no subtypes**. Such an object is validated as the declared type, which is the only type it can have. A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the declared type.
+It MAY be omitted on an embedded object in two cases:
+
+- the property declares an `assumedType` ([§6.2.1](#sec-6-2-1)): the object is validated as the assumed type;
+- the declared type is **concrete and has no subtypes**: the object is validated as the declared type, which is the only type it can have.
+
+A validator MUST NOT infer the type of an object from its other properties: the type comes either from the discriminator or, where the discriminator may be omitted, from the schema as described above.
 
 A type **has subtypes** when it is the supertype (`extends`, [§5.2](#sec-5-2)) of any other type in the schema, counting the types of all its packages. Since a type cannot be extended from another schema, and a loaded schema cannot change ([Appendix B](#appendix-b)), whether a type has subtypes is fixed for a given schema version, whatever else is loaded in the registry.
 
@@ -596,7 +633,7 @@ Uniqueness is not required across the registry. Different schemas, including two
 
 Given an instance `I`, a target type `T`, and the scope `S` of the schema validated against ([§10.5](#sec-10-5)):
 
-1. Read `I[discriminator]` → value `D`. If absent: when the discriminator may be omitted ([§7.2](#sec-7-2)), let `C = T` and continue at step 5; otherwise report `MISSING_DISCRIMINATOR` and stop. If not a string, report `INVALID_DISCRIMINATOR_TYPE` and stop.
+1. Read `I[discriminator]` → value `D`. If absent: when the discriminator may be omitted ([§7.2](#sec-7-2)), let `C` be the assumed type if the property declares one and `T` otherwise, and continue at step 5; otherwise report `MISSING_DISCRIMINATOR` and stop. If not a string, report `INVALID_DISCRIMINATOR_TYPE` and stop.
 2. Locate type `C` in `S` where `C.discriminatorValue == D`. If not found, report `UNKNOWN_TYPE`. Types of loaded schemas that are not in `S` MUST NOT be considered.
 3. Verify that `C` is not abstract. If `C.abstract == true`, report `ABSTRACT_TYPE`.
 4. Verify that `C` is `T` or a subtype of `T` (C appears in the subtree rooted at T in the type hierarchy). If not, report `TYPE_MISMATCH`.
@@ -617,7 +654,7 @@ An OOJS instance is a JSON object. JSON arrays, strings, numbers, booleans, and 
 <a id="sec-8-2"></a>
 ### 8.2 Discriminator Presence
 
-An instance validated as a named type MUST include the discriminator property where [§7.2](#sec-7-2) requires it (the document root, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes), and MAY omit it on embedded objects whose declared type is concrete and has no subtypes. When present, its value MUST be a JSON string.
+An instance validated as a named type MUST include the discriminator property where [§7.2](#sec-7-2) requires it (the document root, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes, unless the property declares an `assumedType`), and MAY omit it on other embedded objects. When present, its value MUST be a JSON string.
 
 <a id="sec-8-3"></a>
 ### 8.3 Property Set
@@ -1361,14 +1398,18 @@ if any error above:
 **Phase 1 — Discriminator resolution**
 
 ```
-# validateInstance(instance I, type T, path, scope S, embedded)
+# validateInstance(instance I, type T, path, scope S, embedded, assumed)
 #   S is the scope of the schema validated against, unchanged by recursion.
 #   path = "" and embedded = false at the entry point (the document root);
 #   embedded = false for top-level graph-document objects;
 #   embedded = true for type-reference values and array items (Phase 4).
+#   assumed = the property's assumedType (§6.2.1), or null if it declares none
+#   or the object is not embedded.
 D = I[schema.discriminator]
 if D is absent:
-    if embedded and T.abstract == false and not hasSubtypes(T, S):
+    if assumed is not null:
+        C = assumed           # §6.2.1
+    else if embedded and T.abstract == false and not hasSubtypes(T, S):
         C = T                 # §7.2: the declared type is the only possible type
     else:
         error(path=path, code=MISSING_DISCRIMINATOR)
@@ -1460,7 +1501,8 @@ function validateProperty(value V, propertyDefinition P, path, scope S):
         if V is not a JSON object:
             error(path, code=TYPE_MISMATCH)
         refType = P.resolvedType   # resolved at load time
-        validateInstance(V, refType, path, S, embedded=true)   # recursive call (Phase 1–4)
+        validateInstance(V, refType, path, S, embedded=true,
+                         assumed=P.resolvedAssumedType)   # recursive call (Phase 1–4)
 ```
 
 <a id="sec-9-3"></a>
@@ -1582,7 +1624,7 @@ A schema is loaded from all its files. Loading MAY start from any file of the sc
 2. Check that the schema metadata is identical in all files, and that each file declares the package name under which it is listed ([§4.4](#sec-4-4)).
 3. Validate each file's structure against this specification ([§4](#sec-4), [§5](#sec-5), [§6](#sec-6)).
 4. Check `$id` uniqueness in the registry. If already loaded, skip (idempotent) or error (strict mode). See **Note** below. A schema with an already-loaded `$id` but a different `$version` or a different set of packages MUST be reported as a load error in both modes.
-5. After all files have been parsed, resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty). Report unresolved references, and references to packages that are not imported, as load errors.
+5. After all files have been parsed, resolve all `extends` references, `type` references (TypeRefProperty), and `refType` references (IdRefProperty). Report unresolved references, and references to packages that are not imported, as load errors. `assumedType` references are resolved in the same way, and checked against the rules of [§6.2.1](#sec-6-2-1) once the type hierarchy of the whole schema is known.
 6. Build the type hierarchy. Detect and report cycles.
 7. Check discriminator value uniqueness across the schema ([§7.4](#sec-7-4)).
 8. Index types by discriminator value (O(1) lookup).
@@ -1699,7 +1741,7 @@ A Compatible Processor:
 <a id="sec-12-2"></a>
 ### 12.2 Conformance Test Suite
 
-Implementations MUST pass the official OOJS conformance test suite (to be published as a companion document). The test suite includes:
+Implementations MUST pass the official OOJS conformance test suite. It is published in the `conformance/` directory of the specification's repository, as language-independent JSON fixtures; `conformance/README.md` describes their format and how to run them. The suite currently covers `assumedType` ([§6.2.1](#sec-6-2-1)). The complete suite will include:
 - Schema load tests (valid schemas, invalid schemas, error detection)
 - Instance validation tests (valid instances, each error code triggered)
 - Package loading, import and reference tests
@@ -1794,6 +1836,8 @@ A property `"type": "ClinicalEntry"` (where `ClinicalEntry` has concrete subtype
 ```
 
 The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
+
+A property with `"assumedType": "A"` additionally accepts values without the discriminator. The emitted schema MUST apply the constraints of `A`, without requiring the discriminator, to such values, e.g. with `if`/`then`/`else` on the presence of the discriminator, and MUST apply the `oneOf` only to values that have it.
 
 Processors targeting OpenAPI 3.x tooling MAY additionally emit a `discriminator` object as a hint for tooling that supports it:
 

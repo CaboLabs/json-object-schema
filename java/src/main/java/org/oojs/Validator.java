@@ -52,7 +52,7 @@ public class Validator {
             return errors;
         }
         // The document root always requires the discriminator (§7.2).
-        validateInstance(instance, targetType, schema, scope, "", false, errors);
+        validateInstance(instance, targetType, schema, scope, "", null, errors);
         return errors;
     }
 
@@ -164,7 +164,7 @@ public class Validator {
 
             // The synthetic instance carries the schema's discriminator key, but
             // the graph object holds "$type": report discriminator errors there.
-            validateInstance(instance, typedef, schema, scope, path, "$type", false, errors);
+            validateInstance(instance, typedef, schema, scope, path, "$type", null, errors);
         }
 
         graphIndex = null;
@@ -202,9 +202,9 @@ public class Validator {
     }
 
     private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
-            String path, boolean discriminatorOptional, List<ValidationError> errors) {
+            String path, TypeDef assumed, List<ValidationError> errors) {
         return validateInstance(instance, target, schema, scope, path, schema.discriminator,
-                discriminatorOptional, errors);
+                assumed, errors);
     }
 
     /**
@@ -215,13 +215,12 @@ public class Validator {
      *     document being reported on; used only to build error paths. It is the
      *     schema's discriminator for standalone instances and "$type" for
      *     top-level graph-document objects.
-     * @param discriminatorOptional true when the object may omit the
-     *     discriminator (§7.2): it is embedded (not a document root nor a
-     *     top-level graph object) and its declared type is concrete with no
-     *     subtypes, so the declared type is the only possible type.
+     * @param assumed the type of the object if it has no discriminator (§7.2),
+     *     or null if the discriminator is required. Always null for a document
+     *     root or a top-level graph object.
      */
     private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
-            String path, String discKey, boolean discriminatorOptional, List<ValidationError> errors) {
+            String path, String discKey, TypeDef assumed, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
             errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
             return !failFast;
@@ -234,13 +233,12 @@ public class Validator {
         String discPath = path + "/" + escape(discKey);
         TypeDef concrete;
         if (!obj.containsKey(discName)) {
-            if (!discriminatorOptional) {
+            if (assumed == null) {
                 errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
                         "missing discriminator property '" + discName + "'"));
                 return !failFast;
             }
-            // The declared type is the only type this object can have.
-            concrete = target;
+            concrete = assumed;
         } else {
             concrete = resolveDiscriminator(obj.get(discName), discName, discPath, target, scope, errors);
             if (concrete == null) return !failFast;
@@ -526,10 +524,14 @@ public class Validator {
 
         Schema refSchema = registry.getSchema(refTypedef.schemaId);
         if (refSchema == null) refSchema = schema;
-        // §7.2: an embedded object may omit the discriminator when its declared
-        // type is concrete and has no subtypes.
-        boolean discriminatorOptional = !refTypedef.abstractType && !scope.hasSubtypes(refTypedef);
-        return validateInstance(value, refTypedef, refSchema, scope, path, discriminatorOptional, errors);
+        // §7.2: an embedded object may omit the discriminator when the property
+        // declares an assumed type, or when its declared type is concrete and
+        // has no subtypes, which makes it the only possible type.
+        TypeDef assumed = prop.resolvedAssumedType;
+        if (assumed == null && !refTypedef.abstractType && !scope.hasSubtypes(refTypedef)) {
+            assumed = refTypedef;
+        }
+        return validateInstance(value, refTypedef, refSchema, scope, path, assumed, errors);
     }
 
     /**

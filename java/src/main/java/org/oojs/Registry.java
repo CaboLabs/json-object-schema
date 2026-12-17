@@ -308,8 +308,13 @@ public class Registry {
         for (SchemaFile file : files) {
             resolvePropertyTypeRefs(file, byPackage);
         }
+        Set<TypeDef> supertypes = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (TypeDef type : schema.types.values()) {
+            if (type.supertype != null) supertypes.add(type.supertype);
+        }
         for (SchemaFile file : files) {
             checkTypes(file);
+            checkAssumedTypes(file, supertypes);
         }
 
         // Also checks that discriminator values are unique in the schema (§7.4).
@@ -413,6 +418,33 @@ public class Registry {
         }
     }
 
+    /** Checks every {@code assumedType} declared in {@code file} (§6.2.1). */
+    private void checkAssumedTypes(SchemaFile file, Set<TypeDef> supertypes) {
+        for (TypeDef typedef : file.types.values()) {
+            for (Map.Entry<String, PropertyDef> entry : typedef.ownProperties.entrySet()) {
+                PropertyDef prop = entry.getValue();
+                if (prop instanceof ArrayProperty) prop = ((ArrayProperty) prop).items;
+                if (!(prop instanceof TypeRefProperty)) continue;
+                TypeRefProperty trp = (TypeRefProperty) prop;
+                TypeDef assumed = trp.resolvedAssumedType;
+                if (assumed == null) continue;
+                String prefix = file.source + ": type '" + typedef.name + "', property '" + entry.getKey() + "': ";
+                if (!supertypes.contains(trp.resolvedType)) {
+                    throw new SchemaError(prefix + "'assumedType' is not allowed because type '"
+                            + trp.typeName + "' has no subtypes");
+                }
+                if (assumed.abstractType) {
+                    throw new SchemaError(prefix + "'assumedType' must be a concrete type, '"
+                            + trp.assumedTypeName + "' is abstract");
+                }
+                if (!assumed.isSubtypeOf(trp.resolvedType)) {
+                    throw new SchemaError(prefix + "'assumedType' '" + trp.assumedTypeName
+                            + "' is not '" + trp.typeName + "' or one of its subtypes");
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Type parsing
     // ------------------------------------------------------------------
@@ -493,6 +525,19 @@ public class Registry {
                     + "' missing 'type' or 'refType'");
         }
 
+        if (data.containsKey("assumedType")) {
+            Object declared = data.get("type");
+            if (hasRefType || "array".equals(declared) || PRIMITIVE_TYPES.contains(declared)) {
+                throw new SchemaError(source + ": property '" + propName + "' in type '" + typeName
+                        + "': 'assumedType' is only allowed on a type reference");
+            }
+            Object assumed = data.get("assumedType");
+            if (!(assumed instanceof String)) {
+                throw new SchemaError(source + ": property '" + propName + "' in type '" + typeName
+                        + "': 'assumedType' must be a string");
+            }
+        }
+
         if (hasRefType) return parseIdRefProperty(propName, data, typeName, source);
 
         Object kindObj = data.get("type");
@@ -503,7 +548,7 @@ public class Registry {
 
         if ("array".equals(kind)) return parseArrayProperty(propName, data, typeName, source);
         if (PRIMITIVE_TYPES.contains(kind)) return parsePrimitiveProperty(propName, data, typeName, source);
-        return new TypeRefProperty(kind,
+        return new TypeRefProperty(kind, (String) data.get("assumedType"),
                 data.getOrDefault("title", "").toString(),
                 data.getOrDefault("description", "").toString());
     }
@@ -640,6 +685,10 @@ public class Registry {
         if (prop instanceof TypeRefProperty) {
             TypeRefProperty trp = (TypeRefProperty) prop;
             trp.resolvedType = resolveTypeRef(trp.typeName, file, byPackage, context);
+            if (trp.assumedTypeName != null) {
+                trp.resolvedAssumedType = resolveTypeRef(trp.assumedTypeName, file, byPackage,
+                        context + ", 'assumedType'");
+            }
         } else if (prop instanceof IdRefProperty) {
             IdRefProperty irp = (IdRefProperty) prop;
             irp.resolvedType = resolveTypeRef(irp.typeName, file, byPackage, context);

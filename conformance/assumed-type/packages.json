@@ -1,0 +1,251 @@
+[
+  {
+    "description": "declared and assumed type from another package; the subtype is in a third position",
+    "schemaFiles": [
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "core",
+        "imports": [],
+        "types": {
+          "Text": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "Plain": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "app",
+        "imports": [
+          "core"
+        ],
+        "types": {
+          "CodedText": {
+            "extends": "core.Text",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            }
+          },
+          "Node": {
+            "properties": {
+              "name": {
+                "type": "core.Text",
+                "assumedType": "core.Text"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "valid as the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "validated as the assumed type",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/name/code"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "assumed type from the current package, declared type from another",
+    "schemaFiles": [
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "core",
+        "imports": [],
+        "types": {
+          "Text": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "Plain": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "app",
+        "imports": [
+          "core"
+        ],
+        "types": {
+          "CodedText": {
+            "extends": "core.Text",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            }
+          },
+          "Node": {
+            "properties": {
+              "name": {
+                "type": "core.Text",
+                "assumedType": "CodedText"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "valid as the assumed subtype",
+        "type": "Node",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type",
+          "$version": "1.0.0",
+          "_type": "Node",
+          "name": {
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "declared type from another package without subtypes in any package",
+    "schemaFiles": [
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "core",
+        "imports": [],
+        "types": {
+          "Text": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "Plain": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$oojs": "1.0",
+        "$id": "https://oojs.test/assumed-type",
+        "$version": "1.0.0",
+        "packages": {
+          "core": "core.oojs.json",
+          "app": "app.oojs.json"
+        },
+        "package": "app",
+        "imports": [
+          "core"
+        ],
+        "types": {
+          "CodedText": {
+            "extends": "core.Text",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            }
+          },
+          "Node": {
+            "properties": {
+              "name": {
+                "type": "core.Plain",
+                "assumedType": "core.Plain"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "loadError": true
+  }
+]

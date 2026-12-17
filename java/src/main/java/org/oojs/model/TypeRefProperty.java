@@ -16,8 +16,14 @@ public final class TypeRefProperty implements PropertyDef {
     /** Resolved at load time by Registry. Never null after successful schema load. */
     public TypeDef resolvedType = null;
 
-    public TypeRefProperty(String typeName, String title, String description) {
+    /** The type assumed for a value without discriminator (§6.2.1), as written, or null. */
+    public final String assumedTypeName;
+    /** Resolved at load time by Registry. Null if the property has no {@code assumedType}. */
+    public TypeDef resolvedAssumedType = null;
+
+    public TypeRefProperty(String typeName, String assumedTypeName, String title, String description) {
         this.typeName = typeName;
+        this.assumedTypeName = assumedTypeName;
         this.title = title;
         this.description = description;
     }
