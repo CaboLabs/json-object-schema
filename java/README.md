@@ -271,7 +271,7 @@ The integration tests (`ClinicalExampleTest`) read directly from `../examples/` 
 
 ## Known Limitations
 
-Where this implementation differs from the specification, or does not check what the specification asks. Found by testing the Java implementation; the other implementations were not checked.
+Where this implementation differs from the specification, or does not check what the specification asks. Found by testing the Java implementation; the other implementations were not checked. Each limitation has a test in [`KnownLimitationsTest`](src/test/java/org/oojs/KnownLimitationsTest.java) that asserts today's behavior, so the test fails when the limitation is fixed.
 
 ### Regular expressions are Java's, not ECMA-262's
 
