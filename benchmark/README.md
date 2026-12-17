@@ -16,6 +16,13 @@ Results are in [results.md](results.md). The environment of the run is recorded 
 | Language version | draft-07 | 1.0 |
 | Validators | networknt json-schema-validator 2.0.8, everit-org json-schema 1.14.4, Justify 3.1.0 | the Java implementation of this repository (`java/`), built from the checked out commit |
 
+Why these three: they are the Java validators that read draft-07 and are the most used among those that do (GitHub stars on
+2026-12-17: networknt 1,093, everit 898, Justify 102). One more popular library is not included:
+`java-json-tools/json-schema-validator` (1,636 stars, last change in 2024) validates draft-04 only, and the cases use
+draft-06 and draft-07 keywords (`const`, numeric `exclusiveMinimum`, `if`/`then`/`else`), so it would need different schemas and
+the comparison would no longer be of the same schema. Others (json-sKema, jsonschemafriend, vertx-json-schema, medeia-validator)
+are not measured yet.
+
 All validators run on the same JVM in the same JMH run. JSON Schema draft-07 is used because all three validators support
 it (Justify supports up to draft-07); networknt also supports newer drafts, which this benchmark does not use.
 
