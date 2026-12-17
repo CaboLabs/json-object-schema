@@ -1,0 +1,49 @@
+[
+  {
+    "doc": {
+      "id": "o1",
+      "customerId": 7
+    },
+    "at": "/customerId",
+    "why": "id given as number"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customerId": ""
+    },
+    "at": "/customerId",
+    "why": "empty id"
+  },
+  {
+    "doc": {
+      "id": "o1"
+    },
+    "at": "/customerId",
+    "why": "required reference missing"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customerId": "c",
+      "itemIds": [
+        "a",
+        "a"
+      ]
+    },
+    "at": "/itemIds",
+    "why": "duplicate ids"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customerId": "c",
+      "itemIds": [
+        "a",
+        2
+      ]
+    },
+    "at": "/itemIds/1",
+    "why": "id of the wrong type"
+  }
+]

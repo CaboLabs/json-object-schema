@@ -1,0 +1,64 @@
+[
+  {
+    "doc": {
+      "shapes": [
+        {
+          "_type": "Circle",
+          "label": "s0",
+          "radius": 1.5
+        },
+        {
+          "_type": "Hexagon",
+          "side": 1
+        }
+      ]
+    },
+    "at": "/shapes/1",
+    "why": "unknown type"
+  },
+  {
+    "doc": {
+      "shapes": [
+        {
+          "_type": "Circle",
+          "label": "s0",
+          "radius": 1.5
+        },
+        {
+          "label": "no type"
+        }
+      ]
+    },
+    "at": "/shapes/1",
+    "why": "type missing on a polymorphic item"
+  },
+  {
+    "doc": {
+      "shapes": [
+        {
+          "_type": "Triangle",
+          "label": "s0",
+          "a": -1,
+          "b": 1.5,
+          "c": 1.5
+        }
+      ]
+    },
+    "at": "/shapes/0/a",
+    "why": "constraint of the last subtype broken"
+  },
+  {
+    "doc": {
+      "shapes": [
+        {
+          "_type": "Circle",
+          "label": "s0",
+          "radius": 1.5,
+          "extra": 1
+        }
+      ]
+    },
+    "at": "/shapes/0/extra",
+    "why": "property not in the subtype"
+  }
+]

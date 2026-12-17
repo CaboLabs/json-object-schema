@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/Text"
+        },
+        {
+          "$ref": "#/definitions/CodedText"
+        }
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/Text"
+          },
+          {
+            "$ref": "#/definitions/CodedText"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Text": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "Text"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "CodedText": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "CodedText"
+        },
+        "value": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "_type",
+        "value",
+        "code"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

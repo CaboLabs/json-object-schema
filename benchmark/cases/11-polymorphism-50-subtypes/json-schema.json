@@ -1,0 +1,1322 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/T0"
+          },
+          {
+            "$ref": "#/definitions/T1"
+          },
+          {
+            "$ref": "#/definitions/T2"
+          },
+          {
+            "$ref": "#/definitions/T3"
+          },
+          {
+            "$ref": "#/definitions/T4"
+          },
+          {
+            "$ref": "#/definitions/T5"
+          },
+          {
+            "$ref": "#/definitions/T6"
+          },
+          {
+            "$ref": "#/definitions/T7"
+          },
+          {
+            "$ref": "#/definitions/T8"
+          },
+          {
+            "$ref": "#/definitions/T9"
+          },
+          {
+            "$ref": "#/definitions/T10"
+          },
+          {
+            "$ref": "#/definitions/T11"
+          },
+          {
+            "$ref": "#/definitions/T12"
+          },
+          {
+            "$ref": "#/definitions/T13"
+          },
+          {
+            "$ref": "#/definitions/T14"
+          },
+          {
+            "$ref": "#/definitions/T15"
+          },
+          {
+            "$ref": "#/definitions/T16"
+          },
+          {
+            "$ref": "#/definitions/T17"
+          },
+          {
+            "$ref": "#/definitions/T18"
+          },
+          {
+            "$ref": "#/definitions/T19"
+          },
+          {
+            "$ref": "#/definitions/T20"
+          },
+          {
+            "$ref": "#/definitions/T21"
+          },
+          {
+            "$ref": "#/definitions/T22"
+          },
+          {
+            "$ref": "#/definitions/T23"
+          },
+          {
+            "$ref": "#/definitions/T24"
+          },
+          {
+            "$ref": "#/definitions/T25"
+          },
+          {
+            "$ref": "#/definitions/T26"
+          },
+          {
+            "$ref": "#/definitions/T27"
+          },
+          {
+            "$ref": "#/definitions/T28"
+          },
+          {
+            "$ref": "#/definitions/T29"
+          },
+          {
+            "$ref": "#/definitions/T30"
+          },
+          {
+            "$ref": "#/definitions/T31"
+          },
+          {
+            "$ref": "#/definitions/T32"
+          },
+          {
+            "$ref": "#/definitions/T33"
+          },
+          {
+            "$ref": "#/definitions/T34"
+          },
+          {
+            "$ref": "#/definitions/T35"
+          },
+          {
+            "$ref": "#/definitions/T36"
+          },
+          {
+            "$ref": "#/definitions/T37"
+          },
+          {
+            "$ref": "#/definitions/T38"
+          },
+          {
+            "$ref": "#/definitions/T39"
+          },
+          {
+            "$ref": "#/definitions/T40"
+          },
+          {
+            "$ref": "#/definitions/T41"
+          },
+          {
+            "$ref": "#/definitions/T42"
+          },
+          {
+            "$ref": "#/definitions/T43"
+          },
+          {
+            "$ref": "#/definitions/T44"
+          },
+          {
+            "$ref": "#/definitions/T45"
+          },
+          {
+            "$ref": "#/definitions/T46"
+          },
+          {
+            "$ref": "#/definitions/T47"
+          },
+          {
+            "$ref": "#/definitions/T48"
+          },
+          {
+            "$ref": "#/definitions/T49"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "shapes"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "T0": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T0"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T1": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T1"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T2": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T2"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T3": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T3"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T4": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T4"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T5": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T5"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T6": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T6"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T7": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T7"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T8": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T8"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T9": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T9"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T10": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T10"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T11": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T11"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T12": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T12"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T13": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T13"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T14": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T14"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T15": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T15"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T16": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T16"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T17": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T17"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T18": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T18"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T19": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T19"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T20": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T20"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T21": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T21"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T22": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T22"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T23": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T23"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T24": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T24"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T25": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T25"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T26": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T26"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T27": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T27"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T28": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T28"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T29": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T29"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T30": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T30"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T31": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T31"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T32": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T32"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T33": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T33"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T34": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T34"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T35": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T35"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T36": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T36"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T37": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T37"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T38": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T38"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T39": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T39"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T40": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T40"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T41": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T41"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T42": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T42"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T43": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T43"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T44": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T44"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T45": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T45"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T46": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T46"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T47": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T47"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T48": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T48"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T49": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T49"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

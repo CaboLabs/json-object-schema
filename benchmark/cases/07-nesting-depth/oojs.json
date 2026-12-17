@@ -1,0 +1,21 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/07-nesting-depth",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Node": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "child": {
+          "type": "Node"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  }
+}

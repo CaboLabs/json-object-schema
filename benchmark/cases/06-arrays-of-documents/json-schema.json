@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "number": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Line"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "number",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Line": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "price": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "sku",
+        "qty"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

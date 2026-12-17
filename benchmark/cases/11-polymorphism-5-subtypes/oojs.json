@@ -1,0 +1,107 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/11-polymorphism-5-subtypes",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Shape": {
+      "abstract": true,
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "T0": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T1": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T2": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T3": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T4": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "Drawing": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "Shape"
+          }
+        }
+      },
+      "required": [
+        "shapes"
+      ]
+    }
+  }
+}

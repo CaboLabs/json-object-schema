@@ -1,0 +1,83 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/10-polymorphism",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Shape": {
+      "abstract": true,
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "Circle": {
+      "extends": "Shape",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "radius"
+      ]
+    },
+    "Rectangle": {
+      "extends": "Shape",
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    },
+    "Triangle": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "c": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "Drawing": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "Shape"
+          }
+        }
+      },
+      "required": [
+        "shapes"
+      ]
+    }
+  }
+}

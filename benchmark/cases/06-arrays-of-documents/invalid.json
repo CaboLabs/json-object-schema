@@ -1,0 +1,106 @@
+[
+  {
+    "doc": {
+      "number": "A-1",
+      "lines": []
+    },
+    "at": "/lines",
+    "why": "fewer items than minItems"
+  },
+  {
+    "doc": {
+      "number": "A-1",
+      "lines": [
+        {
+          "sku": "SKU-0",
+          "qty": 1,
+          "price": 9.99
+        },
+        {
+          "sku": "SKU-1",
+          "qty": 2,
+          "price": 10.99
+        },
+        {
+          "sku": "SKU-2",
+          "qty": 3,
+          "price": 11.99
+        },
+        {
+          "sku": "SKU-3",
+          "qty": 4,
+          "price": 12.99
+        },
+        {
+          "sku": "SKU-4",
+          "qty": 5,
+          "price": 13.99
+        },
+        {
+          "sku": "SKU-5",
+          "qty": 1,
+          "price": 14.99
+        },
+        {
+          "sku": "SKU-6",
+          "qty": 2,
+          "price": 15.99
+        },
+        {
+          "sku": "SKU-7",
+          "qty": 0,
+          "price": 1
+        },
+        {
+          "sku": "SKU-8",
+          "qty": 4,
+          "price": 17.990000000000002
+        },
+        {
+          "sku": "SKU-9",
+          "qty": 5,
+          "price": 18.990000000000002
+        }
+      ]
+    },
+    "at": "/lines/7/qty",
+    "why": "item with qty below minimum"
+  },
+  {
+    "doc": {
+      "number": "A-1",
+      "lines": [
+        {
+          "sku": "x"
+        }
+      ]
+    },
+    "at": "/lines/0/qty",
+    "why": "item with a required property missing"
+  },
+  {
+    "doc": {
+      "number": "A-1",
+      "lines": [
+        "x"
+      ]
+    },
+    "at": "/lines/0",
+    "why": "item that is not an object"
+  },
+  {
+    "doc": {
+      "number": "A-1",
+      "lines": [
+        {
+          "sku": "SKU-0",
+          "qty": 1,
+          "price": 9.99,
+          "note": "n"
+        }
+      ]
+    },
+    "at": "/lines/0/note",
+    "why": "item with a property not in the schema"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/04-arrays-of-primitives",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Post": {
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "tags"
+      ]
+    }
+  }
+}

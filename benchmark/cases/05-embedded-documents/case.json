@@ -1,0 +1,9 @@
+{
+  "title": "Embedded documents",
+  "covers": [
+    "has-one embedded object",
+    "optional embedded object",
+    "nested required"
+  ],
+  "root": "Order"
+}

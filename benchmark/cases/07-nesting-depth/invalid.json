@@ -1,0 +1,107 @@
+[
+  {
+    "doc": {
+      "name": "n1",
+      "child": {
+        "name": "n2",
+        "child": {
+          "name": "n3",
+          "child": {
+            "name": "n4",
+            "child": {
+              "name": "n5",
+              "child": {
+                "name": "n6",
+                "child": {
+                  "name": "n7",
+                  "child": {
+                    "name": "n8",
+                    "child": {
+                      "name": "n9",
+                      "child": {
+                        "name": "n10",
+                        "child": {
+                          "name": 5
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "at": "/child/child/child/child/child/child/child/child/child/child/name",
+    "why": "wrong type at the last level"
+  },
+  {
+    "doc": {
+      "name": "n1",
+      "child": {
+        "name": "n2",
+        "child": {
+          "name": "n3",
+          "child": {
+            "name": "n4",
+            "child": {
+              "name": "n5",
+              "child": {
+                "name": "n6",
+                "child": {
+                  "name": "n7",
+                  "child": {
+                    "name": "n8",
+                    "child": {
+                      "name": "n9",
+                      "child": {
+                        "name": "n10",
+                        "child": {
+                          "name": "n11",
+                          "child": {
+                            "name": "n12",
+                            "child": {
+                              "name": "n13",
+                              "child": {
+                                "name": "n14",
+                                "child": {
+                                  "name": "n15",
+                                  "child": {
+                                    "name": "n16",
+                                    "child": {
+                                      "name": "n17",
+                                      "child": {
+                                        "name": "n18",
+                                        "child": {
+                                          "name": "n19",
+                                          "child": {
+                                            "name": "n20",
+                                            "child": {
+                                              "name": "end"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "extra": 1
+    },
+    "at": "/extra",
+    "why": "property not in the schema at the root"
+  }
+]

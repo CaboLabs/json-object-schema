@@ -1,0 +1,12 @@
+{
+  "title": "Number constraints",
+  "covers": [
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+    "number enum"
+  ],
+  "root": "Measure"
+}

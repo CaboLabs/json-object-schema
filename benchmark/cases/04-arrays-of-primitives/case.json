@@ -1,0 +1,11 @@
+{
+  "title": "Arrays of primitives",
+  "covers": [
+    "items",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+    "constraints on items"
+  ],
+  "root": "Post"
+}

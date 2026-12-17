@@ -1,0 +1,10 @@
+{
+  "title": "String constraints",
+  "covers": [
+    "minLength",
+    "maxLength",
+    "pattern",
+    "enum"
+  ],
+  "root": "Account"
+}

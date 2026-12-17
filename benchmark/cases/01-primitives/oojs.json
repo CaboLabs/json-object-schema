@@ -1,0 +1,28 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/01-primitives",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Record": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "age": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "age"
+      ]
+    }
+  }
+}

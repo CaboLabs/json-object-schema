@@ -1,0 +1,332 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/11-polymorphism-20-subtypes",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Shape": {
+      "abstract": true,
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "T0": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T1": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T2": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T3": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T4": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T5": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T6": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T7": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T8": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T9": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T10": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T11": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T12": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T13": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T14": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T15": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T16": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T17": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T18": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "T19": {
+      "extends": "Shape",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "a"
+      ]
+    },
+    "Drawing": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "Shape"
+          }
+        }
+      },
+      "required": [
+        "shapes"
+      ]
+    }
+  }
+}

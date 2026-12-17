@@ -1,0 +1,28 @@
+[
+  {
+    "id": "o1",
+    "customer": {
+      "name": "Ana",
+      "address": {
+        "street": "Main 1",
+        "city": "Lima",
+        "zip": "15001"
+      }
+    }
+  },
+  {
+    "id": "o2",
+    "customer": {
+      "name": "Ben",
+      "address": {
+        "street": "Main 1",
+        "city": "Lima",
+        "zip": "15001"
+      }
+    },
+    "shipping": {
+      "street": "Dock 9",
+      "city": "Cusco"
+    }
+  }
+]
