@@ -403,19 +403,144 @@ public class Registry {
                             + "' in 'required' but it is not declared in own 'properties'");
                 }
             }
-            if (typedef.supertype != null) {
-                Set<String> inherited = typedef.supertype.effectiveProperties().keySet();
-                List<String> overlap = new ArrayList<>();
-                for (String own : typedef.ownProperties.keySet()) {
-                    if (inherited.contains(own)) overlap.add(own);
+            Map<String, PropertyDef> inherited = typedef.supertype != null
+                    ? typedef.supertype.effectiveProperties() : Collections.<String, PropertyDef>emptyMap();
+            List<String> overlap = new ArrayList<>();
+            for (Map.Entry<String, PropertyDef> own : typedef.ownProperties.entrySet()) {
+                String prop = own.getKey();
+                boolean redefines = typedef.ownRedefines.contains(prop);
+                PropertyDef base = inherited.get(prop);
+                if (base == null) {
+                    if (redefines) {
+                        throw new SchemaError(source + ": type '" + typeName + "' property '" + prop
+                                + "' has 'redefines' but no supertype declares it");
+                    }
+                    continue;
                 }
-                if (!overlap.isEmpty()) {
-                    Collections.sort(overlap);
-                    throw new SchemaError(source + ": type '" + typeName + "' redeclares inherited properties: "
-                            + overlap);
+                if (!redefines) {
+                    overlap.add(prop);
+                    continue;
+                }
+                String problem = narrowingProblem(base, own.getValue());
+                if (problem != null) {
+                    throw new SchemaError(source + ": type '" + typeName + "' property '" + prop
+                            + "' does not narrow the inherited definition: " + problem);
+                }
+                if (typedef.ownRequired.contains(prop) && typedef.supertype.effectiveRequired().contains(prop)) {
+                    throw new SchemaError(source + ": type '" + typeName + "' lists '" + prop
+                            + "' in 'required' but it is already required by a supertype");
                 }
             }
+            if (!overlap.isEmpty()) {
+                Collections.sort(overlap);
+                throw new SchemaError(source + ": type '" + typeName + "' redeclares inherited properties: "
+                        + overlap + " (add \"redefines\": true to narrow an inherited property)");
+            }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Property redefinition (§6.5)
+    // ------------------------------------------------------------------
+
+    /**
+     * Checks that {@code over} only restricts {@code base}, so that every value valid for
+     * {@code over} is valid for {@code base}. Returns a description of the first problem, or null.
+     */
+    private static String narrowingProblem(PropertyDef base, PropertyDef over) {
+        if (base instanceof PrimitiveProperty && over instanceof PrimitiveProperty) {
+            return primitiveProblem((PrimitiveProperty) base, (PrimitiveProperty) over);
+        }
+        if (base instanceof TypeRefProperty && over instanceof TypeRefProperty) {
+            TypeRefProperty b = (TypeRefProperty) base, o = (TypeRefProperty) over;
+            if (!o.resolvedType.isSubtypeOf(b.resolvedType)) {
+                return "type '" + o.typeName + "' is not '" + b.typeName + "' or one of its subtypes";
+            }
+            if (b.resolvedAssumedType != o.resolvedAssumedType) {
+                return b.resolvedAssumedType == null
+                        ? "'assumedType' cannot be added" : "'assumedType' must be kept as '" + b.assumedTypeName + "'";
+            }
+            return null;
+        }
+        if (base instanceof IdRefProperty && over instanceof IdRefProperty) {
+            IdRefProperty b = (IdRefProperty) base, o = (IdRefProperty) over;
+            if (!o.resolvedType.isSubtypeOf(b.resolvedType)) {
+                return "refType '" + o.typeName + "' is not '" + b.typeName + "' or one of its subtypes";
+            }
+            return stringProblem(b.minLength, b.maxLength, b.pattern, null, o.minLength, o.maxLength, o.pattern, null);
+        }
+        if (base instanceof ArrayProperty && over instanceof ArrayProperty) {
+            ArrayProperty b = (ArrayProperty) base, o = (ArrayProperty) over;
+            if (o.minItems < b.minItems) return "'minItems' is lower than the inherited " + b.minItems;
+            if (b.maxItems != null && (o.maxItems == null || o.maxItems > b.maxItems)) {
+                return "'maxItems' must be at most the inherited " + b.maxItems;
+            }
+            if (b.uniqueItems && !o.uniqueItems) return "'uniqueItems' cannot be removed";
+            String items = narrowingProblem(b.items, o.items);
+            return items == null ? null : "items: " + items;
+        }
+        return "the kind of property changes from " + kindOf(base) + " to " + kindOf(over);
+    }
+
+    private static String kindOf(PropertyDef p) {
+        if (p instanceof PrimitiveProperty) return "primitive '" + ((PrimitiveProperty) p).kind + "'";
+        if (p instanceof TypeRefProperty) return "type '" + ((TypeRefProperty) p).typeName + "'";
+        if (p instanceof IdRefProperty) return "id reference";
+        return "array";
+    }
+
+    private static String primitiveProblem(PrimitiveProperty b, PrimitiveProperty o) {
+        boolean sameKind = b.kind.equals(o.kind) || ("number".equals(b.kind) && "integer".equals(o.kind));
+        if (!sameKind) return "the kind of property changes from " + kindOf(b) + " to " + kindOf(o);
+        String s = stringProblem(b.minLength, b.maxLength, b.pattern, b.format, o.minLength, o.maxLength, o.pattern, o.format);
+        if (s != null) return s;
+        if (b.minimum != null || b.exclusiveMinimum != null) {
+            boolean ok = false;
+            double bv = b.minimum != null ? b.minimum : b.exclusiveMinimum;
+            boolean bEx = b.minimum == null;
+            if (o.minimum != null) ok = o.minimum > bv || (o.minimum == bv && !bEx);
+            if (o.exclusiveMinimum != null) ok = o.exclusiveMinimum >= bv;
+            if (!ok) return "the lower bound is looser than the inherited one";
+        }
+        if (b.maximum != null || b.exclusiveMaximum != null) {
+            boolean ok = false;
+            double bv = b.maximum != null ? b.maximum : b.exclusiveMaximum;
+            boolean bEx = b.maximum == null;
+            if (o.maximum != null) ok = o.maximum < bv || (o.maximum == bv && !bEx);
+            if (o.exclusiveMaximum != null) ok = o.exclusiveMaximum <= bv;
+            if (!ok) return "the upper bound is looser than the inherited one";
+        }
+        if (b.multipleOf != null) {
+            if (o.multipleOf == null) return "'multipleOf' cannot be removed";
+            double q = o.multipleOf / b.multipleOf;
+            if (Math.abs(q - Math.rint(q)) > 1e-9) {
+                return "'multipleOf' " + o.multipleOf + " is not a multiple of the inherited " + b.multipleOf;
+            }
+        }
+        if (b.enumValues != null) {
+            if (o.enumValues == null) return "'enum' cannot be removed";
+            for (Object v : o.enumValues) {
+                boolean found = false;
+                for (Object w : b.enumValues) {
+                    if (v.equals(w) || (v instanceof Number && w instanceof Number
+                            && ((Number) v).doubleValue() == ((Number) w).doubleValue())) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) return "'enum' value " + v + " is not in the inherited 'enum'";
+            }
+        }
+        return null;
+    }
+
+    private static String stringProblem(Integer bMin, Integer bMax, String bPattern, String bFormat,
+            Integer oMin, Integer oMax, String oPattern, String oFormat) {
+        if (bMin != null && (oMin == null || oMin < bMin)) return "'minLength' must be at least the inherited " + bMin;
+        if (bMax != null && (oMax == null || oMax > bMax)) return "'maxLength' must be at most the inherited " + bMax;
+        if (bPattern != null && !bPattern.equals(oPattern)) return "'pattern' must be the inherited pattern";
+        if (bFormat != null && !bFormat.equals(oFormat)) return "'format' must be the inherited format";
+        return null;
     }
 
     /** Checks every {@code assumedType} declared in {@code file} (§6.2.1). */
@@ -471,6 +596,7 @@ public class Registry {
 
         // properties
         Map<String, PropertyDef> ownProps = new LinkedHashMap<>();
+        Set<String> ownRedefines = new LinkedHashSet<>();
         Object propsObj = data.getOrDefault("properties", Collections.emptyMap());
         if (!(propsObj instanceof Map)) {
             throw new SchemaError(source + ": type '" + name + "' 'properties' must be an object");
@@ -483,7 +609,14 @@ public class Registry {
             if (!(entry.getValue() instanceof Map)) {
                 throw new SchemaError(source + ": property '" + propName + "' in type '" + name + "' must be a JSON object");
             }
-            ownProps.put(propName, parseProperty(propName, (Map<String, Object>) entry.getValue(), name, source));
+            Map<String, Object> propData = (Map<String, Object>) entry.getValue();
+            Object redefinesObj = propData.get("redefines");
+            if (redefinesObj != null && !(redefinesObj instanceof Boolean)) {
+                throw new SchemaError(source + ": property '" + propName + "' in type '" + name
+                        + "' 'redefines' must be a boolean");
+            }
+            if (Boolean.TRUE.equals(redefinesObj)) ownRedefines.add(propName);
+            ownProps.put(propName, parseProperty(propName, propData, name, source));
         }
 
         // required
@@ -507,6 +640,7 @@ public class Registry {
                 data.getOrDefault("title", "").toString(),
                 data.getOrDefault("description", "").toString());
         typedef.ownProperties = ownProps;
+        typedef.ownRedefines = ownRedefines;
         typedef.ownRequired = ownRequired;
         return typedef;
     }
@@ -638,6 +772,10 @@ public class Registry {
         Object itemsObj = data.get("items");
         if (!(itemsObj instanceof Map)) {
             throw new SchemaError(source + ": array property '" + propName + "' in '" + typeName + "' 'items' must be an object");
+        }
+        if (((Map<?, ?>) itemsObj).containsKey("redefines")) {
+            throw new SchemaError(source + ": 'redefines' is not allowed on the 'items' of '" + propName
+                    + "' in '" + typeName + "'; declare it on the array property");
         }
         @SuppressWarnings("unchecked")
         PropertyDef items = parseProperty(propName + ".items", (Map<String, Object>) itemsObj, typeName, source);

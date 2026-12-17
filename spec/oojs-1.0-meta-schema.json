@@ -180,6 +180,7 @@
       "required": ["type"],
       "properties": {
         "type":        { "enum": ["string", "integer", "number", "boolean", "null"] },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" },
         "format":      { "type": "string", "description": "Semantic hint; informational in v1.0 (§6.1)." },
@@ -209,6 +210,7 @@
       "required": ["type", "items"],
       "properties": {
         "type":        { "const": "array" },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" },
         "minItems":    { "type": "integer", "minimum": 0 },
@@ -244,6 +246,7 @@
           "description": "Type assumed for a value without the discriminator. Only valid if 'type' has subtypes; must be a concrete type that is 'type' or one of its subtypes (§6.2.1).",
           "$ref": "#/$defs/TypeName"
         },
+        "redefines":   { "type": "boolean", "description": "True when this property redefines (narrows) an inherited property of the same name (§6.5)." },
         "title":       { "type": "string" },
         "description": { "type": "string" }
       },

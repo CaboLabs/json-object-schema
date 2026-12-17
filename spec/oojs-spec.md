@@ -130,7 +130,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 **Effective required set**: For a type T, the union of all `required` arrays in T's inheritance chain (from root to T inclusive).
 
-**Effective property set**: For a type T, the union of all `properties` maps in T's inheritance chain.
+**Effective property set**: For a type T, the properties declared in T's inheritance chain, where a property redefined in a subtype replaces the inherited definition (see [§6.5](#sec-6-5)).
+
+**Redefinition**: A property declared with `"redefines": true` in a subtype, which replaces an inherited property of the same name with a definition that only restricts it (see [§6.5](#sec-6-5)).
 
 ---
 
@@ -371,17 +373,17 @@ The discriminator value MUST be unique across all the types of a schema, in all 
 <a id="sec-5-5"></a>
 ### 5.5 `properties`
 
-A JSON object whose keys are property names (see [§11](#sec-11)) and values are property definitions (see [§6](#sec-6)). The keyword `properties` is adopted from [JSON-SCHEMA] with the same meaning: a map from property name to property definition. Unlike [JSON-SCHEMA], OOJS does not allow property re-declaration across the inheritance chain.
+A JSON object whose keys are property names (see [§11](#sec-11)) and values are property definitions (see [§6](#sec-6)). The keyword `properties` is adopted from [JSON-SCHEMA] with the same meaning: a map from property name to property definition. Unlike [JSON-SCHEMA], OOJS does not allow a property to be re-declared across the inheritance chain by accident: a subtype can only replace an inherited property by declaring it with `"redefines": true`, and the replacement must restrict the inherited definition (see [§6.5](#sec-6-5)).
 
 The following conditions MUST hold:
 - A property name MUST NOT be the same as the schema's discriminator property name.
-- A property name declared in a type MUST NOT be the same as any property name in the type's effective property set (inherited from the supertype chain). Redeclaration is not permitted in v1.0.
+- A property name declared in a type MUST NOT be the same as any property name in the type's supertype's effective property set (inherited from the supertype chain), unless the property is declared with `"redefines": true` ([§6.5](#sec-6-5)). A property with `"redefines": true` MUST be inherited.
 - A property name MUST be unique within the type's own `properties` object.
 
 <a id="sec-5-6"></a>
 ### 5.6 `required`
 
-An array of strings. Each string MUST be the name of a property declared in this type's own `properties` map. Listing inherited property names in a subtype's `required` is NOT permitted (they are already required if declared required in the parent).
+An array of strings. Each string MUST be the name of a property declared in this type's own `properties` map. Listing inherited property names in a subtype's `required` is NOT permitted (they are already required if declared required in the parent). A property redefined in this type ([§6.5](#sec-6-5)) is declared in this type's `properties`, so it MAY be listed, which makes an optional inherited property required. Listing a redefined property that a supertype already requires is a schema error.
 
 The keyword `required` is adopted from [JSON-SCHEMA]. The key difference is that in OOJS `required` lists only properties declared on this specific type; inherited required constraints are automatically propagated through the `effectiveRequired` computation (see [§9.5](#sec-9-5)) rather than being repeated in subtype definitions.
 
@@ -577,6 +579,51 @@ The target type MUST exist in the same schema. Unresolved `refType` references a
 A valid instance value: `"cars": ["car-001", "car-002"]`
 
 **Rationale**: without `IdRefProperty`, a horizontal relationship can only be expressed as a plain `{ "type": "string" }` property. This loses the target type from the schema, forces an `xxxId` naming convention that diverges from the OO model, and prevents tooling from understanding the relationship. `IdRefProperty` keeps the OO property name, records the target type, and still validates only the string ID.
+
+---
+
+<a id="sec-6-5"></a>
+### 6.5 Property Redefinition
+
+A subtype MAY replace a property it inherits with a more restrictive definition of the same name. This is the **redefinition** of a property (in UML, `{redefines}`). The redefining property is declared in the subtype's `properties` map with the keyword `redefines` set to `true`:
+
+```json
+"Party": {
+  "extends": "Locatable",
+  "properties": {
+    "uid": { "type": "HierObjectId", "redefines": true }
+  },
+  "required": ["uid"]
+}
+```
+
+`redefines` is a boolean, OPTIONAL, and valid on every kind of property definition ([§6.1](#sec-6-1) to [§6.4](#sec-6-4)) but not on the `items` of an array. `"redefines": false` is the same as omitting it.
+
+The keyword separates two intents that are different in a model: **declaring** a new property and **redefining** an inherited one. Hence:
+
+1. A property declared without `redefines` MUST NOT have the name of a property of the supertype's effective property set. Accidental name collisions stay load errors.
+2. A property declared with `"redefines": true` MUST have the name of a property of the supertype's effective property set. Otherwise it is a load error.
+3. The definition is complete, not a patch: it does not inherit keywords from the definition it redefines, and every keyword is checked against it by the rules below.
+
+**Substitutability.** The redefinition MUST only restrict the inherited definition: every value valid for the redefined property MUST also be valid for the inherited one. A loader MUST reject a redefinition that does not satisfy the following rules, with a load error. Each redefinition is compared with the effective definition of the nearest supertype that has the property, so a chain of redefinitions is checked one step at a time.
+
+| Kind | Rule |
+|------|------|
+| Kind of definition | The kind MUST NOT change: a primitive stays a primitive, a type reference stays a type reference, an array an array, an id reference an id reference. The only exception is `number`, which MAY be redefined as `integer`. |
+| Type reference (`type`) | The new type MUST be the inherited type or one of its subtypes. |
+| Id reference (`refType`) | The new `refType` MUST be the inherited one or one of its subtypes. |
+| `assumedType` | It MUST be kept as inherited, and MUST NOT be added if the inherited definition has none (both would change which instances are valid). |
+| String constraints | `minLength` MUST be present and not lower, `maxLength` present and not higher, if the inherited definition has them. `pattern` and `format`, if inherited, MUST be repeated unchanged. |
+| Numeric constraints | The lower and upper bounds MUST be at least as tight as the inherited ones (`minimum`, `exclusiveMinimum`, `maximum`, `exclusiveMaximum`). `multipleOf`, if inherited, MUST be present and a multiple of the inherited one. |
+| `enum` | If inherited, it MUST be present and a subset of the inherited one. |
+| Arrays | `minItems` MUST NOT be lower, `maxItems` (if inherited) MUST be present and not higher, `uniqueItems` (if inherited as `true`) MUST be `true`. The rules above apply to `items`. |
+| Requiredness | An optional property MAY become required by listing it in the type's `required` ([§5.6](#sec-5-6)). A required property cannot become optional: the effective required set is a union ([§5.6](#sec-5-6)). |
+
+`title` and `description` MAY differ.
+
+**Effect on validation.** An instance is validated against the effective property set of the type given by its discriminator. For a redefined property that set holds the redefinition, so the restriction applies to instances of the subtype and its own subtypes, in any position where they appear, and not to instances of the supertype or of its other subtypes. Sibling subtypes MAY redefine the same property in unrelated ways. Whether the discriminator is required for a value ([§7.2](#sec-7-2)) is decided from the redefined declared type.
+
+**Not covered.** A redefinition cannot rename a property or remove it.
 
 ---
 
@@ -1560,9 +1607,9 @@ This check is O(depth of hierarchy) and terminates because the hierarchy is acyc
 
 `effectivePropertySet(T)`:
 - If T has no supertype: T.properties
-- Else: effectivePropertySet(T.supertype) ∪ T.properties
+- Else: effectivePropertySet(T.supertype) overridden by T.properties
 
-The union is well-defined because [§5.5](#sec-5-5) prohibits a subtype from re-declaring a property already declared in any ancestor. This constraint is enforced at schema load time; the validator may assume no key collisions exist in the effective property set.
+A subtype can declare a property with the name of an inherited one only when it redefines it ([§6.5](#sec-6-5)); in that case the definition in T.properties replaces the inherited one. All other names are unique along the chain. This constraint is enforced at schema load time; the validator may assume that each name has one definition in the effective property set, and that a redefinition is valid for the inherited definition as well.
 
 <a id="sec-9-6"></a>
 ### 9.6 Validation Modes
@@ -1795,6 +1842,7 @@ Notes:
 - `unevaluatedProperties: false` is used (not `additionalProperties`) to correctly handle inherited properties.
 - The discriminator property is emitted as a `const` to enable discriminated-union tooling.
 - Inherited required fields are merged into the `required` array.
+- A redefined property ([§6.5](#sec-6-5)) is emitted in the `properties` of the subtype and the supertype's definition stays reachable through `allOf`. Both apply to the same value, which is exact because a redefinition only restricts the inherited definition. The emitted schema validates the same instances, but an invalid value can be reported by both schemas.
 - The discriminator is listed in `required` unless `T` is concrete and has no subtypes ([§7.2](#sec-7-2)); for such a type it is optional on embedded objects, and its `const` still checks it when present.
 - `$schema` and `$version` are declared on every entry (not required) so that a document root carrying them passes `unevaluatedProperties: false`; their `const` values are those of the schema document declaring `T`. JSON Schema validation therefore accepts them on embedded objects too, which OOJS rejects ([§8.14](#sec-8-14)).
 - Where `T` is used as the type of the document root, the root reference MUST require the discriminator and the declaration regardless, e.g. `{ "$ref": "#/$defs/T", "required": ["<discriminator>", "$schema", "$version"] }`.
