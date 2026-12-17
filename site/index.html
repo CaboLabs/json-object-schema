@@ -1963,6 +1963,11 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
       the two differ, for example that JSON Schema accepts <code>$schema</code> and <code>$version</code>
       on embedded objects, which OOJS rejects.
     </p>
+
+    <p class="body" style="margin-top:20px;">
+      Going the other way, <a href="/spec/oojs-spec#appendix-c">Appendix C</a> explains how to migrate
+      JSON Schemas that model polymorphic attributes with a fallback type to OOJS <code>assumedType</code>.
+    </p>
   </div>
 </section>
 
