@@ -1,0 +1,9 @@
+{
+  "title": "A value whose type may be omitted (OOJS assumedType, JSON Schema fallback)",
+  "covers": [
+    "assumedType",
+    "discriminator absent",
+    "discriminator present"
+  ],
+  "root": "Doc"
+}

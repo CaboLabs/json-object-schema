@@ -1,0 +1,81 @@
+[
+  {
+    "doc": {
+      "id": "o1"
+    },
+    "at": "/customer",
+    "why": "required embedded object missing"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customer": {
+        "name": "Ana"
+      }
+    },
+    "at": "/customer/address",
+    "why": "required property of the embedded object missing"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customer": {
+        "name": "",
+        "address": {
+          "street": "Main 1",
+          "city": "Lima",
+          "zip": "15001"
+        }
+      }
+    },
+    "at": "/customer/name",
+    "why": "empty name"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customer": {
+        "name": "Ana",
+        "address": {
+          "street": "S",
+          "city": "C",
+          "zip": "1"
+        }
+      }
+    },
+    "at": "/customer/address/zip",
+    "why": "zip does not match"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customer": {
+        "name": "Ana",
+        "address": {
+          "street": "Main 1",
+          "city": "Lima",
+          "zip": "15001"
+        }
+      },
+      "shipping": "here"
+    },
+    "at": "/shipping",
+    "why": "string where an object is expected"
+  },
+  {
+    "doc": {
+      "id": "o1",
+      "customer": {
+        "name": "Ana",
+        "address": {
+          "street": "Main 1",
+          "city": "Lima",
+          "zip": "15001",
+          "floor": 2
+        }
+      }
+    },
+    "at": "/customer/address/floor",
+    "why": "property not in the schema"
+  }
+]

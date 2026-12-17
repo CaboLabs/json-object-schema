@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/T0"
+          },
+          {
+            "$ref": "#/definitions/T1"
+          },
+          {
+            "$ref": "#/definitions/T2"
+          },
+          {
+            "$ref": "#/definitions/T3"
+          },
+          {
+            "$ref": "#/definitions/T4"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "shapes"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "T0": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T0"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T1": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T1"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T2": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T2"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T3": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T3"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T4": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T4"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/12-assumed-type",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Text": {
+      "properties": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "CodedText": {
+      "extends": "Text",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "Doc": {
+      "properties": {
+        "title": {
+          "type": "Text",
+          "assumedType": "Text"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "Text",
+            "assumedType": "Text"
+          }
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  }
+}

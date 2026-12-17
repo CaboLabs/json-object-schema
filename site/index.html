@@ -1703,10 +1703,18 @@
       <strong>Measured, one case study:</strong> validating openEHR RM 1.0.2 data with the openEHR JSON Schema and an
       equivalent OOJS schema, both in Java, gives the same results on 2,770 documents. Against networknt
       json-schema-validator 2.0.8, OOJS validated 1.7x to 3.9x faster, depending on the documents. Against the older
-      1.0.73 the ratios were much larger, because of a defect of that version that was fixed in 1.0.80. This schema
-      dispatches with <code>if</code>/<code>then</code> and the comparison uses one JSON Schema validator, so it does
-      not test the <code>oneOf</code> claim above.
+      1.0.73 the ratios were much larger, because of a defect of that version that was fixed in 1.0.80.
       <a href="render_md.php?md=../docs/benchmark-openehr-rm.md">Read the case study</a>.
+    </div>
+
+    <div class="insight" style="margin-top:16px;">
+      <strong>Measured, feature by feature:</strong> 15 small cases validated with three Java JSON Schema validators
+      (draft-07) and the OOJS Java implementation, after checking that all of them give the expected result on every
+      document. OOJS was faster than the fastest JSON Schema validator in 26 of 30 comparisons and slower in 4 (inheritance,
+      and some documents with id references and arrays of primitives). The largest difference is polymorphism: the time of
+      OOJS did not change from 3 to 50 subtypes on the invalid documents, while JSON Schema, with <code>oneOf</code> or with
+      <code>if</code>/<code>then</code>, took longer with more subtypes. Times are for small sets of documents on one machine.
+      <a href="render_md.php?md=../docs/benchmark-features.md">Read the results</a>.
     </div>
   </div>
 </section>

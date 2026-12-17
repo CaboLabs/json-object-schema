@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Ana",
+    "age": 31
+  },
+  {
+    "name": "Ben",
+    "age": 40,
+    "height": 1.82,
+    "active": true
+  },
+  {
+    "name": "Cy",
+    "age": 0,
+    "height": 2,
+    "active": false
+  }
+]

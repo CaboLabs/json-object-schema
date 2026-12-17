@@ -1,0 +1,8 @@
+{
+  "title": "Recursive nesting, valid documents of 5, 10, 20 and 40 levels",
+  "covers": [
+    "recursive type",
+    "depth"
+  ],
+  "root": "Node"
+}

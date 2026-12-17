@@ -1,0 +1,33 @@
+[
+  {
+    "title": {
+      "value": "plain"
+    }
+  },
+  {
+    "title": {
+      "_type": "Text",
+      "value": "typed"
+    }
+  },
+  {
+    "title": {
+      "_type": "CodedText",
+      "value": "coded",
+      "code": "C1"
+    },
+    "tags": [
+      {
+        "value": "a"
+      },
+      {
+        "_type": "CodedText",
+        "value": "b",
+        "code": "C2"
+      },
+      {
+        "value": "c"
+      }
+    ]
+  }
+]

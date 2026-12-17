@@ -1,0 +1,9 @@
+{
+  "title": "References by id",
+  "covers": [
+    "refType",
+    "array of ids"
+  ],
+  "root": "Order",
+  "note": "The OOJS refType names the type the id points to. JSON Schema cannot express that, it is a string."
+}

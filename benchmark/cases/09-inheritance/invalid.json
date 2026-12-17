@@ -1,0 +1,55 @@
+[
+  {
+    "doc": {
+      "displayName": "Ana",
+      "givenName": "Ana"
+    },
+    "at": "/id",
+    "why": "property required by the grandparent missing"
+  },
+  {
+    "doc": {
+      "id": "p1",
+      "givenName": "Ana"
+    },
+    "at": "/displayName",
+    "why": "property required by the parent missing"
+  },
+  {
+    "doc": {
+      "id": "p1",
+      "displayName": "A"
+    },
+    "at": "/givenName",
+    "why": "own required property missing"
+  },
+  {
+    "doc": {
+      "id": "",
+      "displayName": "A",
+      "givenName": "Ana"
+    },
+    "at": "/id",
+    "why": "inherited constraint: minLength"
+  },
+  {
+    "doc": {
+      "id": "p1",
+      "displayName": "A",
+      "givenName": "Ana",
+      "birthYear": 1800
+    },
+    "at": "/birthYear",
+    "why": "own constraint: minimum"
+  },
+  {
+    "doc": {
+      "id": "p1",
+      "displayName": "A",
+      "givenName": "Ana",
+      "extra": 1
+    },
+    "at": "/extra",
+    "why": "property not in the schema"
+  }
+]

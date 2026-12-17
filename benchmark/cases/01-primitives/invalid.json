@@ -1,0 +1,60 @@
+[
+  {
+    "doc": {
+      "age": 31
+    },
+    "at": "/name",
+    "why": "required property missing"
+  },
+  {
+    "doc": {
+      "name": "Ana",
+      "age": "31"
+    },
+    "at": "/age",
+    "why": "integer given as string"
+  },
+  {
+    "doc": {
+      "name": "Ana",
+      "age": 3.5
+    },
+    "at": "/age",
+    "why": "number with fraction where integer is expected"
+  },
+  {
+    "doc": {
+      "name": "Ana",
+      "age": 31,
+      "height": "tall"
+    },
+    "at": "/height",
+    "why": "number given as string"
+  },
+  {
+    "doc": {
+      "name": "Ana",
+      "age": 31,
+      "active": "yes"
+    },
+    "at": "/active",
+    "why": "boolean given as string"
+  },
+  {
+    "doc": {
+      "name": "Ana",
+      "age": 31,
+      "extra": 1
+    },
+    "at": "/extra",
+    "why": "property not in the schema"
+  },
+  {
+    "doc": {
+      "name": 7,
+      "age": 31
+    },
+    "at": "/name",
+    "why": "string given as number"
+  }
+]
