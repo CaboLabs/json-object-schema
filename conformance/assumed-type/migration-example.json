@@ -1,0 +1,169 @@
+[
+  {
+    "description": "the example of the migration appendix (spec Appendix C.1)",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/assumed-type-migration",
+      "$version": "1.0.0",
+      "types": {
+        "DV_TEXT": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "DV_CODED_TEXT": {
+          "extends": "DV_TEXT",
+          "properties": {
+            "defining_code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "defining_code"
+          ]
+        },
+        "DV_DATE": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "LOCATABLE": {
+          "abstract": true,
+          "properties": {
+            "name": {
+              "type": "DV_TEXT",
+              "assumedType": "DV_TEXT"
+            }
+          }
+        },
+        "COMPOSITION": {
+          "extends": "LOCATABLE"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a plain text without _type",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "a plain text with _type",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "_type": "DV_TEXT",
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "a coded text with _type",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "_type": "DV_CODED_TEXT",
+            "value": "a",
+            "defining_code": "x"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "a coded text that lost its _type is validated as DV_TEXT",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "value": "a",
+            "defining_code": "x"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/name/defining_code"
+          }
+        ]
+      },
+      {
+        "description": "a type that is not DV_TEXT or a subtype",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "_type": "DV_DATE",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/name/_type"
+          }
+        ]
+      },
+      {
+        "description": "a coded text without its required attribute",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {
+            "_type": "DV_CODED_TEXT",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      },
+      {
+        "description": "an empty value",
+        "type": "COMPOSITION",
+        "instance": {
+          "$schema": "https://oojs.test/assumed-type-migration",
+          "$version": "1.0.0",
+          "_type": "COMPOSITION",
+          "name": {}
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/name"
+          }
+        ]
+      }
+    ]
+  }
+]

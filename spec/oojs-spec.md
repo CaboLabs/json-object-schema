@@ -46,6 +46,8 @@ This document specifies the Object-Oriented JSON Schema (OOJS) language, version
 
 [Appendix B — Implementation Rules (Normative)](#appendix-b)
 
+[Appendix C — Migrating from JSON Schema (Informative)](#appendix-c)
+
 ---
 
 <a id="sec-1"></a>
@@ -503,6 +505,8 @@ Validation rules:
 2. A validator MUST NOT try any other type, whether the value is valid as the assumed type or not.
 3. If the discriminator is present, including with the value `null`, `assumedType` has no effect.
 4. `assumedType` applies only to values of the property that declares it. It is inherited with the property, and does not apply to other properties of the same declared type, including properties nested in the value.
+
+`assumedType` corresponds to the fallback type rule used in JSON Schemas for polymorphic attributes; see [Appendix C](#appendix-c) for examples on both sides.
 
 > **Note**: a producer that means another type and omits the discriminator has produced data with a different meaning, or invalid data. For example, a `CodedText` written without `_type` in the property above is a `Text` with an undeclared property `code`: rejected in closed-world mode, and accepted with `code` ignored in open-world mode. Detecting this is outside the scope of validation.
 
@@ -1837,7 +1841,7 @@ A property `"type": "ClinicalEntry"` (where `ClinicalEntry` has concrete subtype
 
 The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
 
-A property with `"assumedType": "A"` additionally accepts values without the discriminator. The emitted schema MUST apply the constraints of `A`, without requiring the discriminator, to such values, e.g. with `if`/`then`/`else` on the presence of the discriminator, and MUST apply the `oneOf` only to values that have it.
+A property with `"assumedType": "A"` additionally accepts values without the discriminator; this is the fallback type pattern of JSON Schemas ([Appendix C](#appendix-c)). The emitted schema MUST apply the constraints of `A`, without requiring the discriminator, to such values, e.g. with `if`/`then`/`else` on the presence of the discriminator, and MUST apply the `oneOf` only to values that have it.
 
 Processors targeting OpenAPI 3.x tooling MAY additionally emit a `discriminator` object as a hint for tooling that supports it:
 
@@ -2031,3 +2035,100 @@ Data created for a version of a schema MUST be validated against that version an
 A processor MUST provide a way to unload a schema from the registry. Unloading removes the whole schema, with all its files.
 
 An application that wants to use a new version of a schema, and only that version, unloads the previous version. An application that needs to keep validating data created for both versions keeps both loaded.
+
+---
+
+<a id="appendix-c"></a>
+## Appendix C — Migrating from JSON Schema (Informative)
+
+<a id="sec-c-1"></a>
+### C.1 The fallback type rule and `assumedType`
+
+JSON Schemas that describe polymorphic data often use a **fallback type**: an attribute accepts values of several types, selected by a discriminator member such as `_type`, and a value that has no discriminator is validated as one of those types. `assumedType` ([§6.2.1](#sec-6-2-1)) is the OOJS equivalent. It exists so that producers do not have to write the discriminator on values that are, nearly always, of one type.
+
+The example is the `name` attribute of the openEHR Reference Model: a `DV_TEXT` or its subtype `DV_CODED_TEXT`, where almost all values are plain `DV_TEXT`.
+
+**JSON Schema** (draft-07; the keywords are the same in 2020-12). The first part restricts the discriminator values, each `if` dispatches on one value, and the last `if` is the fallback:
+
+```json
+"COMPOSITION": {
+  "type": "object",
+  "properties": {
+    "name": {
+      "allOf": [
+        { "properties": { "_type": { "type": "string", "enum": ["DV_TEXT", "DV_CODED_TEXT"] } } },
+        { "if":   { "properties": { "_type": { "const": "DV_TEXT" } }, "required": ["_type"] },
+          "then": { "$ref": "#/definitions/DV_TEXT" } },
+        { "if":   { "properties": { "_type": { "const": "DV_CODED_TEXT" } }, "required": ["_type"] },
+          "then": { "$ref": "#/definitions/DV_CODED_TEXT" } },
+        { "if":   { "not": { "required": ["_type"] } },
+          "then": { "$ref": "#/definitions/DV_TEXT" } }
+      ]
+    }
+  }
+}
+```
+
+**OOJS**. The subtype relation is declared once, with `extends`, and `assumedType` replaces the three `if`s and the `enum`:
+
+```json
+"DV_TEXT": {
+  "properties": { "value": { "type": "string" } },
+  "required": ["value"]
+},
+"DV_CODED_TEXT": {
+  "extends": "DV_TEXT",
+  "properties": { "defining_code": { "type": "string" } },
+  "required": ["defining_code"]
+},
+"LOCATABLE": {
+  "abstract": true,
+  "properties": { "name": { "type": "DV_TEXT", "assumedType": "DV_TEXT" } }
+},
+"COMPOSITION": { "extends": "LOCATABLE" }
+```
+
+The fallback branch corresponds to `assumedType`, and the other parts to what OOJS does for every type reference: `type` and `extends` give the allowed types, and the discriminator selects among them ([§7.5](#sec-7-5)).
+
+| JSON Schema | OOJS |
+|---|---|
+| `enum` of the allowed `_type` values | the declared `type` and its subtypes |
+| `if` / `then` for each allowed value | dispatch on the discriminator |
+| `if: { not: { required: ["_type"] } }`, `then: { $ref: X }` | `"assumedType": "X"` |
+| repeated in every attribute that uses it | declared on the property; inherited with it |
+
+The same values on both sides. `name` is the value validated, in an instance of `COMPOSITION` in both cases:
+
+| `name` | JSON Schema | OOJS |
+|---|---|---|
+| `{ "value": "a" }` | valid, as `DV_TEXT` | valid, as `DV_TEXT` |
+| `{ "_type": "DV_TEXT", "value": "a" }` | valid | valid |
+| `{ "_type": "DV_CODED_TEXT", "value": "a", "defining_code": "x" }` | valid, as `DV_CODED_TEXT` | valid, as `DV_CODED_TEXT` |
+| `{ "value": "a", "defining_code": "x" }` (a coded text that lost its `_type`) | `additionalProperties` error: validated as `DV_TEXT` | `ADDITIONAL_PROPERTY` at `/name/defining_code`: validated as `DV_TEXT` |
+| `{ "_type": "DV_DATE", "value": "a" }` | `enum` error at `name._type` | `TYPE_MISMATCH` at `/name/_type` (`UNKNOWN_TYPE` if the schema has no type `DV_DATE`) |
+| `{ "_type": "DV_CODED_TEXT", "value": "a" }` | `required` error: `defining_code` | `MISSING_REQUIRED`, `defining_code` at `/name` |
+| `{}` | `required` error: `value` | `MISSING_REQUIRED`, `value` at `/name` |
+
+The OOJS results are checked by the conformance tests (`conformance/assumed-type/migration-example.json`). In both languages the value without discriminator is validated as the fallback or assumed type and nothing else. A value of another type that omits the discriminator is not detected as such, only as a value that does not fit the assumed type (fourth row), or, in open-world mode, accepted with the extra members ignored.
+
+<a id="sec-c-2"></a>
+### C.2 Differences to know when migrating
+
+1. **Declared once.** In JSON Schema the fallback is written in every attribute. In OOJS it is part of the property, and it is inherited, so it can be written on the supertype that declares the attribute, as `LOCATABLE.name` above, and applies to all its subtypes. Properties that are identical in all the subtypes of a type can be moved to it; that is how the openEHR RM JSON Schema, which has 55 `DV_TEXT` attributes with the fallback, needs only 14 `assumedType` declarations in OOJS.
+2. **No fallback means the discriminator is required.** OOJS reports `MISSING_DISCRIMINATOR` for a value without discriminator wherever there is no `assumedType` (and the declared type has subtypes). In JSON Schema, a polymorphic attribute without a fallback branch accepts such a value **without validating it**: no `if` applies, so nothing is checked. A schema can be stricter than it looks to its authors after migration; data that passed only because it was not validated now fails.
+3. **The `required` inside the `if`.** In the JSON Schema above, `"required": ["_type"]` in each dispatching `if` is essential: without it, a value without `_type` makes every `if` true, and the value must then satisfy all the types at once. This does not exist in OOJS, where dispatch is not a list of conditions.
+4. **A fallback to the only allowed type is not needed.** If the JSON Schema allows a single type for the attribute, with or without the fallback, the OOJS property needs no `assumedType`: the discriminator can already be omitted where the declared type has no subtypes ([§7.2](#sec-7-2)). `assumedType` on such a property is a load error.
+5. **The fallback type is checked.** In JSON Schema the fallback can name any type, including one that the `enum` does not allow. In OOJS `assumedType` must be concrete, and be the declared type or one of its subtypes, or the schema is rejected when it is loaded.
+6. **Errors.** JSON Schema validators report errors from the branches that were tried, in a form that depends on the validator. OOJS validates the value as exactly one type and reports only its errors, with the codes of [§9.7](#sec-9-7) and a JSON Pointer path.
+
+<a id="sec-c-3"></a>
+### C.3 Steps
+
+For each attribute of the JSON Schema that dispatches on a discriminator:
+
+1. Find the types it allows (the `enum`, or the `if`s). The OOJS `type` of the property is the common supertype of those types, which may be one of them or an abstract type that groups them.
+2. If there is a fallback branch (`if` with `not` / `required`, `then` with a `$ref`), set `assumedType` to the type of that `$ref`. If the allowed set has a single type, skip this step.
+3. If there is no fallback branch, add nothing: the discriminator is required, see point 2 of [C.2](#sec-c-2).
+4. Where several attributes of the same type declare the same `type` and `assumedType`, declare the property once on their common supertype.
+
+Going the other way, a Compatible Processor ([§13](#sec-13)) emits the fallback branch for each property that declares `assumedType` ([§13.4](#sec-13-4)).
