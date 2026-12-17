@@ -1,0 +1,24 @@
+# .htaccess for the document root (public/) of the OOJS website.
+# Needs: Apache with mod_rewrite, and AllowOverride FileInfo Options Indexes (or All).
+
+Options +SymLinksIfOwnerMatch -Indexes -MultiViews
+DirectoryIndex index.html index.php
+
+RewriteEngine On
+RewriteBase /
+
+# The home page is site/index.html. A redirect (not an internal rewrite) is used because
+# the page and render_md.php link to ../spec/, ../js/src/ and other folders relative to
+# site/, so the browser has to be at /site/ for those paths to resolve.
+# Use R=301 once everything works: browsers cache 301s.
+RewriteRule ^/?$ /site/ [R=302,L]
+
+# render_md.php shows any file it is asked for, so it is only allowed to show Markdown.
+RewriteCond %{QUERY_STRING} (^|&)md=[^&]*(&|$)
+RewriteCond %{QUERY_STRING} !(^|&)md=[^&]*\.md(&|$) [NC]
+RewriteRule ^site/render_md\.php$ - [F]
+
+# Not needed by the website.
+<FilesMatch "^\.(git|htaccess)">
+    Require all denied
+</FilesMatch>
