@@ -10,6 +10,7 @@ One directory per feature, containing JSON files:
 |-----------|---------|------|
 | `assumed-type/` | `assumedType` on type reference properties | §6.2.1 |
 | `redefinition/` | `redefines`: narrowing an inherited property in a subtype | §6.5 |
+| `inheritance/` | instances of subtypes: inherited properties and required, polymorphic values, abstract types, custom discriminators, open world | §7, §8 |
 | `meta-schema/` | property definitions the meta-schema must accept or reject (not validator tests: a different format, see below) | §6 |
 
 ## Format
@@ -62,6 +63,10 @@ The Java runner is [`ConformanceTest.java`](../java/src/test/java/org/oojs/Confo
 cd java
 ./gradlew test --tests '*ConformanceTest'
 ```
+
+## Testing a JSON Schema emitter
+
+The `type`/`instance` tests can also check the JSON Schema produced by an emitter ([§13](../spec/oojs-spec.md#sec-13)): emit the schema of the group, validate the `instance` against the entry of `type` (with the root requirements of §13.2), and compare only validity with `errors`: empty means the emitted schema MUST accept the instance, non-empty means it MUST reject it. Error codes and paths are not compared. The `graph` tests have no JSON Schema equivalent and are skipped.
 
 ## Meta-schema fixtures
 

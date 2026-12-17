@@ -1855,7 +1855,7 @@ A Compatible Processor:
 <a id="sec-12-2"></a>
 ### 12.2 Conformance Test Suite
 
-Implementations MUST pass the official OOJS conformance test suite. It is published in the `conformance/` directory of the specification's repository, as language-independent JSON fixtures; `conformance/README.md` describes their format and how to run them. The suite currently covers `assumedType` ([§6.2.1](#sec-6-2-1)). The complete suite will include:
+Implementations MUST pass the official OOJS conformance test suite. It is published in the `conformance/` directory of the specification's repository, as language-independent JSON fixtures; `conformance/README.md` describes their format and how to run them. The suite currently covers `assumedType` ([§6.2.1](#sec-6-2-1)), property redefinition ([§6.5](#sec-6-5)) and instances of subtypes (`inheritance/`). The fixtures can also be used to test the JSON Schema mapping ([§13.2](#sec-13-2)). The complete suite will include:
 - Schema load tests (valid schemas, invalid schemas, error detection)
 - Instance validation tests (valid instances, each error code triggered)
 - Package loading, import and reference tests
@@ -1884,44 +1884,105 @@ JSON Schema has no notion of a schema version or of instance metadata ([§1.1](#
 ```
 
 <a id="sec-13-2"></a>
-### 13.2 Type Definition → `$defs` Entry
+### 13.2 Type Definition → `$defs` Entries
+
+Each type `T` is emitted as **two** `$defs` entries:
+
+- the **body** entry `T$body`, which holds the properties and constraints of `T` and nothing that depends on the instance being of exactly type `T`. Subtypes reference it to inherit from `T`.
+- the **instance** entry `T`, which is what property references and the document root use. It applies the body, and adds the checks that only hold for an instance whose own type is `T`: the discriminator and the closed-world check.
+
+`$` cannot occur in a type name ([§11.1](#sec-11-1)), so `T$body` cannot collide with another type. A type of a package is emitted under its qualified name (`<package>.T`).
+
+The split is needed because the checks of the instance entry cannot be inherited. A subtype instance carries the discriminator value of the subtype, not that of its supertype, and a `unevaluatedProperties: false` inside the supertype's entry does not see the properties declared by the subtype. Applying the supertype's *body* to a subtype instance has neither problem.
 
 For each type `T`:
 
 ```json
-"T": {
+"T$body": {
   "type": "object",
   "title": "<T.title>",
   "description": "<T.description>",
   "properties": {
-    "<discriminator>": { "type": "string", "const": "<T.discriminatorValue>" },
-    "$schema":  { "const": "<oojs.$id>" },
-    "$version": { "const": "<oojs.$version>" },
     <own properties of T>
   },
-  "required": [ "<discriminator>", <effective required set of T> ],   // see note on the discriminator below
-  "unevaluatedProperties": false,
-  "allOf": [ { "$ref": "#/$defs/<T.supertype>" } ]   // omit if no supertype
+  "required": [ <own required properties of T> ],   // omit if empty
+  "allOf": [ { "$ref": "#/$defs/<T.supertype>$body" } ]   // omit if no supertype
+},
+
+"T": {
+  "$ref": "#/$defs/T$body",
+  "properties": {
+    "<discriminator>": { "type": "string", "const": "<T.discriminatorValue>" },
+    "$schema":  { "const": "<oojs.$id>" },
+    "$version": { "const": "<oojs.$version>" }
+  },
+  "required": [ "<discriminator>" ],                // see note on the discriminator below
+  "unevaluatedProperties": false                   // omit in open-world mode
 }
 ```
 
 Notes:
-- `unevaluatedProperties: false` is used (not `additionalProperties`) to correctly handle inherited properties.
+- Inheritance is expressed only in the body entries: a body references the body of its supertype, never the instance entry. The properties and the required properties of the supertypes therefore apply to a subtype instance through `allOf`, and the effective required set of a type is the union of the `required` arrays of its body and the bodies of its supertypes.
+- `unevaluatedProperties: false` is used (not `additionalProperties`) because the properties of an instance are declared by the body and by the bodies of the supertypes, which are applied through `$ref` and `allOf`, and `unevaluatedProperties` takes them all into account. It is on the instance entry only. In open-world mode ([§8.5](#sec-8-5)) it is omitted.
 - The discriminator property is emitted as a `const` to enable discriminated-union tooling.
-- Inherited required fields are merged into the `required` array.
-- A redefined property ([§6.5](#sec-6-5)) is emitted in the `properties` of the subtype and the supertype's definition stays reachable through `allOf`. Both apply to the same value, which is exact because a redefinition only restricts the inherited definition. The emitted schema validates the same instances, but an invalid value can be reported by both schemas.
-- The discriminator is listed in `required` unless `T` is concrete and has no subtypes ([§7.2](#sec-7-2)); for such a type it is optional on embedded objects, and its `const` still checks it when present.
-- `$schema` and `$version` are declared on every entry (not required) so that a document root carrying them passes `unevaluatedProperties: false`; their `const` values are those of the schema document declaring `T`. JSON Schema validation therefore accepts them on embedded objects too, which OOJS rejects ([§8.14](#sec-8-14)).
+- A redefined property ([§6.5](#sec-6-5)) is emitted in the `properties` of the body of the subtype, and the definition of the supertype stays reachable through `allOf`. Both apply to the same value, which is exact because a redefinition only restricts the inherited definition. The emitted schema validates the same instances, but an invalid value can be reported by both schemas.
+- The discriminator is listed in `required` unless `T` is concrete and has no subtypes ([§7.2](#sec-7-2)); for such a type it is optional on embedded objects, and its `const` still checks it when present. Where the instance entry of such a type is used as one alternative of a `oneOf` ([§13.4](#sec-13-4)), the discriminator is required there.
+- `$schema` and `$version` are declared on every instance entry (not required) so that a document root carrying them passes `unevaluatedProperties: false`; their `const` values are those of the schema document declaring `T`. JSON Schema validation therefore accepts them on embedded objects too, which OOJS rejects ([§8.14](#sec-8-14)).
 - Where `T` is used as the type of the document root, the root reference MUST require the discriminator and the declaration regardless, e.g. `{ "$ref": "#/$defs/T", "required": ["<discriminator>", "$schema", "$version"] }`.
+
+Example. `CodedText` extends `Text`:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Text$body": {
+      "type": "object",
+      "properties": { "value": { "type": "string" } },
+      "required": [ "value" ]
+    },
+    "Text": {
+      "$ref": "#/$defs/Text$body",
+      "properties": {
+        "_type": { "type": "string", "const": "Text" },
+        "$schema": { "const": "https://example.org/schema" },
+        "$version": { "const": "1.0.0" }
+      },
+      "required": [ "_type" ],
+      "unevaluatedProperties": false
+    },
+    "CodedText$body": {
+      "type": "object",
+      "properties": { "code": { "type": "string" } },
+      "allOf": [ { "$ref": "#/$defs/Text$body" } ]
+    },
+    "CodedText": {
+      "$ref": "#/$defs/CodedText$body",
+      "properties": {
+        "_type": { "type": "string", "const": "CodedText" },
+        "$schema": { "const": "https://example.org/schema" },
+        "$version": { "const": "1.0.0" }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "$ref": "#/$defs/CodedText",
+  "required": [ "_type", "$schema", "$version" ]
+}
+```
+
+This schema accepts `{ "$schema": "https://example.org/schema", "$version": "1.0.0", "_type": "CodedText", "value": "a", "code": "1" }`: `value` comes from `Text$body`, `code` from `CodedText$body`, and `_type` matches the `const` of `CodedText`. It rejects the same instance with `"_type": "Text"` (the property `code` is not declared by `Text`) and rejects `{ ..., "_type": "CodedText", "code": "1" }` (`value` is required by `Text$body`).
+
+The conformance fixtures ([§12.2](#sec-12-2), `conformance/inheritance/`) can be run against an emitted schema as well as against a validator: an instance that a fixture expects to be valid MUST be accepted by the emitted JSON Schema, and one that it expects to be invalid MUST be rejected. The error codes and paths of the fixtures have no JSON Schema equivalent and are not compared.
 
 <a id="sec-13-3"></a>
 ### 13.3 Abstract Types
 
-Abstract types are marked with a JSON Schema `if`/`then` pattern that rejects instances whose discriminator equals the abstract type's own value:
+The instance entry of an abstract type carries a guard, a JSON Schema `if`/`then` pattern that rejects instances whose discriminator equals the abstract type's own value:
 
 ```json
 "ClinicalEntry": {
-  "type": "object",
+  "$ref": "#/$defs/ClinicalEntry$body",
   "if": {
     "properties": { "_type": { "const": "ClinicalEntry" } },
     "required": ["_type"]
@@ -1933,6 +1994,8 @@ Abstract types are marked with a JSON Schema `if`/`then` pattern that rejects in
 
 In this pattern, `"not": {}` always fails (since `{}` always validates to true), causing any instance that claims `_type: "ClinicalEntry"` to be rejected. An `else` branch is not needed — instances that do not match the `if` condition are not affected by the `then`.
 
+The guard is on the instance entry, not on the body entry, so the subtypes, which reference the body, are not affected by it.
+
 Alternatively, processors MAY omit the abstract guard in the generated schema and rely on discriminated-union routing to never route to the abstract type directly. This is semantically equivalent when all subtypes are enumerated.
 
 <a id="sec-13-4"></a>
@@ -1943,16 +2006,26 @@ A property `"type": "ClinicalEntry"` (where `ClinicalEntry` has concrete subtype
 ```json
 {
   "oneOf": [
-    { "$ref": "#/$defs/Observation" },
-    { "$ref": "#/$defs/Diagnosis" },
-    { "$ref": "#/$defs/Procedure" }
+    { "$ref": "#/$defs/Observation", "required": [ "_type" ] },
+    { "$ref": "#/$defs/Diagnosis",   "required": [ "_type" ] },
+    { "$ref": "#/$defs/Procedure",   "required": [ "_type" ] }
   ]
 }
 ```
 
-The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
+Each alternative is the instance entry ([§13.2](#sec-13-2)) of a concrete subtype, and requires the discriminator even when the instance entry does not (a concrete type without subtypes), because the discriminator is what selects the alternative ([§7.2](#sec-7-2)). The `oneOf` list includes all concrete subtypes of `ClinicalEntry` known at generation time (and `ClinicalEntry` itself when it is concrete). A property whose declared type is concrete and has no subtypes is not polymorphic and maps to a plain `{ "$ref": "#/$defs/<T>" }`. The emitted JSON Schema is valid for the closed set of schemas loaded when the Compatible Processor runs; adding new subtypes in a later schema load requires re-generating the JSON Schema output.
 
-A property with `"assumedType": "A"` additionally accepts values without the discriminator; this is the fallback type pattern of JSON Schemas ([Appendix C](#appendix-c)). The emitted schema MUST apply the constraints of `A`, without requiring the discriminator, to such values, e.g. with `if`/`then`/`else` on the presence of the discriminator, and MUST apply the `oneOf` only to values that have it.
+A property with `"assumedType": "A"` additionally accepts values without the discriminator; this is the fallback type pattern of JSON Schemas ([Appendix C](#appendix-c)). The emitted schema MUST apply the constraints of `A`, without requiring the discriminator, to such values, and MUST apply the `oneOf` only to values that have it, e.g. with `if`/`then`/`else` on the presence of the discriminator. The `else` branch references the body entry of `A`, and adds `unevaluatedProperties: false` in closed-world mode:
+
+```json
+{
+  "if": { "type": "object", "required": [ "_type" ] },
+  "then": { "oneOf": [ ... ] },
+  "else": { "$ref": "#/$defs/A$body", "unevaluatedProperties": false }
+}
+```
+
+A value whose discriminator is present, including with the value `null`, takes the `then` branch ([§6.2.1](#sec-6-2-1)).
 
 Processors targeting OpenAPI 3.x tooling MAY additionally emit a `discriminator` object as a hint for tooling that supports it:
 
