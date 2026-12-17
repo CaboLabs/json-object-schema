@@ -1,0 +1,795 @@
+[
+  {
+    "description": "instances of a subtype, depth 3",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/inheritance",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "TermText": {
+          "extends": "CodedText",
+          "properties": {
+            "terminology": {
+              "type": "string"
+            }
+          }
+        },
+        "Other": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "supertype instance",
+        "type": "Text",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Text",
+          "value": "a"
+        },
+        "errors": []
+      },
+      {
+        "description": "subtype instance with inherited and own properties",
+        "type": "CodedText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "CodedText",
+          "value": "a",
+          "code": "1"
+        },
+        "errors": []
+      },
+      {
+        "description": "depth 3 instance with properties of every level",
+        "type": "TermText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "TermText",
+          "value": "a",
+          "code": "1",
+          "terminology": "T"
+        },
+        "errors": []
+      },
+      {
+        "description": "depth 3 instance without optional own property",
+        "type": "TermText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "TermText",
+          "value": "a",
+          "code": "1"
+        },
+        "errors": []
+      },
+      {
+        "description": "inherited required property missing",
+        "type": "CodedText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "CodedText",
+          "code": "1"
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": ""
+          }
+        ]
+      },
+      {
+        "description": "required property of the middle type missing",
+        "type": "TermText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "TermText",
+          "value": "a"
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": ""
+          }
+        ]
+      },
+      {
+        "description": "inherited property with a wrong type",
+        "type": "CodedText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "CodedText",
+          "value": 1,
+          "code": "1"
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/value"
+          }
+        ]
+      },
+      {
+        "description": "undeclared property on a subtype",
+        "type": "CodedText",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "CodedText",
+          "value": "a",
+          "code": "1",
+          "extra": 1
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/extra"
+          }
+        ]
+      },
+      {
+        "description": "property of a subtype on the supertype",
+        "type": "Text",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Text",
+          "value": "a",
+          "code": "1"
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/code"
+          }
+        ]
+      },
+      {
+        "description": "property of a sibling type",
+        "type": "Other",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Other",
+          "value": "a",
+          "code": "1"
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/code"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "polymorphic embedded values: a subtype is valid wherever its supertype is declared",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/inheritance",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Holder": {
+          "properties": {
+            "item": {
+              "type": "Text"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "Text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "embedded supertype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "Text",
+            "value": "a"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "embedded subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "CodedText",
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "subtype in an array",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "items": [
+            {
+              "_type": "Text",
+              "value": "a"
+            },
+            {
+              "_type": "CodedText",
+              "value": "a",
+              "code": "1"
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "embedded subtype without its required property",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "CodedText",
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/item"
+          }
+        ]
+      },
+      {
+        "description": "embedded subtype with an undeclared property",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "CodedText",
+            "value": "a",
+            "code": "1",
+            "x": 1
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/item/x"
+          }
+        ]
+      },
+      {
+        "description": "embedded supertype with a property of the subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "Text",
+            "value": "a",
+            "code": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/item/code"
+          }
+        ]
+      },
+      {
+        "description": "embedded value without discriminator, declared type has subtypes",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "value": "a"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_DISCRIMINATOR",
+            "path": "/item"
+          }
+        ]
+      },
+      {
+        "description": "embedded value of a type that is not a subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "Holder"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/item/_type"
+          }
+        ]
+      },
+      {
+        "description": "embedded value of an unknown type",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "Nope"
+          }
+        },
+        "errors": [
+          {
+            "code": "UNKNOWN_TYPE",
+            "path": "/item/_type"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "abstract supertype with concrete subtypes",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/inheritance",
+      "$version": "1.0.0",
+      "types": {
+        "Entry": {
+          "abstract": true,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "Observation": {
+          "extends": "Entry",
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        "Diagnosis": {
+          "extends": "Entry",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          }
+        },
+        "Record": {
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "Entry"
+              }
+            },
+            "first": {
+              "type": "Entry"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "each concrete subtype is accepted",
+        "type": "Record",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Record",
+          "entries": [
+            {
+              "_type": "Observation",
+              "id": "1",
+              "value": 1.5
+            },
+            {
+              "_type": "Diagnosis",
+              "id": "2",
+              "code": "A"
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "property of the abstract type is required in a subtype",
+        "type": "Record",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Record",
+          "first": {
+            "_type": "Observation",
+            "value": 1
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/first"
+          }
+        ]
+      },
+      {
+        "description": "property of a sibling is rejected",
+        "type": "Record",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Record",
+          "first": {
+            "_type": "Observation",
+            "id": "1",
+            "code": "A"
+          }
+        },
+        "errors": [
+          {
+            "code": "ADDITIONAL_PROPERTY",
+            "path": "/first/code"
+          }
+        ]
+      },
+      {
+        "description": "abstract type instantiated",
+        "type": "Record",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Record",
+          "first": {
+            "_type": "Entry",
+            "id": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "ABSTRACT_TYPE",
+            "path": "/first/_type"
+          }
+        ]
+      },
+      {
+        "description": "subtype of an abstract type as the document root",
+        "type": "Observation",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Observation",
+          "id": "1",
+          "value": 2
+        },
+        "errors": []
+      },
+      {
+        "description": "abstract type as the document root",
+        "type": "Entry",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Entry",
+          "id": "1"
+        },
+        "errors": [
+          {
+            "code": "ABSTRACT_TYPE",
+            "path": "/_type"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "leaf type without discriminator, and custom discriminator values",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/inheritance",
+      "$version": "1.0.0",
+      "types": {
+        "Quantity": {
+          "properties": {
+            "magnitude": {
+              "type": "number"
+            }
+          }
+        },
+        "Holder": {
+          "properties": {
+            "q": {
+              "type": "Quantity"
+            }
+          }
+        },
+        "Base": {
+          "discriminatorValue": "base",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        },
+        "Derived": {
+          "extends": "Base",
+          "discriminatorValue": "derived",
+          "properties": {
+            "b": {
+              "type": "string"
+            }
+          }
+        },
+        "BHolder": {
+          "properties": {
+            "x": {
+              "type": "Base"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "concrete type without subtypes: discriminator optional",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "q": {
+            "magnitude": 1
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "concrete type without subtypes: discriminator present",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "q": {
+            "_type": "Quantity",
+            "magnitude": 1
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "concrete type without subtypes: discriminator of another type",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "q": {
+            "_type": "Holder"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/q/_type"
+          }
+        ]
+      },
+      {
+        "description": "custom discriminator value of a subtype",
+        "type": "BHolder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "BHolder",
+          "x": {
+            "_type": "derived",
+            "a": "1",
+            "b": "2"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "custom discriminator value of the supertype",
+        "type": "BHolder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "BHolder",
+          "x": {
+            "_type": "base",
+            "a": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "type name used instead of the discriminator value",
+        "type": "BHolder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "BHolder",
+          "x": {
+            "_type": "Derived",
+            "a": "1",
+            "b": "2"
+          }
+        },
+        "errors": [
+          {
+            "code": "UNKNOWN_TYPE",
+            "path": "/x/_type"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "open world: undeclared properties are ignored on subtypes",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/inheritance",
+      "$version": "1.0.0",
+      "types": {
+        "Text": {
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "CodedText": {
+          "extends": "Text",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "Holder": {
+          "properties": {
+            "item": {
+              "type": "Text"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "Text"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "tests": [
+      {
+        "description": "undeclared property on an embedded subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "CodedText",
+            "value": "a",
+            "code": "1",
+            "x": 1
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "inherited required property still applies",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/inheritance",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "item": {
+            "_type": "CodedText",
+            "code": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/item"
+          }
+        ]
+      }
+    ]
+  }
+]
