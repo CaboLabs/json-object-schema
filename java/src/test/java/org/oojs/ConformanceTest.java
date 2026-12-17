@@ -32,7 +32,10 @@ class ConformanceTest {
     List<DynamicNode> conformance() throws IOException {
         List<Path> files;
         try (Stream<Path> paths = Files.walk(ROOT)) {
-            files = paths.filter(p -> p.toString().endsWith(".json")).sorted().collect(Collectors.toList());
+            // meta-schema/ holds fixtures for the meta-schema, run by MetaSchemaTest
+            files = paths.filter(p -> p.toString().endsWith(".json"))
+                    .filter(p -> !ROOT.relativize(p).startsWith("meta-schema"))
+                    .sorted().collect(Collectors.toList());
         }
         assertFalse(files.isEmpty(), "no conformance fixtures found in " + ROOT.toAbsolutePath());
         List<DynamicNode> nodes = new ArrayList<>();

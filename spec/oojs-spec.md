@@ -559,7 +559,11 @@ The `items` object MAY be an `IdRefProperty` (see [§6.4](#sec-6-4)), in which c
 }
 ```
 
-An `IdRefProperty` declares a **typed horizontal reference**: the property value in a JSON instance is a string identifier that refers to an instance of `<TypeName>` stored outside the current document (or elsewhere in a graph document). The schema records the target type explicitly; the validator checks the string value but does NOT validate the referenced object.
+An `IdRefProperty` declares a **typed horizontal reference**: the property value in a JSON instance is a string, an identifier or a URI, that refers to an instance of `<TypeName>`. The referenced instance is not part of the value, and OOJS does not say where it is: it can be in another document, in a database, or in another system. The schema records the target type explicitly. `refType` appears only in the schema; the instance holds just the string.
+
+**What is validated, and what is not.** A validator checks that the value is a string, and the string constraints below. It does NOT check that the string identifies anything, that the referenced instance exists, or that it is an instance of `<TypeName>` (or of one of its subtypes). It does not follow the reference. Referential integrity and the type of the referenced instance are the responsibility of the application that resolves the reference. For the schema, `<TypeName>` states the intended target type, which tools can use (documentation, code generation, [§13](#sec-13)), and which the application can check when it resolves the reference.
+
+This is different from a reference inside a graph document ([§8.12](#sec-8-12)), which is written as `{ "$ref-id": "..." }` on a property declared with `type`, and which the validator resolves against the objects of the same document.
 
 `<TypeName>` follows the same resolution rules as `type` in [§6.2](#sec-6-2):
 - A name declared in the current schema: `"Car"`
@@ -567,7 +571,13 @@ An `IdRefProperty` declares a **typed horizontal reference**: the property value
 
 The target type MUST exist in the same schema. Unresolved `refType` references are reported as load errors, exactly like unresolved `type` references (see [§10.2](#sec-10-2) step 5).
 
-**String constraints** from [§6.1.1](#sec-6-1-1) (`minLength`, `maxLength`, `pattern`) MAY be applied to constrain the format of the ID string. `enum` is intentionally excluded — individual ID values are application data, not schema-level constants.
+**String constraints** from [§6.1.1](#sec-6-1-1) (`minLength`, `maxLength`, `pattern`) MAY be applied to constrain the format of the ID string. They are the only means the schema has to restrict what a reference looks like. For example, a reference that is a URI of a resource of another system:
+
+```json
+"subject": { "refType": "Patient", "pattern": "^https?://" }
+```
+
+The string is checked against the pattern. Whether that URI leads to a `Patient` is not checked. `enum` is intentionally excluded — individual ID values are application data, not schema-level constants.
 
 **Has-many via `refType`**: an array whose items are `IdRefProperty` expresses a typed has-many horizontal relationship. Each array element is a string ID:
 
@@ -926,7 +936,7 @@ A valid `Car` instance carries the owner's ID string, not the owner's full objec
 }
 ```
 
-The property is named `owner` (matching the OO model's `owner: Person` declaration), not `ownerId`. The target type `Person` is explicit in the schema; the validator confirms the value is a string and does not follow the reference.
+The property is named `owner` (matching the OO model's `owner: Person` declaration), not `ownerId`. The target type `Person` is explicit in the schema; the validator confirms the value is a string and does not follow the reference. That `person-007` exists, and is a `Person`, is up to the application ([§6.4](#sec-6-4)).
 
 **Has-many horizontal** — expressed as an array with `IdRefProperty` items:
 

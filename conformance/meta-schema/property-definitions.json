@@ -1,0 +1,228 @@
+[
+  {
+    "description": "id reference, has-one",
+    "property": {
+      "refType": "Person"
+    },
+    "valid": true
+  },
+  {
+    "description": "id reference with string constraints",
+    "property": {
+      "refType": "Person",
+      "minLength": 1,
+      "maxLength": 36,
+      "pattern": "^p-"
+    },
+    "valid": true
+  },
+  {
+    "description": "id reference with title and description",
+    "property": {
+      "refType": "Person",
+      "title": "Owner",
+      "description": "Who owns it"
+    },
+    "valid": true
+  },
+  {
+    "description": "id reference to a type of an imported package",
+    "property": {
+      "refType": "core.Person"
+    },
+    "valid": true
+  },
+  {
+    "description": "id reference in a subtype redefinition",
+    "property": {
+      "refType": "Person",
+      "redefines": true
+    },
+    "valid": true
+  },
+  {
+    "description": "array of id references, has-many",
+    "property": {
+      "type": "array",
+      "items": {
+        "refType": "Person"
+      }
+    },
+    "valid": true
+  },
+  {
+    "description": "array of id references with array constraints",
+    "property": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "refType": "Person",
+        "minLength": 1
+      }
+    },
+    "valid": true
+  },
+  {
+    "description": "array of type references",
+    "property": {
+      "type": "array",
+      "items": {
+        "type": "Person"
+      }
+    },
+    "valid": true
+  },
+  {
+    "description": "type and refType together",
+    "property": {
+      "type": "Person",
+      "refType": "Person"
+    },
+    "valid": false
+  },
+  {
+    "description": "neither type nor refType",
+    "property": {
+      "title": "neither"
+    },
+    "valid": false
+  },
+  {
+    "description": "refType with enum (excluded by \u00a76.4)",
+    "property": {
+      "refType": "Person",
+      "enum": [
+        "p1"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "description": "refType naming a primitive",
+    "property": {
+      "refType": "string"
+    },
+    "valid": false
+  },
+  {
+    "description": "refType naming array",
+    "property": {
+      "refType": "array"
+    },
+    "valid": false
+  },
+  {
+    "description": "refType that is not a string",
+    "property": {
+      "refType": 1
+    },
+    "valid": false
+  },
+  {
+    "description": "refType with a lowercase name",
+    "property": {
+      "refType": "person"
+    },
+    "valid": false
+  },
+  {
+    "description": "id reference with a type-only keyword",
+    "property": {
+      "refType": "Person",
+      "assumedType": "Person"
+    },
+    "valid": false
+  },
+  {
+    "description": "id reference with a numeric keyword",
+    "property": {
+      "refType": "Person",
+      "minimum": 1
+    },
+    "valid": false
+  },
+  {
+    "description": "array of id references with enum on the items",
+    "property": {
+      "type": "array",
+      "items": {
+        "refType": "Person",
+        "enum": [
+          "p1"
+        ]
+      }
+    },
+    "valid": false
+  },
+  {
+    "description": "array items with type and refType together",
+    "property": {
+      "type": "array",
+      "items": {
+        "type": "Person",
+        "refType": "Person"
+      }
+    },
+    "valid": false
+  },
+  {
+    "description": "array items with neither type nor refType",
+    "property": {
+      "type": "array",
+      "items": {
+        "title": "x"
+      }
+    },
+    "valid": false
+  },
+  {
+    "description": "redefines on array items",
+    "property": {
+      "type": "array",
+      "items": {
+        "refType": "Person",
+        "redefines": true
+      }
+    },
+    "valid": false
+  },
+  {
+    "description": "redefines that is not a boolean",
+    "property": {
+      "refType": "Person",
+      "redefines": "yes"
+    },
+    "valid": false
+  },
+  {
+    "description": "nested array of id references",
+    "property": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "refType": "Person"
+        }
+      }
+    },
+    "valid": false
+  },
+  {
+    "description": "primitive property",
+    "property": {
+      "type": "string",
+      "maxLength": 5
+    },
+    "valid": true
+  },
+  {
+    "description": "primitive property with an unknown keyword",
+    "property": {
+      "type": "string",
+      "refType": "Person"
+    },
+    "valid": false
+  }
+]
