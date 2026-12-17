@@ -2131,6 +2131,10 @@ Data created for a version of a schema MUST be validated against that version an
 
 A processor MUST provide a way to unload a schema from the registry. Unloading removes the whole schema, with all its files.
 
+Unloading a schema that is not loaded does nothing, and the processor SHOULD tell the caller that there was nothing to unload. Unloading does not affect any other loaded schema, since schemas do not depend on each other ([§10.5](#sec-10-5)). After a schema is unloaded, the same `$id` MAY be loaded again, with any `$version` and packages, as a new schema.
+
+A processor that validates concurrently with unloading MUST let a validation that has started complete against the schema it was given, and MUST NOT let a validation that starts after the unload find the schema.
+
 An application that wants to use a new version of a schema, and only that version, unloads the previous version. An application that needs to keep validating data created for both versions keeps both loaded.
 
 ---
