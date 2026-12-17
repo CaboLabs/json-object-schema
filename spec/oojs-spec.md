@@ -46,6 +46,8 @@ This document specifies the Object-Oriented JSON Schema (OOJS) language, version
 
 [Appendix B — Implementation Rules (Normative)](#appendix-b)
 
+[Appendix D — Future Work (Informative)](#appendix-d)
+
 ---
 
 <a id="sec-1"></a>
@@ -603,7 +605,7 @@ The keyword separates two intents that are different in a model: **declaring** a
 
 1. A property declared without `redefines` MUST NOT have the name of a property of the supertype's effective property set. Accidental name collisions stay load errors.
 2. A property declared with `"redefines": true` MUST have the name of a property of the supertype's effective property set. Otherwise it is a load error.
-3. The definition is complete, not a patch: it does not inherit keywords from the definition it redefines, and every keyword is checked against it by the rules below.
+3. The redefinition is **complete**, not a patch: it is a full property definition that replaces the inherited one. It does not inherit any keyword from it, and every keyword of the inherited definition that restricts values has to be stated again (see the example below). Validators use the redefinition as written and never combine it with the definition it replaces.
 
 **Substitutability.** The redefinition MUST only restrict the inherited definition: every value valid for the redefined property MUST also be valid for the inherited one. A loader MUST reject a redefinition that does not satisfy the following rules, with a load error. Each redefinition is compared with the effective definition of the nearest supertype that has the property, so a chain of redefinitions is checked one step at a time.
 
@@ -621,9 +623,60 @@ The keyword separates two intents that are different in a model: **declaring** a
 
 `title` and `description` MAY differ.
 
+**Example: a complete redefinition.** The inherited `code` is a string of 1 to 10 characters. `Narrow` restricts it to 1 to 5 characters:
+
+```json
+"Wide": {
+  "properties": {
+    "code": { "type": "string", "minLength": 1, "maxLength": 10 }
+  }
+},
+"Narrow": {
+  "extends": "Wide",
+  "properties": {
+    "code": { "type": "string", "minLength": 1, "maxLength": 5, "redefines": true }
+  }
+}
+```
+
+`minLength` is stated again, with the same value, because the redefinition does not inherit it. The next definition is a load error, because without `minLength` a value of 0 characters would be valid for `Narrow.code` and not for `Wide.code`:
+
+```json
+"Narrow": {
+  "extends": "Wide",
+  "properties": {
+    "code": { "type": "string", "maxLength": 5, "redefines": true }
+  }
+}
+```
+
+A redefinition that is a patch, stating only what changes, is a possible future extension (see [Appendix D](#appendix-d)).
+
+**Requiredness.** `required` ([§5.6](#sec-5-6)) lists the properties a type declares itself, and a redefined property counts as declared by the type that redefines it. This is how a subtype makes an optional inherited property mandatory:
+
+```json
+"Locatable": {
+  "properties": { "name": { "type": "string" }, "uid": { "type": "UidBasedId" } }
+},
+"Party": {
+  "extends": "Locatable",
+  "properties": { "uid": { "type": "HierObjectId", "redefines": true } },
+  "required": ["uid"]
+}
+```
+
+`uid` is optional in `Locatable` and mandatory in `Party` and in its subtypes. The effective required set of `Party` is the required set of `Locatable` plus `uid`. Thus:
+
+- `required` MAY list `uid` in `Party` because `Party` redefines it. It MUST NOT list `name`: `Party` inherits `name` without redefining it.
+- If `Locatable` already required `uid`, `Party` MUST NOT list it again: it is already required, and it would be reported as missing twice.
+- A subtype cannot make a required property optional. Redefinition only restricts, and the effective required set only grows.
+- A redefinition without `required` leaves the requiredness as inherited.
+
+**Top types.** OOJS does not define a top type (a type that every type extends, such as `Any`, `Object` or `BasicObject` in various languages). A model that has one declares it as a type of its own schema, with the name it has in that model, and the types of the model extend it. A property declared with that type can then be redefined in subtypes like any other.
+
 **Effect on validation.** An instance is validated against the effective property set of the type given by its discriminator. For a redefined property that set holds the redefinition, so the restriction applies to instances of the subtype and its own subtypes, in any position where they appear, and not to instances of the supertype or of its other subtypes. Sibling subtypes MAY redefine the same property in unrelated ways. Whether the discriminator is required for a value ([§7.2](#sec-7-2)) is decided from the redefined declared type.
 
-**Not covered.** A redefinition cannot rename a property or remove it.
+**Not covered.** A redefinition cannot rename a property or remove it (see [Appendix D](#appendix-d)).
 
 ---
 
@@ -2079,3 +2132,32 @@ Data created for a version of a schema MUST be validated against that version an
 A processor MUST provide a way to unload a schema from the registry. Unloading removes the whole schema, with all its files.
 
 An application that wants to use a new version of a schema, and only that version, unloads the previous version. An application that needs to keep validating data created for both versions keeps both loaded.
+
+---
+
+<a id="appendix-d"></a>
+## Appendix D — Future Work (Informative)
+
+Ideas that are not part of version 1.0, kept here so they are not lost. None of them is required of an implementation.
+
+<a id="sec-d-1"></a>
+### D.1 Partial Property Redefinition
+
+In version 1.0 a redefinition is complete ([§6.5](#sec-6-5)): it restates every restricting keyword of the definition it replaces. A **partial** redefinition would state only what changes, and the other keywords would come from the inherited definition. For authors this is shorter and removes the risk of restating a keyword wrongly.
+
+The processor would build the complete definition when the schema is loaded: take the effective definition of the nearest supertype that has the property, apply the keywords of the redefinition, and check the result against the inherited definition with the rules of [§6.5](#sec-6-5). Validation would then use the complete definition, as it does for a complete redefinition, so it would not cost more at validation time. What is needed is the merge rules per keyword, how a keyword is removed, and whether the type of the property can change in a partial definition. The choice between complete and partial is a trade-off between authoring effort and load-time work, not between correct and incorrect schemas.
+
+<a id="sec-d-2"></a>
+### D.2 Renaming a Property in a Subtype
+
+UML allows a redefining property to have a different name (`/pounds {redefines weight}`). In JSON the name is the key of the value, so a renamed property is a different key and a reader of the supertype cannot find the value. It would need a form of `redefines` that names the inherited property, and rules for the instance format.
+
+<a id="sec-d-3"></a>
+### D.3 Removing a Property in a Subtype
+
+UML allows a redefinition with multiplicity 0..0. A subtype that removes an inherited property breaks substitutability, since a value valid for the subtype has no such property. It would need a way to state it, and a decision on how that fits the substitutability rule of [§6.5](#sec-6-5).
+
+<a id="sec-d-4"></a>
+### D.4 Redefining a Top Type as a Primitive
+
+A model whose top type is declared as a type of the schema ([§6.5](#sec-6-5)) can redefine a property of that type with another type of the model, but not with a primitive (for example a property of type `Any` redefined as `number`), since primitives are not types of the hierarchy. Supporting it needs a way to relate a primitive to a type of the model.
