@@ -787,6 +787,7 @@
       <li><a href="#features">Features</a></li>
       <li><a href="#performance">Performance</a></li>
       <li><a href="#playground">Playground</a></li>
+      <li><a href="#json-schema">JSON Schema</a></li>
       <li><a href="#implementations">Implementations</a></li>
       <li><a href="#spec">Spec</a></li>
       <li><a href="https://github.com/CaboLabs/json-object-schema" target="_blank" rel="noopener">GitHub</a></li>
@@ -798,12 +799,12 @@
 <!-- ═══════════════════════════════════════ HERO ═══════════════════════════════════════ -->
 <section id="hero">
   <div class="wrap">
-    <div class="hero-tag">OO-native · JSON Schema 2020-12 compatible · 7 reference implementations</div>
+    <div class="hero-tag">OO-native · Mapped to JSON Schema 2020-12 · 7 reference implementations</div>
     <h1>JSON Schema,<br>built for OO domains.</h1>
     <p class="lead">
       JSON Schema was designed to validate arbitrary JSON structures — not to model class hierarchies.
       JSON Object Schema (OOJS) fills that gap: first-class inheritance, abstract types, discriminator
-      dispatch, and typed relationships, with a compiler to JSON Schema 2020-12 for toolchain compatibility.
+      dispatch, and typed relationships, with a specified mapping to JSON Schema 2020-12 for toolchain compatibility.
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="/spec/oojs-spec">Read the Spec</a>
@@ -1539,14 +1540,14 @@
           <td class="yes">✓ unidirectional / bidirectional / owning side</td>
         </tr>
         <tr>
-          <td>Property override prevention</td>
+          <td>Property redefinition</td>
           <td class="no">✗ not checked</td>
-          <td class="yes">✓ subtypes cannot re-declare inherited properties</td>
+          <td class="yes">✓ re-declaring an inherited property is an error, unless it is marked <code>"redefines": true</code> and only narrows the inherited definition</td>
         </tr>
         <tr>
           <td>JSON Schema output</td>
           <td>—</td>
-          <td class="yes">✓ Level-2 implementations emit JSON Schema 2020-12</td>
+          <td>Mapping specified (<a href="/spec/oojs-spec#sec-13">§13</a>); no implementation emits it yet — <a href="#json-schema">details</a></td>
         </tr>
       </tbody>
     </table>
@@ -1895,6 +1896,73 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ JSON SCHEMA MAPPING ═══════════════════════════════════════ -->
+<section id="json-schema" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">JSON Schema Compatibility</div>
+    <h2>OOJS to JSON Schema 2020-12</h2>
+    <p class="body">
+      An OOJS schema can be expressed as a JSON Schema 2020-12 document, so existing JSON Schema
+      tooling can validate the same instances. The mapping is defined in
+      <a href="/spec/oojs-spec#sec-13">§13 of the specification</a>.
+    </p>
+    <div class="insight" style="margin-bottom:24px;">
+      <strong>Current status:</strong> the mapping is specified and its examples are checked with a
+      JSON Schema validator, but none of the 7 reference implementations emits JSON Schema yet
+      (<a href="https://github.com/CaboLabs/json-object-schema/issues/9">#9</a>). The language-independent
+      conformance fixtures can be used to test an emitter: an instance that the fixtures expect to be
+      valid must be accepted by the emitted schema, and an invalid one must be rejected.
+    </div>
+
+    <table class="ftable">
+      <thead>
+        <tr><th>OOJS</th><th>JSON Schema 2020-12</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Type</td>
+          <td>Two <code>$defs</code> entries: a <em>body</em> with the properties, and an <em>instance</em> entry that applies the body, checks the discriminator and closes the object with <code>unevaluatedProperties: false</code></td>
+        </tr>
+        <tr>
+          <td><code>extends</code></td>
+          <td><code>allOf</code> from the body of the subtype to the body of the supertype, so inherited properties and required properties apply to subtype instances</td>
+        </tr>
+        <tr>
+          <td>Discriminator</td>
+          <td><code>const</code> with the discriminator value of the type, on the instance entry</td>
+        </tr>
+        <tr>
+          <td>Abstract type</td>
+          <td>An <code>if</code>/<code>then</code> guard that rejects the abstract type's own discriminator value</td>
+        </tr>
+        <tr>
+          <td>Property of a type with subtypes</td>
+          <td><code>oneOf</code> over the instance entries of the concrete subtypes</td>
+        </tr>
+        <tr>
+          <td><code>assumedType</code></td>
+          <td><code>if</code>/<code>then</code>/<code>else</code> on the presence of the discriminator</td>
+        </tr>
+        <tr>
+          <td><code>redefines</code></td>
+          <td>The narrowed property in the subtype body; the inherited definition also applies</td>
+        </tr>
+        <tr>
+          <td><code>refType</code></td>
+          <td><code>{ "type": "string" }</code> with the string constraints; the target type is not representable</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="body" style="margin-top:20px;">
+      Some OOJS rules have no JSON Schema equivalent: the target type of a <code>refType</code>, and
+      stopping validation of the contents after a schema or version mismatch. The mapping notes where
+      the two differ, for example that JSON Schema accepts <code>$schema</code> and <code>$version</code>
+      on embedded objects, which OOJS rejects.
+    </p>
   </div>
 </section>
 
