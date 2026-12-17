@@ -7,7 +7,7 @@
 # The output folder holds `public/`, the document root of the web server:
 #
 #   public/.htaccess      sends the home page to /site/
-#   public/site/          index.html, render_md.php
+#   public/site/          index.html, render_md.php (renders the Markdown files, see .htaccess)
 #   public/spec/          the specification and the meta-schema
 #   public/docs/          documents, examples/, conformance/
 #   public/js/src/        the browser implementation the playground in index.html imports
@@ -56,11 +56,11 @@ cp scripts/site/public.htaccess "$PUBLIC/.htaccess"
 cp scripts/site/parent.htaccess.sample "$OUT/parent.htaccess.sample"
 
 # ---------------------------------------------------------------------------
-# Check that what the home page and render_md.php load is in the output
+# Check that what the home page links to and loads is in the output
 # ---------------------------------------------------------------------------
 python3 - "$PUBLIC" <<'PY'
 import os, re, sys
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit
 
 public = sys.argv[1]
 site = os.path.join(public, "site")
@@ -79,9 +79,13 @@ for m in re.finditer(r'(?:href|src)="([^"]+)"', page):
     if re.match(r'^(https?:|mailto:|#|data:|javascript:)', url):
         continue
     parts = urlsplit(url)
+    if parts.path.startswith("/"):
+        # A document with a clean URL: /spec/oojs-spec is public/spec/oojs-spec.md
+        target = os.path.join(public, parts.path.lstrip("/"))
+        if not os.path.exists(target) and not os.path.exists(target + ".md"):
+            missing.append(f"index.html: {parts.path}")
+        continue
     check(parts.path, "index.html")
-    for md in parse_qs(parts.query).get("md", []):
-        check(md, f"index.html ({parts.path})")
 for m in re.finditer(r"from\s+'(\.[^']+)'", page):
     check(m.group(1), "index.html (import)")
 

@@ -1,3 +1,74 @@
+<?php
+/**
+ * Renders a Markdown document of the repository as a page.
+ *
+ * Documents are addressed by their path without the extension: /spec/oojs-spec shows
+ * spec/oojs-spec.md, /js/README shows js/README.md. The web server routes those URLs here
+ * (see .htaccess); the visitor never sees this script or the file it reads. The Markdown
+ * is read from disk and rendered in the browser.
+ */
+
+$root = realpath(__DIR__ . '/..');
+
+/** "spec/oojs-spec" for "../spec/oojs-spec.md", "./a//b.md" and similar; null if it is not a safe path. */
+function doc_name(string $path): ?string {
+    $path = preg_replace('/\.md$/i', '', trim($path));
+    $parts = [];
+    foreach (explode('/', $path) as $part) {
+        if ($part === '' || $part === '.') continue;
+        if ($part === '..') {
+            if (!$parts) continue;      // a leading ../ means the root: the legacy URLs had it
+            array_pop($parts);
+            continue;
+        }
+        if (!preg_match('/^[A-Za-z0-9_][A-Za-z0-9_.\-]*$/', $part)) return null;
+        $parts[] = $part;
+    }
+    return $parts ? implode('/', $parts) : null;
+}
+
+/** All the documents that can be shown, as names without extension. */
+function all_docs(string $root): array {
+    $docs = [];
+    $skip = ['site', 'node_modules', 'vendor', 'build', 'dist'];
+    $walk = function (string $dir, string $prefix, int $depth) use (&$walk, &$docs, $skip) {
+        foreach (scandir($dir) as $entry) {
+            if ($entry[0] === '.') continue;
+            $full = "$dir/$entry";
+            if (is_dir($full)) {
+                if ($depth < 4 && !in_array($entry, $skip, true)) $walk($full, "$prefix$entry/", $depth + 1);
+            } elseif (preg_match('/\.md$/i', $entry)) {
+                $docs[] = $prefix . substr($entry, 0, -3);
+            }
+        }
+    };
+    $walk($root, '', 0);
+    return $docs;
+}
+
+// Old links: /site/render_md.php?md=../spec/oojs-spec.md
+if (isset($_GET['md'])) {
+    $name = doc_name((string) $_GET['md']);
+    if ($name !== null) {
+        header('Location: /' . $name, true, 301);
+        exit;
+    }
+}
+
+$name = doc_name((string) ($_GET['doc'] ?? ''));
+$file = $name === null ? false : realpath("$root/$name.md");
+$found = $file !== false && is_file($file) && strpos($file, $root . DIRECTORY_SEPARATOR) === 0
+    && strpos($name, 'site/') !== 0;
+
+if (!$found) {
+    http_response_code(404);
+    $markdown = "# Not found\n\nThere is no document at this address.";
+    $name = null;
+} else {
+    $markdown = file_get_contents($file);
+}
+$json = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -90,7 +161,6 @@
 <body>
 
     <div id="error" class="error" style="display: none;"></div>
-    <div id="loading" class="loading" style="display: none; padding: 20px; text-align: center;">Loading...</div>
     <div id="content" class="content"></div>
 
     <script>
@@ -121,29 +191,38 @@
         };
 
         
-        async function loadFile() {
-            const filename = '<?= htmlspecialchars($_REQUEST['md'] ?? '', ENT_QUOTES) ?>';
-            
-            if (!filename) {
-                showError('Please enter a filename');
-                return;
-            }
+        // The document and the list of documents, for the links between them
+        const DOC_NAME = <?= json_encode($name, $json) ?>;
+        const DOC_MARKDOWN = <?= json_encode($markdown, $json) ?>;
+        const DOCS = new Set(<?= json_encode($found ? all_docs($root) : [], $json) ?>);
 
-            showLoading(true);
-            clearError();
-
-            try {
-                const response = await fetch(filename);
-                
-                if (!response.ok) {
-                    throw new Error(`Failed to load file: ${response.status} ${response.statusText}`);
+        /** Links to other Markdown files (or folders with a README) become links to their page. */
+        function rewriteLinks(contentEl) {
+            if (DOC_NAME === null) return;
+            const dir = DOC_NAME.split('/').slice(0, -1);
+            contentEl.querySelectorAll('a[href]').forEach(a => {
+                const href = a.getAttribute('href');
+                if (/^([a-z][a-z0-9+.\-]*:|\/\/|#)/i.test(href)) return;
+                const m = href.match(/^([^?#]*)([?#].*)?$/);
+                const parts = m[1].startsWith('/') ? [] : dir.slice();
+                m[1].split('/').forEach(p => {
+                    if (p === '' || p === '.') return;
+                    if (p === '..') parts.pop(); else parts.push(p);
+                });
+                const path = parts.join('/');
+                const doc = path.replace(/\.md$/i, '');
+                if (/\.md$/i.test(path) && DOCS.has(doc)) a.setAttribute('href', '/' + doc + (m[2] || ''));
+                else if (!/\.[A-Za-z0-9]+$/.test(path) && DOCS.has(path + '/README')) {
+                    a.setAttribute('href', '/' + path + '/README' + (m[2] || ''));
                 }
+            });
+        }
 
-                const markdown = await response.text();
-                const html = md.render(markdown);
-
+        function loadFile() {
+            try {
                 const contentEl = document.getElementById('content');
-                contentEl.innerHTML = html;
+                contentEl.innerHTML = md.render(DOC_MARKDOWN);
+                rewriteLinks(contentEl);
 
                 // The page title is the title of the document
                 const firstHeading = contentEl.querySelector('h1');
@@ -170,8 +249,6 @@
             } catch (error) {
                 showError(`Error: ${error.message}`);
                 document.getElementById('content').innerHTML = '';
-            } finally {
-                showLoading(false);
             }
         }
 
@@ -191,10 +268,6 @@
             }
         });
 
-
-        function showLoading(show) {
-            document.getElementById('loading').style.display = show ? 'block' : 'none';
-        }
 
         function showError(message) {
             const errorDiv = document.getElementById('error');
