@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documento de especificacion de requerimientos</title>
+    <title>OOJS Documentation</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/markdown-it/13.0.2/markdown-it.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
     <style>
@@ -144,6 +144,10 @@
 
                 const contentEl = document.getElementById('content');
                 contentEl.innerHTML = html;
+
+                // The page title is the title of the document
+                const firstHeading = contentEl.querySelector('h1');
+                if (firstHeading) document.title = firstHeading.textContent.trim() + ' — OOJS';
 
                 // Add IDs to headings using GitHub-style slugs so TOC links resolve
                 contentEl.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => {
