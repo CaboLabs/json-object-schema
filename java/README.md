@@ -65,9 +65,12 @@ TypeDef typedef = registry.lookupByDiscriminatorValue("Observation", schema);
 Schema  byName  = registry.findSchema("Clinical", "1.0.0");  // title + $version; throws if ambiguous
 TypeDef typedef = registry.resolveType("Observation", schema);
 TypeDef typedef = registry.resolveTypeIn("Observation", schemaId);
+
+// Unload a schema, with all its packages (Appendix B.5)
+boolean wasLoaded = registry.unload("https://example.org/schemas/my");  // false if it was not loaded
 ```
 
-Multiple schemas, and multiple versions of a schema, can be loaded into one registry. `schema.types` holds the types of all the packages of a schema, keyed by type name (or `package.TypeName` for a name declared in more than one package).
+Multiple schemas, and multiple versions of a schema, can be loaded into one registry. `unload` removes one of them without touching the others; a validation already running completes against the schema it was given, and validations that start later do not find it. `schema.types` holds the types of all the packages of a schema, keyed by type name (or `package.TypeName` for a name declared in more than one package).
 
 ### `Validator`
 

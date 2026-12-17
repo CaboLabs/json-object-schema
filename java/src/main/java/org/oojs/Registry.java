@@ -33,8 +33,12 @@ public class Registry {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private final Map<String, org.oojs.model.Schema> schemas = new LinkedHashMap<>();
-    /** Scope of each schema, by $id. */
+    /**
+     * Loaded schemas by $id. Lookups do not lock, so validations can run while another
+     * thread loads or unloads a schema; loading and unloading are serialized.
+     */
+    private final Map<String, org.oojs.model.Schema> schemas = new ConcurrentHashMap<>();
+    /** Scope of each loaded schema, by $id. */
     private final Map<String, Scope> scopes = new ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------
@@ -208,7 +212,7 @@ public class Registry {
 
     /** Loads one schema, from all its files. Nothing is registered unless all of it loads. */
     @SuppressWarnings("unchecked")
-    private org.oojs.model.Schema load(List<SchemaFile> files) {
+    private synchronized org.oojs.model.Schema load(List<SchemaFile> files) {
         SchemaFile first = files.get(0);
         Map<String, Object> data = first.data;
         String source = first.source;
@@ -890,26 +894,45 @@ public class Registry {
     // Public lookup API
     // ------------------------------------------------------------------
 
+    /** The loaded schema with the given {@code $id}, or null if there is none. */
     public org.oojs.model.Schema getSchema(String schemaId) {
         return schemas.get(schemaId);
     }
 
+    /**
+     * Unloads the schema with the given {@code $id} (Appendix B.5): the schema is removed
+     * with all its packages and types, and so is everything the registry derived from it.
+     * Other loaded schemas are not affected, since schemas do not depend on each other.
+     * The same {@code $id} can be loaded again afterwards.
+     *
+     * <p>A validation that already started completes against the schema it was given.
+     * After this method returns, {@link #getSchema} and {@link #findSchema} no longer
+     * return the schema, so a validation that resolves it later does not find it.
+     *
+     * @return true if the schema was loaded and is now removed, false if no schema
+     *         with that {@code $id} is loaded (nothing changes)
+     */
+    public synchronized boolean unload(String schemaId) {
+        if (schemaId == null || schemas.remove(schemaId) == null) return false;
+        scopes.remove(schemaId);
+        return true;
+    }
     /**
      * Returns the loaded schema with the given title and {@code $version}, or null if
      * there is none. The pair is not guaranteed to be unique (§4.7): if several loaded
      * schemas share it, the caller must select the schema by {@code $id}.
      */
     public org.oojs.model.Schema findSchema(String title, String version) {
-        org.oojs.model.Schema found = null;
+        List<org.oojs.model.Schema> found = new ArrayList<>();
         for (org.oojs.model.Schema schema : schemas.values()) {
-            if (!schema.title.equals(title) || !schema.version.equals(version)) continue;
-            if (found != null) {
-                throw new SchemaError("ambiguous schema: '" + title + "' " + version + " matches both '"
-                        + found.schemaId + "' and '" + schema.schemaId + "'; select it by $id");
-            }
-            found = schema;
+            if (schema.title.equals(title) && schema.version.equals(version)) found.add(schema);
         }
-        return found;
+        if (found.size() > 1) {
+            found.sort(Comparator.comparing(schema -> schema.schemaId));
+            throw new SchemaError("ambiguous schema: '" + title + "' " + version + " matches both '"
+                    + found.get(0).schemaId + "' and '" + found.get(1).schemaId + "'; select it by $id");
+        }
+        return found.isEmpty() ? null : found.get(0);
     }
 
     /**
@@ -930,7 +953,11 @@ public class Registry {
     }
 
     Scope scopeOf(org.oojs.model.Schema schema) {
-        return scopes.computeIfAbsent(schema.schemaId, id -> Scope.of(schema));
+        // Every loaded schema has its scope. A schema that was unloaded while a caller still
+        // holds it (or replaced by a reload of the same $id) gets a scope that is not kept,
+        // so it does not come back into the registry.
+        Scope scope = scopes.get(schema.schemaId);
+        return scope != null && schemas.get(schema.schemaId) == schema ? scope : Scope.of(schema);
     }
 
     /**
