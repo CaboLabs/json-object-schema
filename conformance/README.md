@@ -9,6 +9,7 @@ One directory per feature, containing JSON files:
 | Directory | Feature | Spec |
 |-----------|---------|------|
 | `assumed-type/` | `assumedType` on type reference properties | §6.2.1 |
+| `redefinition/` | `redefines`: narrowing an inherited property in a subtype | §6.5 |
 
 ## Format
 

@@ -1,0 +1,602 @@
+[
+  {
+    "description": "narrow a type reference to a subtype and make it required",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Locatable": {
+          "properties": {
+            "uid": {
+              "type": "UidBasedId"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        "Party": {
+          "extends": "Locatable",
+          "properties": {
+            "uid": {
+              "type": "HierObjectId",
+              "redefines": true
+            }
+          },
+          "required": [
+            "uid"
+          ]
+        },
+        "Holder": {
+          "properties": {
+            "owner": {
+              "type": "Locatable"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "redefined property accepts the narrowed type",
+        "type": "Party",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Party",
+          "uid": {
+            "_type": "HierObjectId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "redefined property is required",
+        "type": "Party",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Party"
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": ""
+          }
+        ]
+      },
+      {
+        "description": "a sibling subtype of the inherited type is rejected",
+        "type": "Party",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Party",
+          "uid": {
+            "_type": "GenericId",
+            "value": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/uid/_type"
+          }
+        ]
+      },
+      {
+        "description": "the supertype keeps the inherited definition",
+        "type": "Locatable",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Locatable",
+          "uid": {
+            "_type": "HierObjectId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "the supertype still rejects types outside its own definition",
+        "type": "Locatable",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Locatable",
+          "uid": {
+            "_type": "GenericId",
+            "value": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/uid/_type"
+          }
+        ]
+      },
+      {
+        "description": "the supertype does not require the property",
+        "type": "Locatable",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Locatable"
+        },
+        "errors": []
+      },
+      {
+        "description": "redefinition applies through a polymorphic position",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "owner": {
+            "_type": "Party",
+            "uid": {
+              "_type": "GenericId",
+              "value": "1"
+            }
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/owner/uid/_type"
+          }
+        ]
+      },
+      {
+        "description": "polymorphic position: required applies to the subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "owner": {
+            "_type": "Party"
+          }
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": "/owner"
+          }
+        ]
+      },
+      {
+        "description": "polymorphic position: supertype instance unchanged",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "owner": {
+            "_type": "Locatable"
+          }
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "tighten primitive constraints and narrow number to integer",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "Reading": {
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 10
+            }
+          }
+        },
+        "SmallReading": {
+          "extends": "Reading",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 10,
+              "redefines": true
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 3,
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "within the narrowed range",
+        "type": "SmallReading",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "SmallReading",
+          "value": 7,
+          "unit": "mg"
+        },
+        "errors": []
+      },
+      {
+        "description": "below the narrowed minimum, valid for the supertype",
+        "type": "SmallReading",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "SmallReading",
+          "value": 3
+        },
+        "errors": [
+          {
+            "code": "BELOW_MINIMUM",
+            "path": "/value"
+          }
+        ]
+      },
+      {
+        "description": "not an integer",
+        "type": "SmallReading",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "SmallReading",
+          "value": 7.5
+        },
+        "errors": [
+          {
+            "code": "NOT_INTEGER",
+            "path": "/value"
+          }
+        ]
+      },
+      {
+        "description": "above the narrowed maxLength",
+        "type": "SmallReading",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "SmallReading",
+          "unit": "mmol"
+        },
+        "errors": [
+          {
+            "code": "STRING_TOO_LONG",
+            "path": "/unit"
+          }
+        ]
+      },
+      {
+        "description": "the supertype keeps its own range",
+        "type": "Reading",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Reading",
+          "value": 3.5,
+          "unit": "mmol/l"
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "narrow array items and minItems",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Bag": {
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              }
+            }
+          }
+        },
+        "HierBag": {
+          "extends": "Bag",
+          "properties": {
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "HierObjectId"
+              },
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "narrowed items",
+        "type": "HierBag",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "HierBag",
+          "items": [
+            {
+              "_type": "HierObjectId",
+              "value": "1"
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "item of a sibling subtype",
+        "type": "HierBag",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "HierBag",
+          "items": [
+            {
+              "_type": "GenericId",
+              "value": "1"
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/items/0/_type"
+          }
+        ]
+      },
+      {
+        "description": "narrowed minItems",
+        "type": "HierBag",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "HierBag",
+          "items": []
+        },
+        "errors": [
+          {
+            "code": "ARRAY_TOO_SHORT",
+            "path": "/items"
+          }
+        ]
+      },
+      {
+        "description": "the supertype keeps its definition",
+        "type": "Bag",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Bag",
+          "items": []
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "chain of redefinitions and divergent siblings",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Holder": {
+          "properties": {
+            "id": {
+              "type": "ObjectId"
+            }
+          }
+        },
+        "UidHolder": {
+          "extends": "Holder",
+          "properties": {
+            "id": {
+              "type": "UidBasedId",
+              "redefines": true
+            }
+          }
+        },
+        "HierHolder": {
+          "extends": "UidHolder",
+          "properties": {
+            "id": {
+              "type": "HierObjectId",
+              "redefines": true
+            }
+          }
+        },
+        "GenericHolder": {
+          "extends": "Holder",
+          "properties": {
+            "id": {
+              "type": "GenericId",
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "middle of the chain accepts its narrowed type",
+        "type": "UidHolder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "UidHolder",
+          "id": {
+            "_type": "HierObjectId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "middle of the chain rejects the sibling branch",
+        "type": "UidHolder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "UidHolder",
+          "id": {
+            "_type": "GenericId",
+            "value": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/id/_type"
+          }
+        ]
+      },
+      {
+        "description": "end of the chain accepts the narrowest type",
+        "type": "HierHolder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "HierHolder",
+          "id": {
+            "_type": "HierObjectId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "sibling branch accepts its own type",
+        "type": "GenericHolder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "GenericHolder",
+          "id": {
+            "_type": "GenericId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      },
+      {
+        "description": "sibling branch rejects the other branch's type",
+        "type": "GenericHolder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "GenericHolder",
+          "id": {
+            "_type": "HierObjectId",
+            "value": "1"
+          }
+        },
+        "errors": [
+          {
+            "code": "TYPE_MISMATCH",
+            "path": "/id/_type"
+          }
+        ]
+      },
+      {
+        "description": "root accepts any subtype",
+        "type": "Holder",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Holder",
+          "id": {
+            "_type": "GenericId",
+            "value": "1"
+          }
+        },
+        "errors": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,185 @@
+[
+  {
+    "description": "every kind of property narrowed at once",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/redefinition",
+      "$version": "1.0.0",
+      "types": {
+        "ObjectId": {
+          "abstract": true,
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "UidBasedId": {
+          "extends": "ObjectId",
+          "abstract": true
+        },
+        "HierObjectId": {
+          "extends": "UidBasedId"
+        },
+        "GenericId": {
+          "extends": "ObjectId"
+        },
+        "Base": {
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "id": {
+              "type": "ObjectId"
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "type": "ObjectId"
+              },
+              "minItems": 1
+            },
+            "r": {
+              "refType": "ObjectId"
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "n"
+          ]
+        },
+        "Child": {
+          "extends": "Base",
+          "properties": {
+            "n": {
+              "type": "string",
+              "maxLength": 5,
+              "redefines": true
+            },
+            "c": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "redefines": true
+            },
+            "id": {
+              "type": "HierObjectId",
+              "redefines": true
+            },
+            "l": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "HierObjectId"
+              },
+              "redefines": true
+            },
+            "r": {
+              "refType": "HierObjectId",
+              "redefines": true
+            },
+            "e": {
+              "type": "string",
+              "enum": [
+                "a"
+              ],
+              "redefines": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid narrowed instance",
+        "type": "Child",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Child",
+          "n": "abc",
+          "c": 1,
+          "id": {
+            "_type": "HierObjectId",
+            "value": "1"
+          },
+          "l": [
+            {
+              "_type": "HierObjectId",
+              "value": "1"
+            },
+            {
+              "_type": "HierObjectId",
+              "value": "2"
+            }
+          ],
+          "r": "x",
+          "e": "a"
+        },
+        "errors": []
+      },
+      {
+        "description": "narrowed enum",
+        "type": "Child",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Child",
+          "n": "abc",
+          "e": "b"
+        },
+        "errors": [
+          {
+            "code": "ENUM_MISMATCH",
+            "path": "/e"
+          }
+        ]
+      },
+      {
+        "description": "narrowed exclusive minimum",
+        "type": "Child",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Child",
+          "n": "abc",
+          "c": 0
+        },
+        "errors": [
+          {
+            "code": "BELOW_EXCLUSIVE_MINIMUM",
+            "path": "/c"
+          }
+        ]
+      },
+      {
+        "description": "inherited required still applies",
+        "type": "Child",
+        "instance": {
+          "$schema": "https://oojs.test/redefinition",
+          "$version": "1.0.0",
+          "_type": "Child"
+        },
+        "errors": [
+          {
+            "code": "MISSING_REQUIRED",
+            "path": ""
+          }
+        ]
+      }
+    ]
+  }
+]
