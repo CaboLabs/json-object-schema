@@ -321,6 +321,9 @@ public class Registry {
             checkAssumedTypes(file, supertypes);
         }
 
+        // The load is complete: from here the types do not change, so their effective sets are kept.
+        for (TypeDef type : schema.types.values()) type.freeze();
+
         // Also checks that discriminator values are unique in the schema (§7.4).
         Scope scope = Scope.of(schema);
         scopes.put(schemaId, scope);
