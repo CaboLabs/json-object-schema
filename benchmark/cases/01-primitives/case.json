@@ -1,0 +1,12 @@
+{
+  "title": "Primitive attributes",
+  "covers": [
+    "string",
+    "integer",
+    "number",
+    "boolean",
+    "required",
+    "closed world"
+  ],
+  "root": "Record"
+}

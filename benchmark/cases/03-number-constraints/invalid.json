@@ -1,0 +1,48 @@
+[
+  {
+    "doc": {
+      "count": -1
+    },
+    "at": "/count",
+    "why": "below minimum"
+  },
+  {
+    "doc": {
+      "count": 101
+    },
+    "at": "/count",
+    "why": "above maximum"
+  },
+  {
+    "doc": {
+      "count": 1,
+      "ratio": 0
+    },
+    "at": "/ratio",
+    "why": "not above exclusiveMinimum"
+  },
+  {
+    "doc": {
+      "count": 1,
+      "ratio": 1
+    },
+    "at": "/ratio",
+    "why": "not below exclusiveMaximum"
+  },
+  {
+    "doc": {
+      "count": 1,
+      "step": 12
+    },
+    "at": "/step",
+    "why": "not a multiple"
+  },
+  {
+    "doc": {
+      "count": 1,
+      "level": 2
+    },
+    "at": "/level",
+    "why": "not in the enum"
+  }
+]

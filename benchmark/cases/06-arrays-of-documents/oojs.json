@@ -1,0 +1,45 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/06-arrays-of-documents",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Line": {
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "price": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "sku",
+        "qty"
+      ]
+    },
+    "Invoice": {
+      "properties": {
+        "number": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "Line"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "number",
+        "lines"
+      ]
+    }
+  }
+}

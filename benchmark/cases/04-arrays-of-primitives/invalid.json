@@ -1,0 +1,76 @@
+[
+  {
+    "doc": {
+      "tags": []
+    },
+    "at": "/tags",
+    "why": "fewer items than minItems"
+  },
+  {
+    "doc": {
+      "tags": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ]
+    },
+    "at": "/tags",
+    "why": "more items than maxItems"
+  },
+  {
+    "doc": {
+      "tags": [
+        "a",
+        "a"
+      ]
+    },
+    "at": "/tags",
+    "why": "duplicate items"
+  },
+  {
+    "doc": {
+      "tags": [
+        "a",
+        ""
+      ]
+    },
+    "at": "/tags/1",
+    "why": "item shorter than minLength"
+  },
+  {
+    "doc": {
+      "tags": [
+        "a"
+      ],
+      "scores": [
+        1,
+        -2
+      ]
+    },
+    "at": "/scores/1",
+    "why": "item below minimum"
+  },
+  {
+    "doc": {
+      "tags": [
+        "a"
+      ],
+      "scores": [
+        1,
+        "2"
+      ]
+    },
+    "at": "/scores/1",
+    "why": "item of the wrong type"
+  },
+  {
+    "doc": {
+      "tags": "a"
+    },
+    "at": "/tags",
+    "why": "not an array"
+  }
+]

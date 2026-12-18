@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "if": {
+          "properties": {
+            "_type": {
+              "const": "Circle"
+            }
+          },
+          "required": [
+            "_type"
+          ]
+        },
+        "then": {
+          "$ref": "#/definitions/Circle"
+        },
+        "else": {
+          "if": {
+            "properties": {
+              "_type": {
+                "const": "Rectangle"
+              }
+            },
+            "required": [
+              "_type"
+            ]
+          },
+          "then": {
+            "$ref": "#/definitions/Rectangle"
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "_type": {
+                  "const": "Triangle"
+                }
+              },
+              "required": [
+                "_type"
+              ]
+            },
+            "then": {
+              "$ref": "#/definitions/Triangle"
+            },
+            "else": false
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "shapes"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Circle": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "Circle"
+        },
+        "label": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "_type",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "Rectangle": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "Rectangle"
+        },
+        "label": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "_type",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "Triangle": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "Triangle"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "c": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "_type",
+        "a",
+        "b",
+        "c"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

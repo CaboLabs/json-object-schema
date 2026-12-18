@@ -1,0 +1,1919 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "if": {
+          "properties": {
+            "_type": {
+              "const": "T0"
+            }
+          },
+          "required": [
+            "_type"
+          ]
+        },
+        "then": {
+          "$ref": "#/definitions/T0"
+        },
+        "else": {
+          "if": {
+            "properties": {
+              "_type": {
+                "const": "T1"
+              }
+            },
+            "required": [
+              "_type"
+            ]
+          },
+          "then": {
+            "$ref": "#/definitions/T1"
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "_type": {
+                  "const": "T2"
+                }
+              },
+              "required": [
+                "_type"
+              ]
+            },
+            "then": {
+              "$ref": "#/definitions/T2"
+            },
+            "else": {
+              "if": {
+                "properties": {
+                  "_type": {
+                    "const": "T3"
+                  }
+                },
+                "required": [
+                  "_type"
+                ]
+              },
+              "then": {
+                "$ref": "#/definitions/T3"
+              },
+              "else": {
+                "if": {
+                  "properties": {
+                    "_type": {
+                      "const": "T4"
+                    }
+                  },
+                  "required": [
+                    "_type"
+                  ]
+                },
+                "then": {
+                  "$ref": "#/definitions/T4"
+                },
+                "else": {
+                  "if": {
+                    "properties": {
+                      "_type": {
+                        "const": "T5"
+                      }
+                    },
+                    "required": [
+                      "_type"
+                    ]
+                  },
+                  "then": {
+                    "$ref": "#/definitions/T5"
+                  },
+                  "else": {
+                    "if": {
+                      "properties": {
+                        "_type": {
+                          "const": "T6"
+                        }
+                      },
+                      "required": [
+                        "_type"
+                      ]
+                    },
+                    "then": {
+                      "$ref": "#/definitions/T6"
+                    },
+                    "else": {
+                      "if": {
+                        "properties": {
+                          "_type": {
+                            "const": "T7"
+                          }
+                        },
+                        "required": [
+                          "_type"
+                        ]
+                      },
+                      "then": {
+                        "$ref": "#/definitions/T7"
+                      },
+                      "else": {
+                        "if": {
+                          "properties": {
+                            "_type": {
+                              "const": "T8"
+                            }
+                          },
+                          "required": [
+                            "_type"
+                          ]
+                        },
+                        "then": {
+                          "$ref": "#/definitions/T8"
+                        },
+                        "else": {
+                          "if": {
+                            "properties": {
+                              "_type": {
+                                "const": "T9"
+                              }
+                            },
+                            "required": [
+                              "_type"
+                            ]
+                          },
+                          "then": {
+                            "$ref": "#/definitions/T9"
+                          },
+                          "else": {
+                            "if": {
+                              "properties": {
+                                "_type": {
+                                  "const": "T10"
+                                }
+                              },
+                              "required": [
+                                "_type"
+                              ]
+                            },
+                            "then": {
+                              "$ref": "#/definitions/T10"
+                            },
+                            "else": {
+                              "if": {
+                                "properties": {
+                                  "_type": {
+                                    "const": "T11"
+                                  }
+                                },
+                                "required": [
+                                  "_type"
+                                ]
+                              },
+                              "then": {
+                                "$ref": "#/definitions/T11"
+                              },
+                              "else": {
+                                "if": {
+                                  "properties": {
+                                    "_type": {
+                                      "const": "T12"
+                                    }
+                                  },
+                                  "required": [
+                                    "_type"
+                                  ]
+                                },
+                                "then": {
+                                  "$ref": "#/definitions/T12"
+                                },
+                                "else": {
+                                  "if": {
+                                    "properties": {
+                                      "_type": {
+                                        "const": "T13"
+                                      }
+                                    },
+                                    "required": [
+                                      "_type"
+                                    ]
+                                  },
+                                  "then": {
+                                    "$ref": "#/definitions/T13"
+                                  },
+                                  "else": {
+                                    "if": {
+                                      "properties": {
+                                        "_type": {
+                                          "const": "T14"
+                                        }
+                                      },
+                                      "required": [
+                                        "_type"
+                                      ]
+                                    },
+                                    "then": {
+                                      "$ref": "#/definitions/T14"
+                                    },
+                                    "else": {
+                                      "if": {
+                                        "properties": {
+                                          "_type": {
+                                            "const": "T15"
+                                          }
+                                        },
+                                        "required": [
+                                          "_type"
+                                        ]
+                                      },
+                                      "then": {
+                                        "$ref": "#/definitions/T15"
+                                      },
+                                      "else": {
+                                        "if": {
+                                          "properties": {
+                                            "_type": {
+                                              "const": "T16"
+                                            }
+                                          },
+                                          "required": [
+                                            "_type"
+                                          ]
+                                        },
+                                        "then": {
+                                          "$ref": "#/definitions/T16"
+                                        },
+                                        "else": {
+                                          "if": {
+                                            "properties": {
+                                              "_type": {
+                                                "const": "T17"
+                                              }
+                                            },
+                                            "required": [
+                                              "_type"
+                                            ]
+                                          },
+                                          "then": {
+                                            "$ref": "#/definitions/T17"
+                                          },
+                                          "else": {
+                                            "if": {
+                                              "properties": {
+                                                "_type": {
+                                                  "const": "T18"
+                                                }
+                                              },
+                                              "required": [
+                                                "_type"
+                                              ]
+                                            },
+                                            "then": {
+                                              "$ref": "#/definitions/T18"
+                                            },
+                                            "else": {
+                                              "if": {
+                                                "properties": {
+                                                  "_type": {
+                                                    "const": "T19"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "_type"
+                                                ]
+                                              },
+                                              "then": {
+                                                "$ref": "#/definitions/T19"
+                                              },
+                                              "else": {
+                                                "if": {
+                                                  "properties": {
+                                                    "_type": {
+                                                      "const": "T20"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "_type"
+                                                  ]
+                                                },
+                                                "then": {
+                                                  "$ref": "#/definitions/T20"
+                                                },
+                                                "else": {
+                                                  "if": {
+                                                    "properties": {
+                                                      "_type": {
+                                                        "const": "T21"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "_type"
+                                                    ]
+                                                  },
+                                                  "then": {
+                                                    "$ref": "#/definitions/T21"
+                                                  },
+                                                  "else": {
+                                                    "if": {
+                                                      "properties": {
+                                                        "_type": {
+                                                          "const": "T22"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "_type"
+                                                      ]
+                                                    },
+                                                    "then": {
+                                                      "$ref": "#/definitions/T22"
+                                                    },
+                                                    "else": {
+                                                      "if": {
+                                                        "properties": {
+                                                          "_type": {
+                                                            "const": "T23"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "_type"
+                                                        ]
+                                                      },
+                                                      "then": {
+                                                        "$ref": "#/definitions/T23"
+                                                      },
+                                                      "else": {
+                                                        "if": {
+                                                          "properties": {
+                                                            "_type": {
+                                                              "const": "T24"
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "_type"
+                                                          ]
+                                                        },
+                                                        "then": {
+                                                          "$ref": "#/definitions/T24"
+                                                        },
+                                                        "else": {
+                                                          "if": {
+                                                            "properties": {
+                                                              "_type": {
+                                                                "const": "T25"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "_type"
+                                                            ]
+                                                          },
+                                                          "then": {
+                                                            "$ref": "#/definitions/T25"
+                                                          },
+                                                          "else": {
+                                                            "if": {
+                                                              "properties": {
+                                                                "_type": {
+                                                                  "const": "T26"
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "_type"
+                                                              ]
+                                                            },
+                                                            "then": {
+                                                              "$ref": "#/definitions/T26"
+                                                            },
+                                                            "else": {
+                                                              "if": {
+                                                                "properties": {
+                                                                  "_type": {
+                                                                    "const": "T27"
+                                                                  }
+                                                                },
+                                                                "required": [
+                                                                  "_type"
+                                                                ]
+                                                              },
+                                                              "then": {
+                                                                "$ref": "#/definitions/T27"
+                                                              },
+                                                              "else": {
+                                                                "if": {
+                                                                  "properties": {
+                                                                    "_type": {
+                                                                      "const": "T28"
+                                                                    }
+                                                                  },
+                                                                  "required": [
+                                                                    "_type"
+                                                                  ]
+                                                                },
+                                                                "then": {
+                                                                  "$ref": "#/definitions/T28"
+                                                                },
+                                                                "else": {
+                                                                  "if": {
+                                                                    "properties": {
+                                                                      "_type": {
+                                                                        "const": "T29"
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "_type"
+                                                                    ]
+                                                                  },
+                                                                  "then": {
+                                                                    "$ref": "#/definitions/T29"
+                                                                  },
+                                                                  "else": {
+                                                                    "if": {
+                                                                      "properties": {
+                                                                        "_type": {
+                                                                          "const": "T30"
+                                                                        }
+                                                                      },
+                                                                      "required": [
+                                                                        "_type"
+                                                                      ]
+                                                                    },
+                                                                    "then": {
+                                                                      "$ref": "#/definitions/T30"
+                                                                    },
+                                                                    "else": {
+                                                                      "if": {
+                                                                        "properties": {
+                                                                          "_type": {
+                                                                            "const": "T31"
+                                                                          }
+                                                                        },
+                                                                        "required": [
+                                                                          "_type"
+                                                                        ]
+                                                                      },
+                                                                      "then": {
+                                                                        "$ref": "#/definitions/T31"
+                                                                      },
+                                                                      "else": {
+                                                                        "if": {
+                                                                          "properties": {
+                                                                            "_type": {
+                                                                              "const": "T32"
+                                                                            }
+                                                                          },
+                                                                          "required": [
+                                                                            "_type"
+                                                                          ]
+                                                                        },
+                                                                        "then": {
+                                                                          "$ref": "#/definitions/T32"
+                                                                        },
+                                                                        "else": {
+                                                                          "if": {
+                                                                            "properties": {
+                                                                              "_type": {
+                                                                                "const": "T33"
+                                                                              }
+                                                                            },
+                                                                            "required": [
+                                                                              "_type"
+                                                                            ]
+                                                                          },
+                                                                          "then": {
+                                                                            "$ref": "#/definitions/T33"
+                                                                          },
+                                                                          "else": {
+                                                                            "if": {
+                                                                              "properties": {
+                                                                                "_type": {
+                                                                                  "const": "T34"
+                                                                                }
+                                                                              },
+                                                                              "required": [
+                                                                                "_type"
+                                                                              ]
+                                                                            },
+                                                                            "then": {
+                                                                              "$ref": "#/definitions/T34"
+                                                                            },
+                                                                            "else": {
+                                                                              "if": {
+                                                                                "properties": {
+                                                                                  "_type": {
+                                                                                    "const": "T35"
+                                                                                  }
+                                                                                },
+                                                                                "required": [
+                                                                                  "_type"
+                                                                                ]
+                                                                              },
+                                                                              "then": {
+                                                                                "$ref": "#/definitions/T35"
+                                                                              },
+                                                                              "else": {
+                                                                                "if": {
+                                                                                  "properties": {
+                                                                                    "_type": {
+                                                                                      "const": "T36"
+                                                                                    }
+                                                                                  },
+                                                                                  "required": [
+                                                                                    "_type"
+                                                                                  ]
+                                                                                },
+                                                                                "then": {
+                                                                                  "$ref": "#/definitions/T36"
+                                                                                },
+                                                                                "else": {
+                                                                                  "if": {
+                                                                                    "properties": {
+                                                                                      "_type": {
+                                                                                        "const": "T37"
+                                                                                      }
+                                                                                    },
+                                                                                    "required": [
+                                                                                      "_type"
+                                                                                    ]
+                                                                                  },
+                                                                                  "then": {
+                                                                                    "$ref": "#/definitions/T37"
+                                                                                  },
+                                                                                  "else": {
+                                                                                    "if": {
+                                                                                      "properties": {
+                                                                                        "_type": {
+                                                                                          "const": "T38"
+                                                                                        }
+                                                                                      },
+                                                                                      "required": [
+                                                                                        "_type"
+                                                                                      ]
+                                                                                    },
+                                                                                    "then": {
+                                                                                      "$ref": "#/definitions/T38"
+                                                                                    },
+                                                                                    "else": {
+                                                                                      "if": {
+                                                                                        "properties": {
+                                                                                          "_type": {
+                                                                                            "const": "T39"
+                                                                                          }
+                                                                                        },
+                                                                                        "required": [
+                                                                                          "_type"
+                                                                                        ]
+                                                                                      },
+                                                                                      "then": {
+                                                                                        "$ref": "#/definitions/T39"
+                                                                                      },
+                                                                                      "else": {
+                                                                                        "if": {
+                                                                                          "properties": {
+                                                                                            "_type": {
+                                                                                              "const": "T40"
+                                                                                            }
+                                                                                          },
+                                                                                          "required": [
+                                                                                            "_type"
+                                                                                          ]
+                                                                                        },
+                                                                                        "then": {
+                                                                                          "$ref": "#/definitions/T40"
+                                                                                        },
+                                                                                        "else": {
+                                                                                          "if": {
+                                                                                            "properties": {
+                                                                                              "_type": {
+                                                                                                "const": "T41"
+                                                                                              }
+                                                                                            },
+                                                                                            "required": [
+                                                                                              "_type"
+                                                                                            ]
+                                                                                          },
+                                                                                          "then": {
+                                                                                            "$ref": "#/definitions/T41"
+                                                                                          },
+                                                                                          "else": {
+                                                                                            "if": {
+                                                                                              "properties": {
+                                                                                                "_type": {
+                                                                                                  "const": "T42"
+                                                                                                }
+                                                                                              },
+                                                                                              "required": [
+                                                                                                "_type"
+                                                                                              ]
+                                                                                            },
+                                                                                            "then": {
+                                                                                              "$ref": "#/definitions/T42"
+                                                                                            },
+                                                                                            "else": {
+                                                                                              "if": {
+                                                                                                "properties": {
+                                                                                                  "_type": {
+                                                                                                    "const": "T43"
+                                                                                                  }
+                                                                                                },
+                                                                                                "required": [
+                                                                                                  "_type"
+                                                                                                ]
+                                                                                              },
+                                                                                              "then": {
+                                                                                                "$ref": "#/definitions/T43"
+                                                                                              },
+                                                                                              "else": {
+                                                                                                "if": {
+                                                                                                  "properties": {
+                                                                                                    "_type": {
+                                                                                                      "const": "T44"
+                                                                                                    }
+                                                                                                  },
+                                                                                                  "required": [
+                                                                                                    "_type"
+                                                                                                  ]
+                                                                                                },
+                                                                                                "then": {
+                                                                                                  "$ref": "#/definitions/T44"
+                                                                                                },
+                                                                                                "else": {
+                                                                                                  "if": {
+                                                                                                    "properties": {
+                                                                                                      "_type": {
+                                                                                                        "const": "T45"
+                                                                                                      }
+                                                                                                    },
+                                                                                                    "required": [
+                                                                                                      "_type"
+                                                                                                    ]
+                                                                                                  },
+                                                                                                  "then": {
+                                                                                                    "$ref": "#/definitions/T45"
+                                                                                                  },
+                                                                                                  "else": {
+                                                                                                    "if": {
+                                                                                                      "properties": {
+                                                                                                        "_type": {
+                                                                                                          "const": "T46"
+                                                                                                        }
+                                                                                                      },
+                                                                                                      "required": [
+                                                                                                        "_type"
+                                                                                                      ]
+                                                                                                    },
+                                                                                                    "then": {
+                                                                                                      "$ref": "#/definitions/T46"
+                                                                                                    },
+                                                                                                    "else": {
+                                                                                                      "if": {
+                                                                                                        "properties": {
+                                                                                                          "_type": {
+                                                                                                            "const": "T47"
+                                                                                                          }
+                                                                                                        },
+                                                                                                        "required": [
+                                                                                                          "_type"
+                                                                                                        ]
+                                                                                                      },
+                                                                                                      "then": {
+                                                                                                        "$ref": "#/definitions/T47"
+                                                                                                      },
+                                                                                                      "else": {
+                                                                                                        "if": {
+                                                                                                          "properties": {
+                                                                                                            "_type": {
+                                                                                                              "const": "T48"
+                                                                                                            }
+                                                                                                          },
+                                                                                                          "required": [
+                                                                                                            "_type"
+                                                                                                          ]
+                                                                                                        },
+                                                                                                        "then": {
+                                                                                                          "$ref": "#/definitions/T48"
+                                                                                                        },
+                                                                                                        "else": {
+                                                                                                          "if": {
+                                                                                                            "properties": {
+                                                                                                              "_type": {
+                                                                                                                "const": "T49"
+                                                                                                              }
+                                                                                                            },
+                                                                                                            "required": [
+                                                                                                              "_type"
+                                                                                                            ]
+                                                                                                          },
+                                                                                                          "then": {
+                                                                                                            "$ref": "#/definitions/T49"
+                                                                                                          },
+                                                                                                          "else": false
+                                                                                                        }
+                                                                                                      }
+                                                                                                    }
+                                                                                                  }
+                                                                                                }
+                                                                                              }
+                                                                                            }
+                                                                                          }
+                                                                                        }
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "shapes"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "T0": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T0"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T1": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T1"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T2": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T2"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T3": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T3"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T4": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T4"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T5": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T5"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T6": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T6"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T7": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T7"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T8": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T8"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T9": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T9"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T10": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T10"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T11": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T11"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T12": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T12"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T13": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T13"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T14": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T14"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T15": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T15"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T16": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T16"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T17": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T17"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T18": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T18"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T19": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T19"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T20": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T20"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T21": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T21"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T22": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T22"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T23": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T23"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T24": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T24"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T25": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T25"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T26": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T26"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T27": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T27"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T28": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T28"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T29": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T29"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T30": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T30"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T31": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T31"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T32": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T32"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T33": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T33"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T34": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T34"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T35": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T35"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T36": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T36"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T37": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T37"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T38": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T38"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T39": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T39"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T40": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T40"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T41": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T41"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T42": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T42"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T43": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T43"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T44": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T44"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T45": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T45"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T46": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T46"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T47": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T47"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T48": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T48"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "T49": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "T49"
+        },
+        "label": {
+          "type": "string"
+        },
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "_type",
+        "a"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/05-embedded-documents",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Address": {
+      "properties": {
+        "street": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "zip": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        }
+      },
+      "required": [
+        "street",
+        "city"
+      ]
+    },
+    "Customer": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "Address"
+        }
+      },
+      "required": [
+        "name",
+        "address"
+      ]
+    },
+    "Order": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer": {
+          "type": "Customer"
+        },
+        "shipping": {
+          "type": "Address"
+        }
+      },
+      "required": [
+        "id",
+        "customer"
+      ]
+    }
+  }
+}

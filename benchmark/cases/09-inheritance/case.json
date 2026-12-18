@@ -1,0 +1,10 @@
+{
+  "title": "Inheritance, three levels",
+  "covers": [
+    "extends",
+    "inherited properties",
+    "inherited required",
+    "abstract types"
+  ],
+  "root": "Person"
+}

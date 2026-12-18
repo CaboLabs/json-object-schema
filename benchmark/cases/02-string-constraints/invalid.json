@@ -1,0 +1,43 @@
+[
+  {
+    "doc": {
+      "username": "ab",
+      "role": "user"
+    },
+    "at": "/username",
+    "why": "shorter than minLength"
+  },
+  {
+    "doc": {
+      "username": "aaaaaaaaaaaaa",
+      "role": "user"
+    },
+    "at": "/username",
+    "why": "longer than maxLength"
+  },
+  {
+    "doc": {
+      "username": "9lives",
+      "role": "user"
+    },
+    "at": "/username",
+    "why": "does not match the pattern"
+  },
+  {
+    "doc": {
+      "username": "ana",
+      "role": "root"
+    },
+    "at": "/role",
+    "why": "not in the enum"
+  },
+  {
+    "doc": {
+      "username": "ana",
+      "role": "user",
+      "bio": "xxxxxxxxxxxxxxxxxxxxx"
+    },
+    "at": "/bio",
+    "why": "longer than maxLength"
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/09-inheritance",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Entity": {
+      "abstract": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Party": {
+      "abstract": true,
+      "extends": "Entity",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "displayName"
+      ]
+    },
+    "Person": {
+      "extends": "Party",
+      "properties": {
+        "givenName": {
+          "type": "string"
+        },
+        "birthYear": {
+          "type": "integer",
+          "minimum": 1900
+        }
+      },
+      "required": [
+        "givenName"
+      ]
+    }
+  }
+}

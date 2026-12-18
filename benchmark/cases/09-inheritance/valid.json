@@ -1,0 +1,14 @@
+[
+  {
+    "id": "p1",
+    "displayName": "Ana Q",
+    "givenName": "Ana"
+  },
+  {
+    "id": "p2",
+    "displayName": "Ben R",
+    "givenName": "Ben",
+    "created": "2026-01-01",
+    "birthYear": 1980
+  }
+]

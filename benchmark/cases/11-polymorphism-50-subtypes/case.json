@@ -1,0 +1,9 @@
+{
+  "title": "Polymorphism with a discriminator, 50 subtypes",
+  "covers": [
+    "discriminator",
+    "number of subtypes",
+    "oneOf and if/then/else variants"
+  ],
+  "root": "Drawing"
+}

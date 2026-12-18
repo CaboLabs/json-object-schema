@@ -1,0 +1,9 @@
+{
+  "title": "Arrays of embedded documents",
+  "covers": [
+    "has-many embedded objects",
+    "minItems on documents",
+    "errors inside items"
+  ],
+  "root": "Invoice"
+}

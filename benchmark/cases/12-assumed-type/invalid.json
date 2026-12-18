@@ -1,0 +1,58 @@
+[
+  {
+    "doc": {
+      "title": {
+        "value": 5
+      }
+    },
+    "at": "/title/value",
+    "why": "wrong type, no discriminator"
+  },
+  {
+    "doc": {
+      "title": {
+        "_type": "CodedText",
+        "value": "x"
+      }
+    },
+    "at": "/title/code",
+    "why": "required property of the subtype missing"
+  },
+  {
+    "doc": {
+      "title": {
+        "_type": "Other",
+        "value": "x"
+      }
+    },
+    "at": "/title",
+    "why": "unknown type"
+  },
+  {
+    "doc": {
+      "title": {
+        "value": "x",
+        "code": "C1"
+      }
+    },
+    "at": "/title/code",
+    "why": "subtype property without the discriminator"
+  },
+  {
+    "doc": {
+      "title": {
+        "value": "ok"
+      },
+      "tags": [
+        {
+          "value": "a"
+        },
+        {
+          "value": 1
+        }
+      ]
+    },
+    "at": "/tags/1/value",
+    "why": "wrong type in an array item"
+  }
+]

@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "title": {
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "required": [
+                "_type"
+              ]
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/Text"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "_type"
+            ],
+            "properties": {
+              "_type": {
+                "const": "Text"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/Text"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "_type"
+            ],
+            "properties": {
+              "_type": {
+                "const": "CodedText"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CodedText"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "_type"
+            ],
+            "properties": {
+              "_type": {
+                "not": {
+                  "enum": [
+                    "Text",
+                    "CodedText"
+                  ]
+                }
+              }
+            }
+          },
+          "then": false
+        }
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "_type"
+                ]
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/Text"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "_type"
+              ],
+              "properties": {
+                "_type": {
+                  "const": "Text"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/Text"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "_type"
+              ],
+              "properties": {
+                "_type": {
+                  "const": "CodedText"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/CodedText"
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "_type"
+              ],
+              "properties": {
+                "_type": {
+                  "not": {
+                    "enum": [
+                      "Text",
+                      "CodedText"
+                    ]
+                  }
+                }
+              }
+            },
+            "then": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Text": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "Text"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "CodedText": {
+      "type": "object",
+      "properties": {
+        "_type": {
+          "const": "CodedText"
+        },
+        "value": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "_type",
+        "value",
+        "code"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
