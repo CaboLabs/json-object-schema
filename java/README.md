@@ -267,7 +267,7 @@ The integration tests (`ClinicalExampleTest`) read directly from `../examples/` 
 - **String lengths:** `String.codePointCount(0, s.length())` is used so that supplementary Unicode characters count as one code point, matching the behaviour of the other implementations.
 - **Regex patterns:** `Pattern.compile(pattern).matcher(value).find()` uses search semantics (anchors are not implicit), like ECMA-262. The syntax and some behaviors are those of `java.util.regex`, not ECMA-262; see [Known Limitations](#known-limitations). Invalid patterns yield `PATTERN_MISMATCH` rather than a runtime exception.
 - **`multipleOf` precision:** `Math.round(remainder * 1e10) / 1e10` mirrors the Python `round(num % m, 10)` approach to avoid floating-point false positives.
-- **`uniqueItems`:** objects are compared by serialising them to JSON with recursively sorted keys via Jackson, so `{"a":1,"b":2}` and `{"b":2,"a":1}` are treated as equal.
+- **`uniqueItems` and `enum`:** values are equal as defined in [§6.6](../spec/oojs-spec.md#sec-6-6). Numbers are compared by mathematical value as `BigDecimal`, never as `float` or `double`: `1`, `1.0` and `1e0` are the same value, and `9007199254740993` and `9007199254740992` are different. Objects are equal whatever the order of their keys, arrays are equal in order, and a string, a boolean, a number and `null` are never equal to each other. See [Numbers](#numbers-what-the-validator-can-see) for what the validator can see of a number.
 
 ## Known Limitations
 
@@ -293,6 +293,16 @@ The spec says the value of `pattern` MUST be a valid regular expression. The loa
 ### Unknown keywords on a property are ignored
 
 A property definition with a keyword OOJS does not define (`{ "type": "string", "bogus": 1 }`) loads, and the keyword has no effect. The meta-schema rejects it. Before `redefines` was supported, a misspelled or unsupported keyword was accepted silently in the same way. Validate schema files against `spec/oojs-1.0-meta-schema.json` to catch them.
+
+### Numbers: what the validator can see
+
+Equality of numbers (`uniqueItems`, `enum`) is by mathematical value and uses `BigDecimal` ([`JsonValues`](src/main/java/org/oojs/JsonValues.java)). What reaches that comparison is limited by how the number was read, and the validator accepts only some Java types as numbers:
+
+- A document read with `validateJson` is parsed by Jackson into `Integer`, `Long` or `Double`. Integers up to the range of `long` are exact. A number with a fraction or exponent is rounded to a `double` by the parser, so two different values that round to the same `double` (for example `0.1` and `0.1000000000000000055511151231257827`) reach the validator as the same number and are reported as duplicates.
+- An integer outside the range of `long` is read by Jackson as a `BigInteger`, and a `BigDecimal` or `BigInteger` in a document passed to `validate` is the same: the validator does not accept them as numbers and reports `TYPE_MISMATCH`.
+- The numeric constraints `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` and `multipleOf` are still compared as `double` (see [Integers beyond 2^53](#integers-beyond-2-53-lose-precision-in-range-checks)); only equality uses `BigDecimal`.
+
+These limits are pinned by `limit_*` tests in [`ValueEqualityTest`](src/test/java/org/oojs/ValueEqualityTest.java). The specification asks a processor to state this kind of limit ([§6.6](../spec/oojs-spec.md#sec-6-6)).
 
 ### Integers beyond 2^53 lose precision in range checks
 

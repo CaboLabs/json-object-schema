@@ -311,10 +311,11 @@ public class Validator {
             if (failFast) return false;
         }
         if (prop.uniqueItems) {
-            Set<String> seen = new LinkedHashSet<>();
+            // Items are equal as JSON values (spec §6.6): numbers by mathematical value, objects without regard
+            // to the order of their keys.
+            Set<Object> seen = new HashSet<>();
             for (Object item : list) {
-                String key = serialiseForUniqueness(item);
-                if (!seen.add(key)) {
+                if (!seen.add(JsonValues.canonical(item))) {
                     errors.add(new ValidationError(path, ErrorCode.ARRAY_DUPLICATE_ITEMS, "array items must be unique"));
                     if (failFast) return false;
                     break;
@@ -411,7 +412,7 @@ public class Validator {
             if (prop.enumValues != null) {
                 boolean found = false;
                 for (Object ev : prop.enumValues) {
-                    if (ev instanceof Number && ((Number) ev).doubleValue() == num) { found = true; break; }
+                    if (ev instanceof Number && JsonValues.sameNumber((Number) ev, (Number) value)) { found = true; break; }
                 }
                 if (!found) {
                     errors.add(new ValidationError(path, ErrorCode.ENUM_MISMATCH,
@@ -593,30 +594,5 @@ public class Validator {
 
     private static String escape(String token) {
         return token.replace("~", "~0").replace("/", "~1");
-    }
-
-    private static String serialiseForUniqueness(Object value) {
-        try {
-            return MAPPER.writeValueAsString(sortKeysRecursive(value));
-        } catch (JsonProcessingException e) {
-            return String.valueOf(value);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Object sortKeysRecursive(Object value) {
-        if (value instanceof Map) {
-            Map<String, Object> sorted = new TreeMap<>();
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-                sorted.put(String.valueOf(entry.getKey()), sortKeysRecursive(entry.getValue()));
-            }
-            return sorted;
-        }
-        if (value instanceof List) {
-            List<Object> result = new ArrayList<>();
-            for (Object item : (List<?>) value) result.add(sortKeysRecursive(item));
-            return result;
-        }
-        return value;
     }
 }
