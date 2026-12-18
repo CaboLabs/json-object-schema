@@ -11,6 +11,7 @@ One directory per feature, containing JSON files:
 | `assumed-type/` | `assumedType` on type reference properties | §6.2.1 |
 | `redefinition/` | `redefines`: narrowing an inherited property in a subtype | §6.5 |
 | `inheritance/` | instances of subtypes: inherited properties and required, polymorphic values, abstract types, custom discriminators, open world | §7, §8 |
+| `value-equality/` | equality of values in `uniqueItems` and `enum`: numbers by mathematical value, objects without key order, arrays in order | §6.6 |
 | `meta-schema/` | property definitions the meta-schema must accept or reject (not validator tests: a different format, see below) | §6 |
 
 ## Format
@@ -63,6 +64,10 @@ The Java runner is [`ConformanceTest.java`](../java/src/test/java/org/oojs/Confo
 cd java
 ./gradlew test --tests '*ConformanceTest'
 ```
+
+## Numbers in the fixtures
+
+The fixtures of `value-equality/` use different notations of the same number (`1.0`, `1e2`, `0.10`, `-0`), which any JSON parser reads correctly. Two cases (in `unique-items.json` and `enum.json`) use `9007199254740993` and `9007199254740992`, which are different values ([§6.6](../spec/oojs-spec.md#sec-6-6)) but the same 64-bit floating-point number. A runner whose parser turns every number into a 64-bit floating-point number cannot run these cases; it MUST say that it skips them, and not run them with rounded numbers.
 
 ## Testing a JSON Schema emitter
 

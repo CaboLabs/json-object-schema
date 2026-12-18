@@ -1,0 +1,769 @@
+[
+  {
+    "description": "uniqueItems: numbers are equal when they have the same mathematical value (\u00a76.6)",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/value-equality",
+      "$version": "1.0.0",
+      "types": {
+        "T": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "I": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "different values",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            2,
+            3
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "the same integer twice",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            1
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "1 and 1.0",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            1.0
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "1 and 1.00",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            1.00
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "100 and 1e2",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            100,
+            1e2
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "100 and 1E+2",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            100,
+            1E+2
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "0.1 and 0.10",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            0.1,
+            0.10
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "0.1 and 1e-1",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            0.1,
+            1e-1
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "1.5 and 1.50",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1.5,
+            1.50
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "0 and -0",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            0,
+            -0
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "0 and 0.0",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            0,
+            0.0
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "1 and 1.5 are different",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            1.5
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "duplicate in the third position",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            1,
+            2,
+            1.0
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "integers: 2 and 2.0",
+        "type": "I",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "I",
+          "a": [
+            2,
+            2.0
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "integers: different values",
+        "type": "I",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "I",
+          "a": [
+            1,
+            2,
+            3
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "a value that a double cannot tell apart from the next one is different: 9007199254740993 and 9007199254740992",
+        "type": "T",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "T",
+          "a": [
+            9007199254740993,
+            9007199254740992
+          ]
+        },
+        "errors": []
+      }
+    ]
+  },
+  {
+    "description": "uniqueItems: strings and booleans",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/value-equality",
+      "$version": "1.0.0",
+      "types": {
+        "S": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "B": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "boolean"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "different strings",
+        "type": "S",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "S",
+          "a": [
+            "a",
+            "b"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "the same string twice",
+        "type": "S",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "S",
+          "a": [
+            "a",
+            "a"
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "the strings \"1\" and \"1.0\" are different",
+        "type": "S",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "S",
+          "a": [
+            "1",
+            "1.0"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "strings are compared by code points, not by appearance: \u00e9 and e + combining accent",
+        "type": "S",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "S",
+          "a": [
+            "\u00e9",
+            "e\u0301"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "the empty string twice",
+        "type": "S",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "S",
+          "a": [
+            "",
+            ""
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "true and false",
+        "type": "B",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "B",
+          "a": [
+            true,
+            false
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "true twice",
+        "type": "B",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "B",
+          "a": [
+            true,
+            true
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "uniqueItems: embedded objects are equal when their properties have equal values, in any key order",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/value-equality",
+      "$version": "1.0.0",
+      "types": {
+        "Point": {
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        "Box": {
+          "properties": {
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "Nums": {
+          "properties": {
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "Points": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "Point"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "Boxes": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "Box"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "NumLists": {
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "Nums"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "different values",
+        "type": "Points",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Points",
+          "a": [
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 1,
+              "y": 3
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "the same object twice",
+        "type": "Points",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Points",
+          "a": [
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 1,
+              "y": 2
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "the same properties in another order",
+        "type": "Points",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Points",
+          "a": [
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "y": 2,
+              "x": 1
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "numbers with another notation",
+        "type": "Points",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Points",
+          "a": [
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 1.0,
+              "y": 2.00
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "an object with an extra property is another object",
+        "type": "Points",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Points",
+          "a": [
+            {
+              "x": 1
+            },
+            {
+              "x": 1,
+              "y": 2
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "arrays inside objects are compared in order: same order",
+        "type": "Boxes",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Boxes",
+          "a": [
+            {
+              "tags": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "tags": [
+                "a",
+                "b"
+              ]
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "arrays inside objects are compared in order: another order",
+        "type": "Boxes",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Boxes",
+          "a": [
+            {
+              "tags": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "tags": [
+                "b",
+                "a"
+              ]
+            }
+          ]
+        },
+        "errors": []
+      },
+      {
+        "description": "arrays of numbers inside objects: another notation",
+        "type": "NumLists",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "NumLists",
+          "a": [
+            {
+              "values": [
+                1,
+                2
+              ]
+            },
+            {
+              "values": [
+                1.0,
+                2.0
+              ]
+            }
+          ]
+        },
+        "errors": [
+          {
+            "code": "ARRAY_DUPLICATE_ITEMS",
+            "path": "/a"
+          }
+        ]
+      },
+      {
+        "description": "arrays of numbers inside objects: different length",
+        "type": "NumLists",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "NumLists",
+          "a": [
+            {
+              "values": [
+                1,
+                2
+              ]
+            },
+            {
+              "values": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "errors": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "description": "enum: numbers are compared by mathematical value (\u00a76.6)",
+    "schema": {
+      "$oojs": "1.0",
+      "$id": "https://oojs.test/value-equality",
+      "$version": "1.0.0",
+      "types": {
+        "N": {
+          "properties": {
+            "v": {
+              "type": "number",
+              "enum": [
+                1,
+                2.5,
+                100
+              ]
+            }
+          }
+        },
+        "I": {
+          "properties": {
+            "v": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        },
+        "Big": {
+          "properties": {
+            "v": {
+              "type": "integer",
+              "enum": [
+                9007199254740992
+              ]
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a value of the enum",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 1
+        },
+        "errors": []
+      },
+      {
+        "description": "1.0 equals 1",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 1.0
+        },
+        "errors": []
+      },
+      {
+        "description": "1e0 equals 1",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 1e0
+        },
+        "errors": []
+      },
+      {
+        "description": "1e2 equals 100",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 1e2
+        },
+        "errors": []
+      },
+      {
+        "description": "2.50 equals 2.5",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 2.50
+        },
+        "errors": []
+      },
+      {
+        "description": "a value that is not in the enum",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 3
+        },
+        "errors": [
+          {
+            "code": "ENUM_MISMATCH",
+            "path": "/v"
+          }
+        ]
+      },
+      {
+        "description": "a value close to one of the enum is not equal",
+        "type": "N",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "N",
+          "v": 2.5000001
+        },
+        "errors": [
+          {
+            "code": "ENUM_MISMATCH",
+            "path": "/v"
+          }
+        ]
+      },
+      {
+        "description": "integer enum: 2.0 equals 2",
+        "type": "I",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "I",
+          "v": 2.0
+        },
+        "errors": []
+      },
+      {
+        "description": "integer enum: 4 is not in the enum",
+        "type": "I",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "I",
+          "v": 4
+        },
+        "errors": [
+          {
+            "code": "ENUM_MISMATCH",
+            "path": "/v"
+          }
+        ]
+      },
+      {
+        "description": "9007199254740992 is in the enum",
+        "type": "Big",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Big",
+          "v": 9007199254740992
+        },
+        "errors": []
+      },
+      {
+        "description": "9007199254740993 is not 9007199254740992",
+        "type": "Big",
+        "instance": {
+          "$schema": "https://oojs.test/value-equality",
+          "$version": "1.0.0",
+          "_type": "Big",
+          "v": 9007199254740993
+        },
+        "errors": [
+          {
+            "code": "ENUM_MISMATCH",
+            "path": "/v"
+          }
+        ]
+      }
+    ]
+  }
+]

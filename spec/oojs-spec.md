@@ -437,7 +437,7 @@ All string constraint keywords are adopted from [JSON-SCHEMA] with identical sem
 | `minLength` | integer ≥ 0 | `len(value) >= minLength` (Unicode code points) | [JSON-SCHEMA §6.3.1](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.3.1) |
 | `maxLength` | integer ≥ 0 | `len(value) <= maxLength` | [JSON-SCHEMA §6.3.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.3.2) |
 | `pattern` | string | ECMA-262 [ECMA-262] regex; value must produce a match | [JSON-SCHEMA §6.3.3](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.3.3) |
-| `enum` | non-empty array of strings | value must equal one element | [JSON-SCHEMA §6.1.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.1.2) |
+| `enum` | non-empty array of strings | value must equal one element ([§6.6](#sec-6-6)) | [JSON-SCHEMA §6.1.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.1.2) |
 | `format` | string | Semantic hint; informational in v1.0 | [JSON-SCHEMA §7.3](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-7.3) |
 
 String length is measured in Unicode code points, consistent with [JSON-SCHEMA]. The `pattern` value MUST be a valid ECMA-262 [ECMA-262] regular expression.
@@ -456,7 +456,7 @@ All numeric constraint keywords are adopted from [JSON-SCHEMA] with identical se
 | `exclusiveMinimum` | number | `value > exclusiveMinimum` | [JSON-SCHEMA §6.2.5](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.2.5) |
 | `exclusiveMaximum` | number | `value < exclusiveMaximum` | [JSON-SCHEMA §6.2.3](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.2.3) |
 | `multipleOf` | number > 0 | `value % multipleOf == 0` | [JSON-SCHEMA §6.2.1](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.2.1) |
-| `enum` | non-empty array of numbers | value must equal one element | [JSON-SCHEMA §6.1.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.1.2) |
+| `enum` | non-empty array of numbers | value must equal one element ([§6.6](#sec-6-6)) | [JSON-SCHEMA §6.1.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.1.2) |
 
 `minimum` and `exclusiveMinimum` MUST NOT both be present. `maximum` and `exclusiveMaximum` MUST NOT both be present.
 
@@ -539,7 +539,7 @@ The keywords `items`, `minItems`, `maxItems`, and `uniqueItems` are adopted from
 | `items` | REQUIRED | Item type definition (inline primitive or type ref) | [JSON-SCHEMA §10.3.1.2](https://json-schema.org/draft/2020-12/json-schema-core.html#section-10.3.1.2) |
 | `minItems` | OPTIONAL | Default: 0 | [JSON-SCHEMA §6.4.2](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.4.2) |
 | `maxItems` | OPTIONAL | Default: unbounded | [JSON-SCHEMA §6.4.3](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.4.3) |
-| `uniqueItems` | OPTIONAL | Default: `false` | [JSON-SCHEMA §6.4.1](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.4.1) |
+| `uniqueItems` | OPTIONAL | Default: `false`. When `true`, no two items may be equal ([§6.6](#sec-6-6)) | [JSON-SCHEMA §6.4.1](https://json-schema.org/draft/2020-12/json-schema-validation.html#section-6.4.1) |
 
 When both `minItems` and `maxItems` are present, `minItems` MUST be ≤ `maxItems`.
 
@@ -691,6 +691,27 @@ A redefinition that is a patch, stating only what changes, is a possible future 
 **Effect on validation.** An instance is validated against the effective property set of the type given by its discriminator. For a redefined property that set holds the redefinition, so the restriction applies to instances of the subtype and its own subtypes, in any position where they appear, and not to instances of the supertype or of its other subtypes. Sibling subtypes MAY redefine the same property in unrelated ways. Whether the discriminator is required for a value ([§7.2](#sec-7-2)) is decided from the redefined declared type.
 
 **Not covered.** A redefinition cannot rename a property or remove it (see [Appendix D](#appendix-d)).
+
+<a id="sec-6-6"></a>
+### 6.6 Equality of JSON Values
+
+`enum` ([§6.1.1](#sec-6-1-1), [§6.1.2](#sec-6-1-2)) and `uniqueItems` ([§6.3](#sec-6-3)) compare instance values. Two JSON values are equal as follows, which is the equality of [JSON-SCHEMA]:
+
+| Values | Equal when |
+|--------|------------|
+| numbers | they have the same **mathematical value**, whatever their notation |
+| strings | they have the same sequence of Unicode code points |
+| `true`, `false`, `null` | they are the same literal |
+| objects | they have the same property names, and the values of each name are equal. The order of the properties does not matter |
+| arrays | they have the same length and the items at each position are equal. The order of the items matters |
+
+A value of one kind is never equal to a value of another kind: the string `"1"`, the number `1`, `true` and `null` are four different values.
+
+**Numbers.** JSON has one number type: whether a number is written as an integer or with a fraction or an exponent is notation, not part of the value. `1`, `1.0`, `1.00`, `1e0` and `1E+0` are the same value, `100` and `1e2` are the same value, `0.1` and `0.10` are the same value, and `0` and `-0` are the same value. Numbers MUST NOT be compared as binary floating-point values: `9007199254740993` and `9007199254740992` are different values, and so are `0.1` and `0.1000000000000000055511151231257827`, even though a 64-bit floating-point number cannot tell them apart. A processor compares numbers as decimal values of unlimited precision, or as exactly as its number representation allows.
+
+A processor that reads a number into a representation that cannot hold all its digits (for example a 64-bit floating-point number) can compare only the number that it has read. It MUST state this limit in its documentation.
+
+This equality is the one used by `enum` and `uniqueItems` only. The numeric comparisons of `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` and `multipleOf` are not defined here.
 
 ---
 
@@ -1603,7 +1624,7 @@ function validateProperty(value V, propertyDefinition P, path, scope S):
             error(path, code=ARRAY_TOO_SHORT)
         if P.maxItems defined and len(V) > P.maxItems:
             error(path, code=ARRAY_TOO_LONG)
-        if P.uniqueItems == true and V contains duplicates:
+        if P.uniqueItems == true and V contains duplicates:     # equal values: see the equality of JSON values
             error(path, code=ARRAY_DUPLICATE_ITEMS)
         for i, item in V:
             validateProperty(item, P.items, path + "/" + i, S)
@@ -1855,7 +1876,7 @@ A Compatible Processor:
 <a id="sec-12-2"></a>
 ### 12.2 Conformance Test Suite
 
-Implementations MUST pass the official OOJS conformance test suite. It is published in the `conformance/` directory of the specification's repository, as language-independent JSON fixtures; `conformance/README.md` describes their format and how to run them. The suite currently covers `assumedType` ([§6.2.1](#sec-6-2-1)), property redefinition ([§6.5](#sec-6-5)) and instances of subtypes (`inheritance/`). The fixtures can also be used to test the JSON Schema mapping ([§13.2](#sec-13-2)). The complete suite will include:
+Implementations MUST pass the official OOJS conformance test suite. It is published in the `conformance/` directory of the specification's repository, as language-independent JSON fixtures; `conformance/README.md` describes their format and how to run them. The suite currently covers `assumedType` ([§6.2.1](#sec-6-2-1)), property redefinition ([§6.5](#sec-6-5)), instances of subtypes (`inheritance/`) and equality of values ([§6.6](#sec-6-6)). The fixtures can also be used to test the JSON Schema mapping ([§13.2](#sec-13-2)). The complete suite will include:
 - Schema load tests (valid schemas, invalid schemas, error detection)
 - Instance validation tests (valid instances, each error code triggered)
 - Package loading, import and reference tests
