@@ -1,0 +1,187 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "data_structures",
+  "imports": [
+    "common",
+    "data_types"
+  ],
+  "types": {
+    "CLUSTER": {
+      "extends": "ITEM",
+      "description": "The grouping variant of ITEM, which may contain further instances of ITEM, in an ordered list.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "ITEM"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "DATA_STRUCTURE": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "Abstract parent class of all data structure types. Includes the as_hierarchy function which can generate the equivalent CEN EN13606 single hierarchy for each subtype's physical representation. For example, the physical representation of an ITEM_LIST is List<ELEMENT>; its implementation of as_hierarchy will generate a CLUSTER containing the set of ELEMENT nodes from the list."
+    },
+    "ELEMENT": {
+      "extends": "ITEM",
+      "description": "The leaf variant of ITEM, to which a DATA_VALUE instance is attached.",
+      "properties": {
+        "null_flavour": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "value": {
+          "type": "data_types.DATA_VALUE"
+        }
+      }
+    },
+    "EVENT": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "Defines the abstract notion of a single event in a series. This class is generic, allowing types to be generated which are locked to particular spatial types, such as EVENT<ITEM_LIST>. Subtypes express point or intveral data.",
+      "properties": {
+        "time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "state": {
+          "type": "ITEM_STRUCTURE"
+        },
+        "data": {
+          "type": "ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "data",
+        "time"
+      ]
+    },
+    "HISTORY": {
+      "extends": "DATA_STRUCTURE",
+      "description": "Root object of a linear history, i.e. time series structure. For a periodic series of events, period will be set, and the time of each Event in the History must correspond; i.e. the EVENT.offset must be a multiple of period for each Event. Missing events in a period History are however allowed.",
+      "properties": {
+        "origin": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "period": {
+          "type": "data_types.DV_DURATION"
+        },
+        "duration": {
+          "type": "data_types.DV_DURATION"
+        },
+        "summary": {
+          "type": "ITEM_STRUCTURE"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "EVENT"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin"
+      ]
+    },
+    "INTERVAL_EVENT": {
+      "extends": "EVENT",
+      "description": "Defines a single interval event in a series.",
+      "properties": {
+        "width": {
+          "type": "data_types.DV_DURATION"
+        },
+        "sample_count": {
+          "type": "integer"
+        },
+        "math_function": {
+          "type": "data_types.DV_CODED_TEXT"
+        }
+      },
+      "required": [
+        "math_function",
+        "width"
+      ]
+    },
+    "ITEM": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "The abstract parent of CLUSTER and ELEMENT representation classes."
+    },
+    "ITEM_LIST": {
+      "extends": "ITEM_STRUCTURE",
+      "description": "Logical list data structure, where each item has a value and can be referred to by a name and a positional index in the list. The list may be empty. Use Used to represent any data which is logically a list of values, such as blood pressure, most protocols, many blood tests etc. Misuse: Not to be used for time-based lists, which should be represented with the proper temporal class, i.e. HISTORY.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "ELEMENT"
+          }
+        }
+      }
+    },
+    "ITEM_SINGLE": {
+      "extends": "ITEM_STRUCTURE",
+      "description": "Logical single value data structure. Used to represent any data which is logically a single value, such as a person's height or weight.",
+      "properties": {
+        "item": {
+          "type": "ELEMENT"
+        }
+      },
+      "required": [
+        "item"
+      ]
+    },
+    "ITEM_STRUCTURE": {
+      "extends": "DATA_STRUCTURE",
+      "abstract": true,
+      "description": "Abstract parent class of all spatial data types."
+    },
+    "ITEM_TABLE": {
+      "extends": "ITEM_STRUCTURE",
+      "description": "Logical relational database style table data structure, in which columns are named and ordered with respect to each other. Implemented using Cluster-per-row encoding. Each row Cluster must have an identical number of Elements, each of which in turn must have identical names and value types in the corresponding positions in each row. Some columns may be designated key' columns, containing key data for each row, in the manner of relational tables. This allows row-naming, where each row represents a body site, a blood antigen etc. All values in a column have the same data type. Used for representing any data which is logically a table of values, such as blood pressure, most protocols, many blood tests etc. Misuse: Not to be used for time-based data, which should be represented with the temporal class HISTORY. The table may be empty.",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "CLUSTER"
+          }
+        }
+      }
+    },
+    "ITEM_TREE": {
+      "extends": "ITEM_STRUCTURE",
+      "description": "Logical tree data structure. The tree may be empty. Used for representing data which are logically a tree such as audiology results, microbiology results, biochemistry results.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "ITEM"
+          }
+        }
+      }
+    },
+    "POINT_EVENT": {
+      "extends": "EVENT",
+      "description": "Defines a single point event in a series."
+    }
+  }
+}

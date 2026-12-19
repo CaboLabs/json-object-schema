@@ -1,0 +1,37 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "integration",
+  "imports": [
+    "data_structures",
+    "ehr"
+  ],
+  "types": {
+    "GENERIC_ENTRY": {
+      "extends": "ehr.CONTENT_ITEM",
+      "description": "This class is used to create intermediate representations of data from sources not otherwise conforming to openEHR classes, such as HL7 messages, relational databases and so on.",
+      "properties": {
+        "data": {
+          "type": "data_structures.ITEM_TREE"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  }
+}

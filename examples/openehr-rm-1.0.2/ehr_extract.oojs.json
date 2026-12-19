@@ -1,0 +1,581 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "ehr_extract",
+  "imports": [
+    "common",
+    "data_structures",
+    "data_types",
+    "support"
+  ],
+  "types": {
+    "ADDRESSED_MESSAGE": {
+      "extends": "support.Any",
+      "description": "The concept of a message addressed to nominated recipients.",
+      "properties": {
+        "sender": {
+          "type": "string"
+        },
+        "sender_reference": {
+          "type": "string"
+        },
+        "addressees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "urgency": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "MESSAGE"
+        }
+      },
+      "required": [
+        "addressees",
+        "message",
+        "sender",
+        "sender_reference"
+      ]
+    },
+    "EXTRACT": {
+      "extends": "common.LOCATABLE",
+      "description": "Generic model of an Extract of some information from a repository.",
+      "properties": {
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "EXTRACT_CHAPTER",
+            "assumedType": "EXTRACT_CHAPTER"
+          }
+        },
+        "specification": {
+          "type": "EXTRACT_SPEC"
+        },
+        "request_id": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "time_created": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "system_id": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "sequence_nr": {
+          "type": "integer"
+        },
+        "participations": {
+          "type": "array",
+          "items": {
+            "type": "EXTRACT_PARTICIPATION"
+          }
+        }
+      },
+      "required": [
+        "sequence_nr",
+        "system_id",
+        "time_created"
+      ]
+    },
+    "EXTRACT_ACTION_REQUEST": {
+      "extends": "common.LOCATABLE",
+      "description": "Generic model of a Request for an Extract, containing an Extract specification.",
+      "properties": {
+        "request_id": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "action": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "uid": {
+          "type": "support.HIER_OBJECT_ID",
+          "redefines": true
+        }
+      },
+      "required": [
+        "action",
+        "request_id",
+        "uid"
+      ]
+    },
+    "EXTRACT_CHAPTER": {
+      "extends": "common.LOCATABLE",
+      "description": "One content chapter of an Extract; contains information relating to only one entity.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "EXTRACT_ITEM"
+          }
+        }
+      }
+    },
+    "EXTRACT_CONTENT_ITEM": {
+      "extends": "EXTRACT_ITEM",
+      "abstract": true,
+      "description": "Abstract model of a wrapper for one content item in an Extract, containing various meta-data. Indicates whether it was part of the primary set and what its original path was. Intended to be subtyped for wrappers of specific types of content.",
+      "properties": {
+        "is_primary": {
+          "type": "boolean"
+        },
+        "is_changed": {
+          "type": "boolean"
+        },
+        "is_masked": {
+          "type": "boolean"
+        },
+        "item": {
+          "type": "support.Any"
+        },
+        "uid": {
+          "type": "support.HIER_OBJECT_ID",
+          "redefines": true
+        }
+      },
+      "required": [
+        "is_primary",
+        "uid"
+      ]
+    },
+    "EXTRACT_ENTITY_CHAPTER": {
+      "extends": "EXTRACT_CHAPTER",
+      "description": "Type of chapter that contains information relating to a single demographic entity.",
+      "properties": {
+        "extract_id_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extract_id_key"
+      ]
+    },
+    "EXTRACT_ENTITY_MANIFEST": {
+      "extends": "support.Any",
+      "description": "The manifest for one entity, identifying the entity and optionally specifying toplevel items to be included in the Extract. The list actually included may be modified by the version_spec part of the specification, and also by the link_depth attribute. In repeat (standing order) requests, the final inclusion may be modified by the send_changes_only flag of the update_spec. Various identifiers may be provided for the entity; these are to be used by the receiver system to locate the entity. The extract_id_key attribute is used to record the identifier that will be used throughout the Extract for this entity, including in instances of EXTRACT_ENTITY_IDENTIFIER.",
+      "properties": {
+        "extract_id_key": {
+          "type": "string"
+        },
+        "ehr_id": {
+          "type": "string"
+        },
+        "subject_id": {
+          "type": "string"
+        },
+        "other_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "item_list": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_REF",
+            "assumedType": "support.OBJECT_REF"
+          }
+        }
+      },
+      "required": [
+        "extract_id_key"
+      ]
+    },
+    "EXTRACT_FOLDER": {
+      "extends": "EXTRACT_ITEM",
+      "description": "Folder in local Folder structure in an Extract. Empty Folders are allowed.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "EXTRACT_ITEM"
+          }
+        }
+      }
+    },
+    "EXTRACT_ITEM": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "Abstract parent of Extract Folder and Content types."
+    },
+    "EXTRACT_MANIFEST": {
+      "extends": "support.Any",
+      "description": "Specification of the candidate entities and optionally top-level items to be included in the Extract.",
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "EXTRACT_ENTITY_MANIFEST"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "entities"
+      ]
+    },
+    "EXTRACT_PARTICIPATION": {
+      "extends": "support.Any",
+      "description": "Model of a participation of a Party (any Actor or Role) in an activity. Used to represent any participation of a Party in some activity, which is not explicitly in the model, e.g. assisting nurse. Can be used to record past or future participations. Should not be used in place of more permanent relationships between demographic entities.",
+      "properties": {
+        "time": {
+          "type": "data_types.DV_INTERVAL"
+        },
+        "function": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "mode": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "performer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "function",
+        "performer"
+      ]
+    },
+    "EXTRACT_REQUEST": {
+      "extends": "common.LOCATABLE",
+      "description": "Generic model of a Request for an Extract, containing an Extract specification.",
+      "properties": {
+        "extract_spec": {
+          "type": "EXTRACT_SPEC"
+        },
+        "update_spec": {
+          "type": "EXTRACT_UPDATE_SPEC"
+        },
+        "uid": {
+          "type": "support.HIER_OBJECT_ID",
+          "redefines": true
+        }
+      },
+      "required": [
+        "extract_spec",
+        "uid"
+      ]
+    },
+    "EXTRACT_SPEC": {
+      "extends": "support.Any",
+      "description": "Specification of an Extract's contents. Subtypes can be used to add details specific to the type of Extract. The specification consists of attributes specifying the directory, and two further groups of attributes in their own classes, namely a version specfication (which versions of information items are to be included) and a manifest (which entities are to be included in the extract). Use: Used in a request to specify an Extract, as well as to describe what is contained in an Extract.",
+      "properties": {
+        "version_spec": {
+          "type": "EXTRACT_VERSION_SPEC"
+        },
+        "manifest": {
+          "type": "EXTRACT_MANIFEST"
+        },
+        "extract_type": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "include_multimedia": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "link_depth": {
+          "type": "integer"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_PARSABLE"
+          }
+        },
+        "other_details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "extract_type",
+        "include_multimedia",
+        "link_depth",
+        "manifest",
+        "priority"
+      ]
+    },
+    "EXTRACT_UPDATE_SPEC": {
+      "extends": "support.Any",
+      "description": "Specification of the how the request should be processed by server. The request can be persisted in the server, meaning that a) it can be re-activated by the requesting system simply by indicating Request id, and b) that a changes-only pattern of Extract updates can be set up. To achieve this, the server has to remember what was send in the previous reponse. The update mode may be event-driven and periodic update or a mixture of both. The candidate items to be sent each time are the result of re-evaluating the content and versioning parts of the specification; what is actually sent is determined by the send_changes_only flag.",
+      "properties": {
+        "persist_in_server": {
+          "type": "boolean"
+        },
+        "repeat_period": {
+          "type": "data_types.DV_DURATION"
+        },
+        "trigger_events": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_CODED_TEXT"
+          },
+          "minItems": 1
+        },
+        "update_method": {
+          "type": "data_types.CODE_PHRASE"
+        }
+      },
+      "required": [
+        "persist_in_server",
+        "update_method"
+      ]
+    },
+    "EXTRACT_VERSION_SPEC": {
+      "extends": "support.Any",
+      "description": "Specification of what versions should be included in an Extract. By default, only latest versions are included in the Extract, in which case this part of the Extract specification is not needed at all. The attributes include_all_versions and commit_time_interval are used to modify this; the former forces all versions to be included; the latter limits the versions to be those latest versions committed in the time interval, or if include_all_versions is True, all versions committed in the time interval.",
+      "properties": {
+        "include_all_versions": {
+          "type": "boolean"
+        },
+        "commit_time_interval": {
+          "type": "data_types.DV_INTERVAL"
+        },
+        "include_revision_history": {
+          "type": "boolean"
+        },
+        "include_data": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "include_all_versions",
+        "include_data",
+        "include_revision_history"
+      ]
+    },
+    "GENERIC_CONTENT_ITEM": {
+      "extends": "EXTRACT_CONTENT_ITEM",
+      "description": "Single item in generic extract, designed for 13606 and CDA data.",
+      "properties": {
+        "item_type": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "item_type_version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "creation_time": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}(0[48]|[2468][048]|[13579][26])|([02468][048]|[13579][26])00)-02-29)[Tt ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        "authoriser": {
+          "type": "string"
+        },
+        "authorisation_time": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}(0[48]|[2468][048]|[13579][26])|([02468][048]|[13579][26])00)-02-29)[Tt ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+        },
+        "item_status": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "version_id": {
+          "type": "string"
+        },
+        "version_set_id": {
+          "type": "string"
+        },
+        "system_id": {
+          "type": "string"
+        },
+        "other_details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "item": {
+          "type": "common.LOCATABLE",
+          "redefines": true
+        }
+      }
+    },
+    "MESSAGE": {
+      "extends": "support.Any",
+      "description": "A “message” is an authored, possibly signed, piece of content intended for one or more recipients. Since the recipient may or may not be known directly, recipients are specified in the ADDRESSED_MESSAGE class.",
+      "properties": {
+        "audit": {
+          "type": "common.AUDIT_DETAILS",
+          "assumedType": "common.AUDIT_DETAILS"
+        },
+        "author": {
+          "type": "common.PARTY_PROXY"
+        },
+        "content": {
+          "type": "MESSAGE_CONTENT"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "audit",
+        "author",
+        "content"
+      ]
+    },
+    "MESSAGE_CONTENT": {
+      "extends": "common.LOCATABLE",
+      "abstract": true
+    },
+    "OPENEHR_CONTENT_ITEM": {
+      "extends": "EXTRACT_CONTENT_ITEM",
+      "description": "Form of EHR EXTRACT_ITEM containing openEHR serialised VERSIONED_OBJECTs.",
+      "properties": {
+        "item": {
+          "type": "X_VERSIONED_OBJECT",
+          "redefines": true
+        }
+      }
+    },
+    "SYNC_EXTRACT": {
+      "extends": "MESSAGE_CONTENT",
+      "properties": {
+        "specification": {
+          "type": "SYNC_EXTRACT_SPEC"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "X_CONTRIBUTION"
+          }
+        }
+      },
+      "required": [
+        "specification"
+      ]
+    },
+    "SYNC_EXTRACT_REQUEST": {
+      "extends": "MESSAGE_CONTENT",
+      "description": "Type of request designed for synchronisation of Contributions between openEHR servers.",
+      "properties": {
+        "specification": {
+          "type": "SYNC_EXTRACT_SPEC"
+        }
+      },
+      "required": [
+        "specification"
+      ]
+    },
+    "SYNC_EXTRACT_SPEC": {
+      "extends": "support.Any",
+      "description": "Details of specification of Extract, used in a request to specify an Extract, or in a response, to describe what is actually in the Extract.",
+      "properties": {
+        "includes_versions": {
+          "type": "boolean"
+        },
+        "contribution_list": {
+          "type": "array",
+          "items": {
+            "type": "support.HIER_OBJECT_ID"
+          }
+        },
+        "contributions_since": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "all_contributions": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "includes_versions"
+      ]
+    },
+    "X_CONTRIBUTION": {
+      "extends": "support.Any",
+      "description": "Serialised form of Contribution for an Extract.",
+      "properties": {
+        "uid": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "audit": {
+          "type": "common.AUDIT_DETAILS",
+          "assumedType": "common.AUDIT_DETAILS"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "common.VERSION"
+          }
+        }
+      },
+      "required": [
+        "audit",
+        "uid"
+      ]
+    },
+    "X_VERSIONED_COMPOSITION": {
+      "extends": "support.Any"
+    },
+    "X_VERSIONED_EHR_ACCESS": {
+      "extends": "support.Any"
+    },
+    "X_VERSIONED_EHR_STATUS": {
+      "extends": "support.Any"
+    },
+    "X_VERSIONED_FOLDER": {
+      "extends": "support.Any"
+    },
+    "X_VERSIONED_OBJECT": {
+      "extends": "support.Any",
+      "description": "Variety of Extract content that consists is a sharable data-oriented version of VERSIONED_OBJECT<T>.",
+      "properties": {
+        "uid": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "owner_id": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "time_created": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "total_version_count": {
+          "type": "integer"
+        },
+        "extract_version_count": {
+          "type": "integer"
+        },
+        "revision_history": {
+          "type": "common.REVISION_HISTORY"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "common.ORIGINAL_VERSION"
+          }
+        }
+      },
+      "required": [
+        "extract_version_count",
+        "owner_id",
+        "time_created",
+        "total_version_count",
+        "uid"
+      ]
+    },
+    "X_VERSIONED_PARTY": {
+      "extends": "support.Any"
+    }
+  }
+}

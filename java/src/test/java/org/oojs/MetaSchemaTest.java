@@ -44,7 +44,7 @@ class MetaSchemaTest {
     List<DynamicTest> examples_are_valid_schemas() throws IOException {
         Schema meta = metaSchema();
         List<Path> files;
-        try (Stream<Path> paths = Files.list(ROOT.resolve("examples"))) {
+        try (Stream<Path> paths = Files.walk(ROOT.resolve("examples"))) {
             files = paths.filter(p -> p.toString().endsWith(".oojs.json")).sorted().collect(Collectors.toList());
         }
         assertFalse(files.isEmpty());
