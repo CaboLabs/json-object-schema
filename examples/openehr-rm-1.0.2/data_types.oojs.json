@@ -239,10 +239,14 @@
         },
         "thumbnail": {
           "type": "DV_MULTIMEDIA"
+        },
+        "size": {
+          "type": "integer"
         }
       },
       "required": [
-        "media_type"
+        "media_type",
+        "size"
       ]
     },
     "DV_ORDERED": {

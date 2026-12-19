@@ -147,11 +147,13 @@ class OpenEhrRm102Test {
         invalid("{'_type':'ELEMENT'," + NAME + ",'null_flavor':" + flavour + "}", "/null_flavor ADDITIONAL_PROPERTY");
     }
 
-    @Test void dv_multimedia_follows_the_specification_size_is_a_function_not_a_property() throws Exception {
+    @Test void dv_multimedia_size_is_a_required_attribute() throws Exception {
+        // a function of DV_ENCAPSULATED in 1.0.2; a stored attribute, 1..1, since 1.0.3 (SPECRM-44)
         String media = "{'_type':'DV_MULTIMEDIA','media_type':" + CODE;
-        valid(media + "}");
-        valid(media + ",'integrity_check_algorithm':" + CODE + "}");
-        invalid(media + ",'size':10}", "/size ADDITIONAL_PROPERTY");
+        valid(media + ",'size':10}");
+        valid(media + ",'size':10,'integrity_check_algorithm':" + CODE + "}");
+        invalid(media + "}", " MISSING_REQUIRED");
+        invalid(media + ",'size':'10'}", "/size TYPE_MISMATCH");
     }
 
     @Test void dv_identifier_issuer_assigner_and_type_are_optional() throws Exception {

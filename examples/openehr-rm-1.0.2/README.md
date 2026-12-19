@@ -50,12 +50,9 @@ that it is not discussed again.
 | `TRANSLATION_DETAILS.accreditaton` | `accreditation` | A typo, still present in the 1.0.4 table. |
 | `DV_IDENTIFIER.issuer`, `assigner`, `type` 1..1 | optional | 1.0.4 makes them 0..1. |
 | `DV_MULTIMEDIA.integrity_check_algorithm`: `List<CODE_PHRASE>` | one `CODE_PHRASE` | 1.0.4 has `CODE_PHRASE`. |
+| `DV_MULTIMEDIA.size` is a function (`DV_ENCAPSULATED.size` is abstract, `DV_MULTIMEDIA` effects it) | a required `integer` attribute | SPECRM-44, in 1.0.3, removed the abstract `size` of `DV_ENCAPSULATED` and made `DV_MULTIMEDIA.size` a stored attribute, 1..1. 1.0.3, 1.0.4 and 1.1.0 have it as an attribute, and the SDK stores it. |
 | `RESOURCE_DESCRIPTION.original_namespace`, `original_publisher`, `custodian_namespace`, `custodian_organisation`, `copyright`, `licence` | not declared | Removed from the class in 1.0.4. |
 | `MESSAGE_CONTENT` has no supertype in its class table | extends `LOCATABLE` | The amendment record of the same specification (CR-000003, CR-000004) says that it inherits from `LOCATABLE`. |
-
-`DV_MULTIMEDIA.size` is a **function** in the specification, and the schema does not declare it. The openEHR SDK
-precalculates it and serializes it as a property, so documents of the SDK that have `size` are rejected by this schema
-until the SDK stops serializing it (it can be derived from `data`).
 
 ## What the schema cannot say
 
@@ -87,17 +84,29 @@ declares `assumedType` with its own type, so that a value without `_type` is a v
 
 The schema was run against the 2,770 documents of the SDK benchmark (CaboLabs/openEHR-SDK, branch
 `oojs_validation_benchmark`) together with the JSON Schema `openehr_rm_1.0.2_all.json` of the SDK 2.7.12, with networknt
-2.0.8. 2,571 give the same result, 51 give the same verdict with different errors, and 148 have a different verdict. The
-differences have a few causes:
+2.0.8. Two results are the same when both validators report errors on the same nodes with the same meaning.
+
+2,718 documents give the same result, including all 175 documents generated from templates (`ingen`). The other 52 are
+listed here, because the specification of 1.0.2 has bugs and a difference can be in either side.
+
+**Same verdict, different errors (21).** Both reject the document, and OOJS reports one error more.
 
 | Cause | Documents |
 |---|---:|
-| `DV_MULTIMEDIA.size`, serialized by the SDK, a function in the specification | 147 |
-| `CONTACT.addresses` is required (1..1) in 1.0.2 and 1.0.4, and optional in the JSON Schema | 32 |
-| `archetype_details` required by the JSON Schema, conditional in the specification | 7 |
+| `CONTACT.addresses` is required in the specification (1..1, also in 1.0.4), so OOJS reports it missing in a document that the JSON Schema rejects for another reason | 21 |
+
+**Different verdict, only OOJS rejects (11).**
+
+| Cause | Documents |
+|---|---:|
+| `CONTACT.addresses` is required in the specification (1..1, also in 1.0.4) and optional in the JSON Schema | 11 |
+
+**Different verdict, only the JSON Schema rejects (20).**
+
+| Cause | Documents |
+|---|---:|
+| `archetype_details` required by the JSON Schema; in the specification it depends on `archetype_node_id` (archetype roots only) | 7 |
 | `uid` required for parties by the JSON Schema, optional here (see `PARTY.uid`) | 5 |
 | `PARTY.identities` required by the JSON Schema, optional here | 4 |
+| Formats of identifiers (`HIER_OBJECT_ID`, `OBJECT_VERSION_ID`) and of `DV_URI` values, not validated here | 3 |
 | `ACTIVITY.action_archetype_id` required by the JSON Schema, 0..1 in the specification | 1 |
-| Identifier and URI formats (`HIER_OBJECT_ID`, `OBJECT_VERSION_ID`, `DV_URI` values) | 3 |
-
-A document can have several causes, so the rows add up to more than the differing documents.
