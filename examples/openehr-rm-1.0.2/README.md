@@ -50,7 +50,7 @@ that it is not discussed again.
 | `TRANSLATION_DETAILS.accreditaton` | `accreditation` | A typo, still present in the 1.0.4 table. |
 | `DV_IDENTIFIER.issuer`, `assigner`, `type` 1..1 | optional | 1.0.4 makes them 0..1. |
 | `DV_MULTIMEDIA.integrity_check_algorithm`: `List<CODE_PHRASE>` | one `CODE_PHRASE` | 1.0.4 has `CODE_PHRASE`. |
-| `DV_MULTIMEDIA.size` is a function (`DV_ENCAPSULATED.size` is abstract, `DV_MULTIMEDIA` effects it) | a required `integer` attribute | SPECRM-44, in 1.0.3, removed the abstract `size` of `DV_ENCAPSULATED` and made `DV_MULTIMEDIA.size` a stored attribute, 1..1. 1.0.3, 1.0.4 and 1.1.0 have it as an attribute, and the SDK stores it. |
+| `DV_MULTIMEDIA.size` is a function (`DV_ENCAPSULATED.size` is abstract and `DV_MULTIMEDIA` effects it) | a required `integer` attribute | An implementation design decision, not a bug of the text: the implementation stores the size instead of computing it from `data` each time, and serializes it. The attribute is the one that 1.0.3 (SPECRM-44), 1.0.4 and 1.1.0 define, 1..1. |
 | `RESOURCE_DESCRIPTION.original_namespace`, `original_publisher`, `custodian_namespace`, `custodian_organisation`, `copyright`, `licence` | not declared | Removed from the class in 1.0.4. |
 | `MESSAGE_CONTENT` has no supertype in its class table | extends `LOCATABLE` | The amendment record of the same specification (CR-000003, CR-000004) says that it inherits from `LOCATABLE`. |
 
