@@ -86,7 +86,7 @@ public class Validator {
             return errors;
         }
         // The document root always requires the discriminator (§7.2).
-        validateInstance(instance, targetType, schema, scope, "", null, errors);
+        validateInstance(instance, targetType, schema, scope, new Trail(""), null, errors);
         return errors;
     }
 
@@ -198,7 +198,7 @@ public class Validator {
 
             // The synthetic instance carries the schema's discriminator key, but
             // the graph object holds "$type": report discriminator errors there.
-            validateInstance(instance, typedef, schema, scope, path, "$type", null, errors);
+            validateInstance(instance, typedef, schema, scope, new Trail(path), "$type", null, errors);
         }
 
         graphIndex = null;
@@ -236,7 +236,7 @@ public class Validator {
     }
 
     private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
-            String path, TypeDef assumed, List<ValidationError> errors) {
+            Trail path, TypeDef assumed, List<ValidationError> errors) {
         return validateInstance(instance, target, schema, scope, path, schema.discriminator,
                 assumed, errors);
     }
@@ -254,9 +254,9 @@ public class Validator {
      *     root or a top-level graph object.
      */
     private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
-            String path, String discKey, TypeDef assumed, List<ValidationError> errors) {
+            Trail path, String discKey, TypeDef assumed, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
-            errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
+            errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
             return !failFast;
         }
         @SuppressWarnings("unchecked")
@@ -264,17 +264,16 @@ public class Validator {
 
         // Phase 1: discriminator resolution
         String discName = schema.discriminator;
-        String discPath = path + "/" + escape(discKey);
         TypeDef concrete;
         if (!obj.containsKey(discName)) {
             if (assumed == null) {
-                errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
+                errors.add(new ValidationError(path.toString(), ErrorCode.MISSING_DISCRIMINATOR,
                         "missing discriminator property '" + discName + "'"));
                 return !failFast;
             }
             concrete = assumed;
         } else {
-            concrete = resolveDiscriminator(obj.get(discName), discName, discPath, target, scope, errors);
+            concrete = resolveDiscriminator(obj.get(discName), discName, path, discKey, target, scope, errors);
             if (concrete == null) return !failFast;
         }
 
@@ -283,7 +282,7 @@ public class Validator {
         // location); the property name goes in params.missingProperty.
         for (String reqName : concrete.effectiveRequired()) {
             if (!obj.containsKey(reqName)) {
-                errors.add(new ValidationError(path, ErrorCode.MISSING_REQUIRED,
+                errors.add(new ValidationError(path.toString(), ErrorCode.MISSING_REQUIRED,
                         "missing required property '" + reqName + "'",
                         Collections.singletonMap("missingProperty", reqName)));
                 if (failFast) return false;
@@ -297,17 +296,19 @@ public class Validator {
             if (key.equals(discName)) continue;
             // The document root's schema and version declaration (§8.14) is
             // metadata, not part of the type's property set.
-            if (path.isEmpty() && (key.equals(SCHEMA_KEY) || key.equals(VERSION_KEY))) continue;
+            if (path.isRoot() && (key.equals(SCHEMA_KEY) || key.equals(VERSION_KEY))) continue;
             if (!effectiveProps.containsKey(key)) {
                 if (schema.closedWorld) {
-                    errors.add(new ValidationError(path + "/" + escape(key), ErrorCode.ADDITIONAL_PROPERTY,
+                    errors.add(new ValidationError(path.child(key), ErrorCode.ADDITIONAL_PROPERTY,
                             "unexpected additional property '" + key + "'"));
                     if (failFast) return false;
                 }
                 continue;
             }
-            boolean ok = validateProperty(entry.getValue(), effectiveProps.get(key), schema, scope,
-                    path + "/" + escape(key), errors);
+            int mark = path.length();
+            path.key(key);
+            boolean ok = validateProperty(entry.getValue(), effectiveProps.get(key), schema, scope, path, errors);
+            path.reset(mark);
             if (!ok && failFast) return false;
         }
 
@@ -315,7 +316,7 @@ public class Validator {
     }
 
     private boolean validateProperty(Object value, PropertyDef prop, Schema schema, Scope scope,
-            String path, List<ValidationError> errors) {
+            Trail path, List<ValidationError> errors) {
         if (prop instanceof ArrayProperty) return validateArray(value, (ArrayProperty) prop, schema, scope, path, errors);
         if (prop instanceof PrimitiveProperty) return validatePrimitive(value, (PrimitiveProperty) prop, path, errors);
         if (prop instanceof IdRefProperty) return validateIdRef(value, (IdRefProperty) prop, path, errors);
@@ -326,21 +327,21 @@ public class Validator {
     // -- Array (§9.2 Phase 4, array branch) ------------------------------
 
     private boolean validateArray(Object value, ArrayProperty prop, Schema schema, Scope scope,
-            String path, List<ValidationError> errors) {
+            Trail path, List<ValidationError> errors) {
         if (!(value instanceof List)) {
-            errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected an array"));
+            errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH, "expected an array"));
             return !failFast;
         }
         List<?> list = (List<?>) value;
         int count = list.size();
 
         if (count < prop.minItems) {
-            errors.add(new ValidationError(path, ErrorCode.ARRAY_TOO_SHORT,
+            errors.add(new ValidationError(path.toString(), ErrorCode.ARRAY_TOO_SHORT,
                     "array has " + count + " item(s), minimum is " + prop.minItems));
             if (failFast) return false;
         }
         if (prop.maxItems != null && count > prop.maxItems) {
-            errors.add(new ValidationError(path, ErrorCode.ARRAY_TOO_LONG,
+            errors.add(new ValidationError(path.toString(), ErrorCode.ARRAY_TOO_LONG,
                     "array has " + count + " item(s), maximum is " + prop.maxItems));
             if (failFast) return false;
         }
@@ -350,14 +351,17 @@ public class Validator {
             Set<Object> seen = new HashSet<>();
             for (Object item : list) {
                 if (!seen.add(JsonValues.canonical(item))) {
-                    errors.add(new ValidationError(path, ErrorCode.ARRAY_DUPLICATE_ITEMS, "array items must be unique"));
+                    errors.add(new ValidationError(path.toString(), ErrorCode.ARRAY_DUPLICATE_ITEMS, "array items must be unique"));
                     if (failFast) return false;
                     break;
                 }
             }
         }
         for (int i = 0; i < list.size(); i++) {
-            boolean ok = validateProperty(list.get(i), prop.items, schema, scope, path + "/" + i, errors);
+            int mark = path.length();
+            path.index(i);
+            boolean ok = validateProperty(list.get(i), prop.items, schema, scope, path, errors);
+            path.reset(mark);
             if (!ok && failFast) return false;
         }
         return true;
@@ -366,9 +370,9 @@ public class Validator {
     // -- Primitive (§9.3) ------------------------------------------------
 
     private boolean validatePrimitive(Object value, PrimitiveProperty prop,
-            String path, List<ValidationError> errors) {
+            Trail path, List<ValidationError> errors) {
         if (!jsonKindMatches(value, prop.kind)) {
-            errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH,
+            errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH,
                     "expected " + prop.kind + ", got " + jsonTypeName(value)));
             return !failFast;
         }
@@ -376,7 +380,7 @@ public class Validator {
         if ("integer".equals(prop.kind) && value instanceof Double) {
             double d = (Double) value;
             if (d != Math.floor(d) || Double.isInfinite(d)) {
-                errors.add(new ValidationError(path, ErrorCode.NOT_INTEGER, "value must be an integer (no fractional part)"));
+                errors.add(new ValidationError(path.toString(), ErrorCode.NOT_INTEGER, "value must be an integer (no fractional part)"));
                 if (failFast) return false;
             }
         }
@@ -385,51 +389,51 @@ public class Validator {
             String s = (String) value;
             int length = s.codePointCount(0, s.length());
             if (prop.minLength != null && length < prop.minLength) {
-                errors.add(new ValidationError(path, ErrorCode.STRING_TOO_SHORT,
+                errors.add(new ValidationError(path.toString(), ErrorCode.STRING_TOO_SHORT,
                         "string length " + length + " < minLength " + prop.minLength));
                 if (failFast) return false;
             }
             if (prop.maxLength != null && length > prop.maxLength) {
-                errors.add(new ValidationError(path, ErrorCode.STRING_TOO_LONG,
+                errors.add(new ValidationError(path.toString(), ErrorCode.STRING_TOO_LONG,
                         "string length " + length + " > maxLength " + prop.maxLength));
                 if (failFast) return false;
             }
             if (prop.pattern != null) {
                 CompiledPattern compiled = pattern(prop.pattern);
                 if (compiled.error != null) {
-                    errors.add(new ValidationError(path, ErrorCode.PATTERN_MISMATCH,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
                             "invalid pattern '" + prop.pattern + "': " + compiled.error));
                     if (failFast) return false;
                 } else if (!compiled.regex.matcher(s).find()) {
-                    errors.add(new ValidationError(path, ErrorCode.PATTERN_MISMATCH,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
                             "value does not match pattern '" + prop.pattern + "'"));
                     if (failFast) return false;
                 }
             }
             if (prop.enumValues != null && !prop.enumValues.contains(value)) {
-                errors.add(new ValidationError(path, ErrorCode.ENUM_MISMATCH,
+                errors.add(new ValidationError(path.toString(), ErrorCode.ENUM_MISMATCH,
                         "value '" + value + "' not in enum " + prop.enumValues));
                 if (failFast) return false;
             }
         } else if ("integer".equals(prop.kind) || "number".equals(prop.kind)) {
             double num = ((Number) value).doubleValue();
             if (prop.minimum != null && num < prop.minimum) {
-                errors.add(new ValidationError(path, ErrorCode.BELOW_MINIMUM,
+                errors.add(new ValidationError(path.toString(), ErrorCode.BELOW_MINIMUM,
                         "value " + value + " < minimum " + prop.minimum));
                 if (failFast) return false;
             }
             if (prop.maximum != null && num > prop.maximum) {
-                errors.add(new ValidationError(path, ErrorCode.ABOVE_MAXIMUM,
+                errors.add(new ValidationError(path.toString(), ErrorCode.ABOVE_MAXIMUM,
                         "value " + value + " > maximum " + prop.maximum));
                 if (failFast) return false;
             }
             if (prop.exclusiveMinimum != null && num <= prop.exclusiveMinimum) {
-                errors.add(new ValidationError(path, ErrorCode.BELOW_EXCLUSIVE_MINIMUM,
+                errors.add(new ValidationError(path.toString(), ErrorCode.BELOW_EXCLUSIVE_MINIMUM,
                         "value " + value + " must be > " + prop.exclusiveMinimum));
                 if (failFast) return false;
             }
             if (prop.exclusiveMaximum != null && num >= prop.exclusiveMaximum) {
-                errors.add(new ValidationError(path, ErrorCode.ABOVE_EXCLUSIVE_MAXIMUM,
+                errors.add(new ValidationError(path.toString(), ErrorCode.ABOVE_EXCLUSIVE_MAXIMUM,
                         "value " + value + " must be < " + prop.exclusiveMaximum));
                 if (failFast) return false;
             }
@@ -437,7 +441,7 @@ public class Validator {
                 double remainder = Math.abs(num) % prop.multipleOf;
                 double rounded = Math.round(remainder * 1e10) / 1e10;
                 if (rounded != 0.0 && rounded != prop.multipleOf) {
-                    errors.add(new ValidationError(path, ErrorCode.NOT_MULTIPLE_OF,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.NOT_MULTIPLE_OF,
                             "value " + value + " is not a multiple of " + prop.multipleOf));
                     if (failFast) return false;
                 }
@@ -448,7 +452,7 @@ public class Validator {
                     if (ev instanceof Number && JsonValues.sameNumber((Number) ev, (Number) value)) { found = true; break; }
                 }
                 if (!found) {
-                    errors.add(new ValidationError(path, ErrorCode.ENUM_MISMATCH,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.ENUM_MISMATCH,
                             "value " + value + " not in enum " + prop.enumValues));
                     if (failFast) return false;
                 }
@@ -459,21 +463,21 @@ public class Validator {
 
     // -- Id reference (§9.2 Phase 4, id-ref branch) ----------------------
 
-    private boolean validateIdRef(Object value, IdRefProperty prop, String path, List<ValidationError> errors) {
+    private boolean validateIdRef(Object value, IdRefProperty prop, Trail path, List<ValidationError> errors) {
         if (!(value instanceof String)) {
-            errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH,
+            errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH,
                     "expected a string id for refType '" + prop.typeName + "', got " + jsonTypeName(value)));
             return !failFast;
         }
         String s = (String) value;
         int length = s.codePointCount(0, s.length());
         if (prop.minLength != null && length < prop.minLength) {
-            errors.add(new ValidationError(path, ErrorCode.STRING_TOO_SHORT,
+            errors.add(new ValidationError(path.toString(), ErrorCode.STRING_TOO_SHORT,
                     "string length " + length + " < minLength " + prop.minLength));
             if (failFast) return false;
         }
         if (prop.maxLength != null && length > prop.maxLength) {
-            errors.add(new ValidationError(path, ErrorCode.STRING_TOO_LONG,
+            errors.add(new ValidationError(path.toString(), ErrorCode.STRING_TOO_LONG,
                     "string length " + length + " > maxLength " + prop.maxLength));
             if (failFast) return false;
         }
@@ -481,7 +485,7 @@ public class Validator {
             CompiledPattern compiled = pattern(prop.pattern);
             boolean matched;
             if (compiled.error != null) {
-                errors.add(new ValidationError(path, ErrorCode.PATTERN_MISMATCH,
+                errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
                         "invalid pattern '" + prop.pattern + "': " + compiled.error));
                 if (failFast) return false;
                 matched = true;
@@ -489,7 +493,7 @@ public class Validator {
                 matched = compiled.regex.matcher(s).find();
             }
             if (!matched) {
-                errors.add(new ValidationError(path, ErrorCode.PATTERN_MISMATCH,
+                errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
                         "value does not match pattern '" + prop.pattern + "'"));
                 if (failFast) return false;
             }
@@ -500,7 +504,7 @@ public class Validator {
     // -- Type reference (§9.2 Phase 4, type-ref branch) ------------------
 
     private boolean validateTypeRef(Object value, TypeRefProperty prop, Schema schema, Scope scope,
-            String path, List<ValidationError> errors) {
+            Trail path, List<ValidationError> errors) {
         // Graph-document mode: { "$ref-id": "..." } references another top-level
         // graph object. We type-check the referenced object's $type and avoid
         // recursive inline validation so cycles terminate naturally.
@@ -510,19 +514,19 @@ public class Validator {
             if (maybeRef.size() == 1 && maybeRef.containsKey("$ref-id")) {
                 Object refIdObj = maybeRef.get("$ref-id");
                 if (!(refIdObj instanceof String)) {
-                    errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "$ref-id must be a string"));
+                    errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH, "$ref-id must be a string"));
                     return !failFast;
                 }
                 String refId = (String) refIdObj;
                 Map<String, Object> target = graphIndex.get(refId);
                 if (target == null) {
-                    errors.add(new ValidationError(path, ErrorCode.UNRESOLVED_REFERENCE,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.UNRESOLVED_REFERENCE,
                             "unresolved $ref-id '" + refId + "'"));
                     return !failFast;
                 }
                 Object targetTypeNameObj = target.get("$type");
                 if (!(targetTypeNameObj instanceof String)) {
-                    errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.MISSING_DISCRIMINATOR,
                             "referenced object missing $type"));
                     return !failFast;
                 }
@@ -530,12 +534,12 @@ public class Validator {
                 TypeDef targetTypedef = scope.lookup(targetTypeName);
                 TypeDef refTypedef = prop.resolvedType;
                 if (targetTypedef == null || refTypedef == null) {
-                    errors.add(new ValidationError(path, ErrorCode.UNKNOWN_TYPE,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.UNKNOWN_TYPE,
                             "cannot resolve type '" + prop.typeName + "'"));
                     return !failFast;
                 }
                 if (!targetTypedef.isSubtypeOf(refTypedef)) {
-                    errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH,
+                    errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH,
                             "type '" + targetTypeName + "' is not a subtype of '" + prop.typeName + "'"));
                     return !failFast;
                 }
@@ -544,7 +548,7 @@ public class Validator {
         }
 
         if (!(value instanceof Map)) {
-            errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "expected a JSON object for type reference"));
+            errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH, "expected a JSON object for type reference"));
             return !failFast;
         }
 
@@ -552,7 +556,7 @@ public class Validator {
         // A null here indicates a schema that bypassed the registry load path.
         TypeDef refTypedef = prop.resolvedType;
         if (refTypedef == null) {
-            errors.add(new ValidationError(path, ErrorCode.UNKNOWN_TYPE,
+            errors.add(new ValidationError(path.toString(), ErrorCode.UNKNOWN_TYPE,
                     "type reference '" + prop.typeName + "' was not resolved at load time"));
             return !failFast;
         }
@@ -573,27 +577,27 @@ public class Validator {
      * Phase 1 dispatch for a present discriminator (§7.5): returns the concrete
      * type, or null after reporting an error.
      */
-    private TypeDef resolveDiscriminator(Object discVal, String discName, String discPath,
+    private TypeDef resolveDiscriminator(Object discVal, String discName, Trail path, String discKey,
             TypeDef target, Scope scope, List<ValidationError> errors) {
         if (!(discVal instanceof String)) {
-            errors.add(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+            errors.add(new ValidationError(path.child(discKey), ErrorCode.INVALID_DISCRIMINATOR_TYPE,
                     "discriminator property '" + discName + "' must be a string"));
             return null;
         }
         String discStr = (String) discVal;
         TypeDef concrete = scope.lookup(discStr);
         if (concrete == null) {
-            errors.add(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
+            errors.add(new ValidationError(path.child(discKey), ErrorCode.UNKNOWN_TYPE,
                     "unknown type '" + discStr + "'"));
             return null;
         }
         if (concrete.abstractType) {
-            errors.add(new ValidationError(discPath, ErrorCode.ABSTRACT_TYPE,
+            errors.add(new ValidationError(path.child(discKey), ErrorCode.ABSTRACT_TYPE,
                     "type '" + discStr + "' is abstract and cannot be instantiated"));
             return null;
         }
         if (!concrete.isSubtypeOf(target)) {
-            errors.add(new ValidationError(discPath, ErrorCode.TYPE_MISMATCH,
+            errors.add(new ValidationError(path.child(discKey), ErrorCode.TYPE_MISMATCH,
                     "type '" + discStr + "' is not a subtype of '" + target.name + "'"));
             return null;
         }
@@ -624,6 +628,48 @@ public class Validator {
         if (value instanceof List)     return "array";
         if (value instanceof Map)      return "object";
         return value.getClass().getSimpleName();
+    }
+
+    /**
+     * The path of the value being validated, as an RFC 6901 JSON Pointer. It is one buffer for the whole
+     * validation: a step is appended on the way down and removed on the way up, and a string is built only when an
+     * error is reported (issue #50), so a valid document builds none.
+     */
+    private static final class Trail {
+        private final StringBuilder sb;
+
+        Trail(String initial) {
+            sb = new StringBuilder(initial.length() + 64).append(initial);
+        }
+
+        int length() { return sb.length(); }
+
+        boolean isRoot() { return sb.length() == 0; }
+
+        void key(String key) {
+            sb.append('/');
+            for (int i = 0; i < key.length(); i++) {
+                char c = key.charAt(i);
+                if (c == '~') sb.append("~0");
+                else if (c == '/') sb.append("~1");
+                else sb.append(c);
+            }
+        }
+
+        void index(int index) { sb.append('/').append(index); }
+
+        void reset(int length) { sb.setLength(length); }
+
+        /** The path of a member of this value, without moving the trail. */
+        String child(String key) {
+            int mark = sb.length();
+            key(key);
+            String child = sb.toString();
+            sb.setLength(mark);
+            return child;
+        }
+
+        @Override public String toString() { return sb.toString(); }
     }
 
     private static String escape(String token) {
