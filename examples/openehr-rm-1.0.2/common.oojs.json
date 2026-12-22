@@ -1,0 +1,567 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "common",
+  "imports": [
+    "data_types",
+    "support"
+  ],
+  "types": {
+    "ARCHETYPED": {
+      "extends": "support.Any",
+      "description": "Archetypes act as the configuration basis for the particular structures of instances defined by the reference model. To enable archetypes to be used to create valid data, key classes in the reference model act as root points for archetyping; accordingly, these classes have the archetype_details attribute set. An instance of the class ARCHETYPED contains the relevant archetype identification information, allowing generating archetypes to be matched up with data instances.",
+      "properties": {
+        "archetype_id": {
+          "type": "support.ARCHETYPE_ID"
+        },
+        "template_id": {
+          "type": "support.TEMPLATE_ID"
+        },
+        "rm_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "archetype_id",
+        "rm_version"
+      ]
+    },
+    "ATTESTATION": {
+      "extends": "AUDIT_DETAILS",
+      "description": "Record an attestation of a party (the committer) to item(s) of record content. An attestation is an explicit signing by one healthcare agent of particular content for various particular purposes, including: for authorisation of a controlled substance or procedure (e.g. sectioning of patient under mental health act); witnessing of content by senior clinical professional; indicating acknowledgement of content by intended recipient, e.g. GP who ordered a test result.",
+      "properties": {
+        "attested_view": {
+          "type": "data_types.DV_MULTIMEDIA"
+        },
+        "proof": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_EHR_URI"
+          },
+          "minItems": 1
+        },
+        "reason": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "is_pending": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "is_pending",
+        "reason"
+      ]
+    },
+    "AUDIT_DETAILS": {
+      "extends": "support.Any",
+      "description": "The set of attributes required to document the committal of an information item to a repository.",
+      "properties": {
+        "system_id": {
+          "type": "string"
+        },
+        "time_committed": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "change_type": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "description": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "committer": {
+          "type": "PARTY_PROXY"
+        }
+      },
+      "required": [
+        "change_type",
+        "committer",
+        "system_id",
+        "time_committed"
+      ]
+    },
+    "AUTHORED_RESOURCE": {
+      "extends": "support.Any",
+      "abstract": true,
+      "description": "Abstract idea of an online resource created by a human author.",
+      "properties": {
+        "original_language": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "is_controlled": {
+          "type": "boolean"
+        },
+        "translations": {
+          "type": "array",
+          "items": {
+            "type": "TRANSLATION_DETAILS"
+          },
+          "minItems": 1
+        },
+        "description": {
+          "type": "RESOURCE_DESCRIPTION"
+        },
+        "revision_history": {
+          "type": "REVISION_HISTORY"
+        }
+      },
+      "required": [
+        "original_language"
+      ]
+    },
+    "CONTRIBUTION": {
+      "extends": "support.Any",
+      "description": "Documents a Contribution (change set) of one or more versions added to a change-controlled repository.",
+      "properties": {
+        "uid": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_REF",
+            "assumedType": "support.OBJECT_REF"
+          },
+          "minItems": 1
+        },
+        "audit": {
+          "type": "AUDIT_DETAILS",
+          "assumedType": "AUDIT_DETAILS"
+        }
+      },
+      "required": [
+        "audit",
+        "uid",
+        "versions"
+      ]
+    },
+    "FEEDER_AUDIT": {
+      "extends": "support.Any",
+      "description": "The FEEDER_AUDIT class defines the semantics of an audit trail which is constructed to describe the origin of data that have been transformed into openEHR form and committed to the system.",
+      "properties": {
+        "originating_system_item_ids": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_IDENTIFIER"
+          }
+        },
+        "feeder_system_item_ids": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_IDENTIFIER"
+          }
+        },
+        "original_content": {
+          "type": "data_types.DV_ENCAPSULATED"
+        },
+        "originating_system_audit": {
+          "type": "FEEDER_AUDIT_DETAILS"
+        },
+        "feeder_system_audit": {
+          "type": "FEEDER_AUDIT_DETAILS"
+        }
+      },
+      "required": [
+        "originating_system_audit"
+      ]
+    },
+    "FEEDER_AUDIT_DETAILS": {
+      "extends": "support.Any",
+      "description": "Audit details for any system in a feeder system chain. Audit details here means the general notion of who/where/when the information item to which the audit is attached was created. None of the attributes is defined as mandatory, however, in different scenarios, various combinations of attributes will usually be mandatory. This can be controlled by specifying feeder audit details in legacy archetypes.",
+      "properties": {
+        "system_id": {
+          "type": "string"
+        },
+        "location": {
+          "type": "PARTY_IDENTIFIED",
+          "assumedType": "PARTY_IDENTIFIED"
+        },
+        "subject": {
+          "type": "PARTY_PROXY"
+        },
+        "provider": {
+          "type": "PARTY_IDENTIFIED",
+          "assumedType": "PARTY_IDENTIFIED"
+        },
+        "time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "version_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "system_id"
+      ]
+    },
+    "FOLDER": {
+      "extends": "LOCATABLE",
+      "description": "The concept of a named folder.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_REF",
+            "assumedType": "support.OBJECT_REF"
+          }
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "FOLDER"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "IMPORTED_VERSION": {
+      "extends": "VERSION",
+      "description": "Versions whose content is an ORIGINAL_VERSION copied from another location; this class inherits commit_audit and contribution from VERSION<T>, providing imported versions with their own audit trail and Contribution, distinct from those of the imported ORIGINAL_VERSION.",
+      "properties": {
+        "item": {
+          "type": "ORIGINAL_VERSION"
+        }
+      },
+      "required": [
+        "item"
+      ]
+    },
+    "LINK": {
+      "extends": "support.Any",
+      "description": "The LINK type defines a logical relationship between two items, such as two ENTRYs or an ENTRY and a COMPOSITION. Links can be used across compositions, and across EHRs. Links can potentially be used between interior (i.e. non archetype root) nodes, although this probably should be prevented in archetypes. Multiple LINKs can be attached to the root object of any archetyped structure to give the effect of a 1->N link. 1:1 and 1:N relationships between archetyped content elements (e.g. ENTRYs) can be expressed by using one, or more than one, respectively, DV_LINKs. Chains of links can be used to see problem threads or other logical groupings of items. Links should be between archetyped structures only, i.e. between objects representing complete domain concepts because relationships between sub-elements of whole concepts are not necessarily meaningful, and may be downright confusing. Sensible links only exist between whole ENTRYs, SECTIONs, COMPOSITIONs and so on.",
+      "properties": {
+        "meaning": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "type": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "target": {
+          "type": "data_types.DV_EHR_URI"
+        }
+      },
+      "required": [
+        "meaning",
+        "target",
+        "type"
+      ]
+    },
+    "LOCATABLE": {
+      "extends": "PATHABLE",
+      "abstract": true,
+      "description": "Root class of all information model classes that can be archetyped. Most classes in the openEHR reference model inherit from the LOCATABLE class, which defines the idea of locatability in an archetyped structure. LOCATABLE defines a runtime name and an rchetype_node_id.",
+      "properties": {
+        "name": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "archetype_node_id": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "support.UID_BASED_ID"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "LINK"
+          },
+          "minItems": 1
+        },
+        "archetype_details": {
+          "type": "ARCHETYPED"
+        },
+        "feeder_audit": {
+          "type": "FEEDER_AUDIT"
+        }
+      },
+      "required": [
+        "archetype_node_id",
+        "name"
+      ]
+    },
+    "ORIGINAL_VERSION": {
+      "extends": "VERSION",
+      "description": "A Version containing locally created content and optional attestations.",
+      "properties": {
+        "uid": {
+          "type": "support.OBJECT_VERSION_ID"
+        },
+        "preceding_version_uid": {
+          "type": "support.OBJECT_VERSION_ID"
+        },
+        "other_input_version_uids": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_VERSION_ID"
+          },
+          "minItems": 1
+        },
+        "lifecycle_state": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "attestations": {
+          "type": "array",
+          "items": {
+            "type": "ATTESTATION"
+          },
+          "minItems": 1
+        },
+        "data": {
+          "type": "LOCATABLE"
+        }
+      },
+      "required": [
+        "lifecycle_state",
+        "uid"
+      ]
+    },
+    "PARTICIPATION": {
+      "extends": "support.Any",
+      "description": "Model of a participation of a Party (any Actor or Role) in an activity. Used to represent any participation of a Party in some activity, which is not explicitly in the model, e.g. assisting nurse. Can be used to record past or future participations. Should not be used in place of more permanent relationships between demographic entities.",
+      "properties": {
+        "function": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "mode": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "time": {
+          "type": "data_types.DV_INTERVAL"
+        },
+        "performer": {
+          "type": "PARTY_PROXY"
+        }
+      },
+      "required": [
+        "function",
+        "mode",
+        "performer"
+      ]
+    },
+    "PARTY_IDENTIFIED": {
+      "extends": "PARTY_PROXY",
+      "description": "Proxy data for an identified party other than the subject of the record, minimally consisting of human-readable identifier(s), such as name, formal (and possibly computable) identifiers such as NHS number, and an optional link to external data. There must be at least one of name, identifier or external_ref present. Used to describe parties where only identifiers may be known, and there is no entry at all in the demographic system (or even no demographic system). Typically for health care providers, e.g. name and provider number of an institution. Should not be used to include patient identifying information.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_IDENTIFIER"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "PARTY_PROXY": {
+      "extends": "support.Any",
+      "abstract": true,
+      "description": "Abstract concept of a proxy description of a party, including an optional link to data for this party in a demographic or other identity management system. Sub- typed into PARTY_IDENTIFIED and PARTY_SELF.",
+      "properties": {
+        "external_ref": {
+          "type": "support.PARTY_REF"
+        }
+      }
+    },
+    "PARTY_RELATED": {
+      "extends": "PARTY_IDENTIFIED",
+      "description": "Proxy type for identifying a party and its relationship to the subject of the record. Use where the relationship between the party and the subject of the record must be known.",
+      "properties": {
+        "relationship": {
+          "type": "data_types.DV_CODED_TEXT"
+        }
+      },
+      "required": [
+        "relationship"
+      ]
+    },
+    "PARTY_SELF": {
+      "extends": "PARTY_PROXY",
+      "description": "Party proxy representing the subject of the record. Used to indicate that the party is the owner of the record. May or may not have external_ref set."
+    },
+    "PATHABLE": {
+      "extends": "support.Any",
+      "abstract": true,
+      "description": "The PATHABLE class defines the pathing capabilities used by nearly all classes in the openEHR reference model, mostly via inheritance of LOCATABLE. The defining characteristics of PATHABLE objects are that they can locate child objects using paths, and they know their parent object in a compositional hierarchy. The parent feature is defined as abstract in the model, and may be implemented in any way convenient."
+    },
+    "RESOURCE_DESCRIPTION": {
+      "extends": "support.Any",
+      "description": "Defines the descriptive meta-data of a resource.",
+      "properties": {
+        "other_contributors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lifecycle_state": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "RESOURCE_DESCRIPTION_ITEM"
+          }
+        },
+        "resource_package_uri": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lifecycle_state"
+      ]
+    },
+    "RESOURCE_DESCRIPTION_ITEM": {
+      "extends": "support.Any",
+      "description": "Language-specific detail of resource description. When a resource is translated for use in another language environment, each RESOURCE_DESCRIPTION_ITEM needs to be copied and translated into the new language.",
+      "properties": {
+        "language": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "use": {
+          "type": "string"
+        },
+        "misuse": {
+          "type": "string"
+        },
+        "copyright": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "purpose"
+      ]
+    },
+    "REVISION_HISTORY": {
+      "extends": "support.Any",
+      "description": "Purpose Defines the notion of a revision history of audit items, each associated with the version for which that audit was committed. The list is in most-recent-first order.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "REVISION_HISTORY_ITEM"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "REVISION_HISTORY_ITEM": {
+      "extends": "support.Any",
+      "description": "An entry in a revision history, corresponding to a version from a versioned container. Consists of AUDIT_DETAILS instances with revision identifier of the revision to which the AUDIT_DETAILS intance belongs.",
+      "properties": {
+        "version_id": {
+          "type": "support.OBJECT_VERSION_ID"
+        },
+        "audits": {
+          "type": "array",
+          "items": {
+            "type": "AUDIT_DETAILS",
+            "assumedType": "AUDIT_DETAILS"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "audits",
+        "version_id"
+      ]
+    },
+    "TRANSLATION_DETAILS": {
+      "extends": "support.Any",
+      "description": "Class providing details of a natural language translation.",
+      "properties": {
+        "language": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "accreditation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "language"
+      ]
+    },
+    "VERSION": {
+      "extends": "support.Any",
+      "abstract": true,
+      "description": "Abstract model of one Version within a Version container, containing data, commit audit trail, and the identifier of its Contribution.",
+      "properties": {
+        "contribution": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "commit_audit": {
+          "type": "AUDIT_DETAILS",
+          "assumedType": "AUDIT_DETAILS"
+        }
+      },
+      "required": [
+        "commit_audit",
+        "contribution"
+      ]
+    },
+    "VERSIONED_FOLDER": {
+      "extends": "support.Any"
+    },
+    "VERSIONED_OBJECT": {
+      "extends": "support.Any",
+      "description": "Version control abstraction, defining semantics for versioning one complex object.",
+      "properties": {
+        "uid": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "owner_id": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "time_created": {
+          "type": "data_types.DV_DATE_TIME"
+        }
+      },
+      "required": [
+        "owner_id",
+        "time_created",
+        "uid"
+      ]
+    }
+  }
+}

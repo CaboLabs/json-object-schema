@@ -1,0 +1,402 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "ehr",
+  "imports": [
+    "common",
+    "data_structures",
+    "data_types",
+    "support"
+  ],
+  "types": {
+    "ACCESS_CONTROL_SETTINGS": {
+      "extends": "support.Any",
+      "abstract": true
+    },
+    "ACTION": {
+      "extends": "CARE_ENTRY",
+      "description": "Used to record a clinical action that has been performed, which may have been ad hoc, or due to the execution of an Activity in an Instruction workflow. Every Action corresponds to a careflow step of some kind or another.",
+      "properties": {
+        "time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "ism_transition": {
+          "type": "ISM_TRANSITION"
+        },
+        "instruction_details": {
+          "type": "INSTRUCTION_DETAILS"
+        },
+        "description": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "description",
+        "ism_transition",
+        "time"
+      ]
+    },
+    "ACTIVITY": {
+      "extends": "common.LOCATABLE",
+      "description": "Defines a single activity within an Instruction, such as a medication administration.",
+      "properties": {
+        "timing": {
+          "type": "data_types.DV_PARSABLE"
+        },
+        "action_archetype_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "description",
+        "timing"
+      ]
+    },
+    "ADMIN_ENTRY": {
+      "extends": "ENTRY",
+      "description": "Entry subtype for administrative information, i.e. information about setting up the clinical process, but not itself clinically relevant. Archetypes will define contained information. Used for admistrative details of admission, episode, ward location, discharge, appointment (if not stored in a practice management or appointments system). Not to be used for any clinically significant information.",
+      "properties": {
+        "data": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "CARE_ENTRY": {
+      "extends": "ENTRY",
+      "abstract": true,
+      "description": "The abstract parent of all clinical ENTRY subtypes. A CARE_ENTRY defines protocol and guideline attributes for all clinical Entry subtypes.",
+      "properties": {
+        "protocol": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        },
+        "guideline_id": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        }
+      }
+    },
+    "COMPOSITION": {
+      "extends": "common.LOCATABLE",
+      "description": "One version in a VERSIONED_COMPOSITION. A composition is considered the unit of modification of the record, the unit of transmission in record extracts, and the unit of attestation by authorising clinicians. In this latter sense, it may be considered equivalent to a signed document.",
+      "properties": {
+        "language": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "territory": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "category": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "context": {
+          "type": "EVENT_CONTEXT"
+        },
+        "composer": {
+          "type": "common.PARTY_PROXY"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "type": "CONTENT_ITEM"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "category",
+        "composer",
+        "language",
+        "territory"
+      ]
+    },
+    "CONTENT_ITEM": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "Abstract ancestor of all concrete content types."
+    },
+    "EHR": {
+      "extends": "support.Any",
+      "description": "The EHR object is the root object and access point of an EHR for a subject of care.",
+      "properties": {
+        "system_id": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "ehr_id": {
+          "type": "support.HIER_OBJECT_ID"
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_REF",
+            "assumedType": "support.OBJECT_REF"
+          }
+        },
+        "ehr_status": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "ehr_access": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "compositions": {
+          "type": "array",
+          "items": {
+            "type": "support.OBJECT_REF",
+            "assumedType": "support.OBJECT_REF"
+          }
+        },
+        "directory": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "time_created": {
+          "type": "data_types.DV_DATE_TIME"
+        }
+      },
+      "required": [
+        "ehr_access",
+        "ehr_id",
+        "ehr_status",
+        "system_id",
+        "time_created"
+      ]
+    },
+    "EHR_ACCESS": {
+      "extends": "common.LOCATABLE",
+      "description": "EHR-wide access contol object. All access decisions to data in the EHR must be made in accordance with the policies and rules in this object.",
+      "properties": {
+        "settings": {
+          "type": "ACCESS_CONTROL_SETTINGS"
+        }
+      }
+    },
+    "EHR_STATUS": {
+      "extends": "common.LOCATABLE",
+      "description": "Single object per EHR giving various EHR-wide information.",
+      "properties": {
+        "subject": {
+          "type": "common.PARTY_SELF"
+        },
+        "is_queryable": {
+          "type": "boolean"
+        },
+        "is_modifiable": {
+          "type": "boolean"
+        },
+        "other_details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "is_modifiable",
+        "is_queryable",
+        "subject"
+      ]
+    },
+    "ENTRY": {
+      "extends": "CONTENT_ITEM",
+      "abstract": true,
+      "description": "The abstract parent of all ENTRY subtypes. An ENTRY is the root of a logical item of hard clinical information created in the clinical statement context, within a clinical session. There can be numerous such contexts in a clinical session. Observations and other Entry types only ever document information captured/created in the event documented by the enclosing Composition. An ENTRY is also the minimal unit of information any query should return, since a whole ENTRY (including subparts) records spatial structure, timing information, and contextual information, as well as the subject and generator of the information.",
+      "properties": {
+        "language": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "encoding": {
+          "type": "data_types.CODE_PHRASE"
+        },
+        "other_participations": {
+          "type": "array",
+          "items": {
+            "type": "common.PARTICIPATION"
+          },
+          "minItems": 1
+        },
+        "workflow_id": {
+          "type": "support.OBJECT_REF",
+          "assumedType": "support.OBJECT_REF"
+        },
+        "subject": {
+          "type": "common.PARTY_PROXY"
+        },
+        "provider": {
+          "type": "common.PARTY_PROXY"
+        }
+      },
+      "required": [
+        "encoding",
+        "language",
+        "subject"
+      ]
+    },
+    "EVALUATION": {
+      "extends": "CARE_ENTRY",
+      "description": "Entry type for evaluation statements. Used for all kinds of statements which evaluate other information, such as interpretations of obvservations, diagnoses, differential diagnoses, hypotheses, risk assessments, goals and plans. Should not be used for actionable statements such as medication orders - these are represented using the INSTRUCTION type.",
+      "properties": {
+        "data": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "EVENT_CONTEXT": {
+      "extends": "common.PATHABLE",
+      "description": "Documents the context information of a healthcare event involving the subject of care and the health system. The context information recorded here are independent of the attributes recorded in the version audit, which document the system interaction context, i.e. the context of a user interacting with the health record system. Healthcare events include patient contacts, and any other business activity, such as pathology investigations which take place on behalf of the patient.",
+      "properties": {
+        "start_time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "end_time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "location": {
+          "type": "string"
+        },
+        "setting": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "other_context": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        },
+        "health_care_facility": {
+          "type": "common.PARTY_IDENTIFIED",
+          "assumedType": "common.PARTY_IDENTIFIED"
+        },
+        "participations": {
+          "type": "array",
+          "items": {
+            "type": "common.PARTICIPATION"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "setting",
+        "start_time"
+      ]
+    },
+    "INSTRUCTION": {
+      "extends": "CARE_ENTRY",
+      "description": "Used to specify actions in the future. Enables simple and complex specifications to be expressed, including in a fully-computable workflow form. Used for any actionable statement such as medication and therapeutic orders, monitoring, recall and review. Enough details must be provided for the specification to be directly executed by an actor, either human or machine. Not to be used for plan items which are only specified in general terms.",
+      "properties": {
+        "narrative": {
+          "type": "data_types.DV_TEXT",
+          "assumedType": "data_types.DV_TEXT"
+        },
+        "expiry_time": {
+          "type": "data_types.DV_DATE_TIME"
+        },
+        "wf_definition": {
+          "type": "data_types.DV_PARSABLE"
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "type": "ACTIVITY"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "narrative"
+      ]
+    },
+    "INSTRUCTION_DETAILS": {
+      "extends": "common.PATHABLE",
+      "description": "Used to record details of the Instruction causing an Action.",
+      "properties": {
+        "instruction_id": {
+          "type": "support.LOCATABLE_REF"
+        },
+        "activity_id": {
+          "type": "string"
+        },
+        "wf_details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "activity_id",
+        "instruction_id"
+      ]
+    },
+    "ISM_TRANSITION": {
+      "extends": "common.PATHABLE",
+      "description": "Model of a transition in the Instruction State Machine, caused by a careflow step. The attributes document the careflow step as well as the ISM transition.",
+      "properties": {
+        "current_state": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "transition": {
+          "type": "data_types.DV_CODED_TEXT"
+        },
+        "careflow_step": {
+          "type": "data_types.DV_CODED_TEXT"
+        }
+      },
+      "required": [
+        "current_state"
+      ]
+    },
+    "OBSERVATION": {
+      "extends": "CARE_ENTRY",
+      "description": "Entry subtype for all clinical data in the past or present, i.e. which (by the time it is recorded) has already occurred. OBSERVATION data is expressed using the class HISTORY<T>, which guarantees that it is situated in time. OBSERVATION is used for all notionally objective (i.e. measured in some way) observations of phenomena, and patient-reported phenomena, e.g. pain. Not to be used for recording opinion or future statements of any kind, including instructions, intentions, plans etc.",
+      "properties": {
+        "state": {
+          "type": "data_structures.HISTORY"
+        },
+        "data": {
+          "type": "data_structures.HISTORY"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "SECTION": {
+      "extends": "CONTENT_ITEM",
+      "description": "Represents a heading in a heading structure, or section tree . Created according to archetyped structures for typical headings such as SOAP, physical examination, but also pathology result heading structures. Should not be used instead of ENTRY hierarchical structures.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "CONTENT_ITEM"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "VERSIONED_COMPOSITION": {
+      "extends": "support.Any",
+      "description": "Version-controlled composition abstraction, defined by inheriting VERSIONED_OBJECT<COMPOSITION>."
+    },
+    "VERSIONED_EHR_ACCESS": {
+      "extends": "support.Any"
+    },
+    "VERSIONED_EHR_STATUS": {
+      "extends": "support.Any"
+    }
+  }
+}

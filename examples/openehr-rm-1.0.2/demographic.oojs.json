@@ -1,0 +1,205 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "demographic",
+  "imports": [
+    "common",
+    "data_structures",
+    "data_types",
+    "support"
+  ],
+  "types": {
+    "ACTOR": {
+      "extends": "PARTY",
+      "abstract": true,
+      "description": "Ancestor of all real-world types, including people and organisations. An actor is any real-world entity capable of taking on a role.",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "data_types.DV_TEXT",
+            "assumedType": "data_types.DV_TEXT"
+          },
+          "minItems": 1
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "support.PARTY_REF"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "ADDRESS": {
+      "extends": "common.LOCATABLE",
+      "description": "Address of contact, which may be electronic or geographic.",
+      "properties": {
+        "details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "details"
+      ]
+    },
+    "AGENT": {
+      "extends": "ACTOR",
+      "description": "Generic concept of any kind of agent, including devices, software systems, but not humans or organisations."
+    },
+    "CAPABILITY": {
+      "extends": "common.LOCATABLE",
+      "description": "Capability of a role, such as ehr modifier , health care provider . Capability should be backed up by credentials.",
+      "properties": {
+        "credentials": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        },
+        "time_validity": {
+          "type": "data_types.DV_INTERVAL"
+        }
+      },
+      "required": [
+        "credentials"
+      ]
+    },
+    "CONTACT": {
+      "extends": "common.LOCATABLE",
+      "description": "Description of a means of contact of a party. Actual structure is archetyped.",
+      "properties": {
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "ADDRESS"
+          },
+          "minItems": 1
+        },
+        "time_validity": {
+          "type": "data_types.DV_INTERVAL"
+        }
+      },
+      "required": [
+        "addresses"
+      ]
+    },
+    "GROUP": {
+      "extends": "ACTOR",
+      "description": "A group is a real world group of parties which is created by another party, usually an organisation, for some specific purpose. A typical clinical example is that of the specialist care team, e.g. cardiology team . The members of the group usually work together."
+    },
+    "ORGANISATION": {
+      "extends": "ACTOR",
+      "description": "Generic description of organisations. An organisation is a legally constituted body whose existence (in general) outlives the existence of parties considered to be part of it."
+    },
+    "PARTY": {
+      "extends": "common.LOCATABLE",
+      "abstract": true,
+      "description": "Ancestor of all party types, including real world entities and their roles. A party is any entity which can participate in an activity. The name attribute inherited from LOCATABLE is used to indicate the actual type of party (note that the actual names, i.e. identities of parties are indicated in the identities attribute, not the name attribute).",
+      "properties": {
+        "identities": {
+          "type": "array",
+          "items": {
+            "type": "PARTY_IDENTITY"
+          },
+          "minItems": 1
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "type": "CONTACT"
+          },
+          "minItems": 1
+        },
+        "details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        },
+        "reverse_relationships": {
+          "type": "array",
+          "items": {
+            "type": "support.LOCATABLE_REF"
+          },
+          "minItems": 1
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "PARTY_RELATIONSHIP"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "PARTY_IDENTITY": {
+      "extends": "common.LOCATABLE",
+      "description": "An identity owned by a PARTY, such as a person name or company name, and which is used by the party to identify itself. Actual structure is archetyped.",
+      "properties": {
+        "details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        }
+      },
+      "required": [
+        "details"
+      ]
+    },
+    "PARTY_RELATIONSHIP": {
+      "extends": "common.LOCATABLE",
+      "description": "Generic description of a relationship between parties.",
+      "properties": {
+        "details": {
+          "type": "data_structures.ITEM_STRUCTURE"
+        },
+        "time_validity": {
+          "type": "data_types.DV_INTERVAL"
+        },
+        "source": {
+          "type": "support.PARTY_REF"
+        },
+        "target": {
+          "type": "support.PARTY_REF"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ]
+    },
+    "PERSON": {
+      "extends": "ACTOR",
+      "description": "Generic description of persons. Provides a dedicated type to which Person archetypes can be targeted."
+    },
+    "ROLE": {
+      "extends": "PARTY",
+      "description": "Generic description of a role performed by an actor. The role corresponds to a competency of the party. Roles are used to define the responsibilities undertaken by a party for a purpose. Roles should have credentials qualifying the performer to perform the role.",
+      "properties": {
+        "time_validity": {
+          "type": "data_types.DV_INTERVAL"
+        },
+        "performer": {
+          "type": "support.PARTY_REF"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "CAPABILITY"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "performer"
+      ]
+    }
+  }
+}

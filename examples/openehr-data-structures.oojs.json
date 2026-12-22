@@ -3,7 +3,7 @@
   "$id": "https://specifications.openehr.org/schemas/oojs/rm",
   "$version": "1.0.0",
   "title": "openEHR Reference Model",
-  "description": "OOJS representation of the openEHR Reference Model: BASE base_types (Release 1.2.0), data_types, data_structures, common and ehr (RM Release 1.1.0), and demographic (RM Release 1.0.3).",
+  "description": "EXERCISE, NOT FOR REAL USE: this schema mixes packages of different openEHR releases and was written only to analyze and test the specifications, as part of discovery and understanding. Use the per-release schemas instead, for example examples/openehr-rm-1.0.2. OOJS representation of the openEHR Reference Model: BASE base_types (Release 1.2.0), data_types, data_structures, common and ehr (RM Release 1.1.0), and demographic (RM Release 1.0.3).",
   "discriminator": "_type",
   "packages": {
     "base_types":      "openehr-base-types.oojs.json",

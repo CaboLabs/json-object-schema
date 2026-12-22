@@ -1,0 +1,505 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://cabolabs.com/openehr/oojs/rm/1.0.2",
+  "$version": "1.0.0",
+  "title": "openEHR RM 1.0.2",
+  "description": "OOJS representation of the openEHR Reference Model, release 1.0.2, written from the specification at its release tag. Where that text is wrong, or deliberately not followed, the schema says so in README.md.",
+  "discriminator": "_type",
+  "packages": {
+    "common": "common.oojs.json",
+    "data_structures": "data_structures.oojs.json",
+    "data_types": "data_types.oojs.json",
+    "demographic": "demographic.oojs.json",
+    "ehr": "ehr.oojs.json",
+    "ehr_extract": "ehr_extract.oojs.json",
+    "integration": "integration.oojs.json",
+    "support": "support.oojs.json"
+  },
+  "package": "data_types",
+  "imports": [
+    "support"
+  ],
+  "types": {
+    "CODE_PHRASE": {
+      "extends": "support.Any",
+      "description": "A fully coordinated (i.e. all coordination has been performed) term from a terminology service (as distinct from a particular terminology).",
+      "properties": {
+        "terminology_id": {
+          "type": "support.TERMINOLOGY_ID"
+        },
+        "code_string": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code_string",
+        "terminology_id"
+      ]
+    },
+    "DATA_VALUE": {
+      "extends": "support.Any",
+      "abstract": true,
+      "description": "Serves as a common ancestor of all data value types in openEHR models."
+    },
+    "DV_ABSOLUTE_QUANTITY": {
+      "extends": "DV_QUANTIFIED",
+      "abstract": true,
+      "description": "Abstract class defining the concept of quantified entities whose values are absolute with respect to an origin. Dates and Times are the main example.",
+      "properties": {
+        "accuracy": {
+          "type": "DV_AMOUNT"
+        }
+      }
+    },
+    "DV_AMOUNT": {
+      "extends": "DV_QUANTIFIED",
+      "abstract": true,
+      "description": "Abstract class defining the concept of relative quantified amounts'. For relative quantities, the +' and -' operators are defined (unlike descendants of DV_ABSOLUTE_QUANTITY, such as the date/time types).",
+      "properties": {
+        "accuracy_is_percent": {
+          "type": "boolean"
+        },
+        "accuracy": {
+          "type": "number"
+        }
+      }
+    },
+    "DV_BOOLEAN": {
+      "extends": "DATA_VALUE",
+      "description": "Items which are truly boolean data, such as true/false or yes/no answers. For such data, it is important to devise the meanings (usually questions in subjective data) carefully, so that the only allowed results are in fact true or false. Misuse: The DV_BOOLEAN class should not be used as a replacement for naively modelled enumerated types such as male/female etc. Such values should be coded, and in any case the enumeration often has more than two values.",
+      "properties": {
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_CODED_TEXT": {
+      "extends": "DV_TEXT",
+      "description": "A text item whose value must be the rubric from a controlled terminology, the key (i.e. the code') of which is the defining_code attribute. In other words: a DV_CODED_TEXT is a combination of a CODE_PHRASE (effectively a code) and the rubric of that term, from a terminology service, in the language in which the data was authored. Since DV_CODED_TEXT is a subtype of DV_TEXT, it can be used in place of it, effectively allowing the type DV_TEXT to mean a text item, which may optionally be coded. Misuse: If the intention is to represent a term code attached in some way to a fragment of plain text, DV_CODED_TEXT should not be used; instead use a DV_TEXT and a TERM_MAPPING to a CODE_PHRASE.",
+      "properties": {
+        "defining_code": {
+          "type": "CODE_PHRASE"
+        }
+      },
+      "required": [
+        "defining_code"
+      ]
+    },
+    "DV_COUNT": {
+      "extends": "DV_AMOUNT",
+      "description": "Countable quantities. Used for countable types such as pregnancies and steps (taken by a physiotherapy patient), number of cigarettes smoked in a day. Misuse: Not to be used for amounts of physical entities (which all have units).",
+      "properties": {
+        "magnitude": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "magnitude"
+      ]
+    },
+    "DV_DATE": {
+      "extends": "DV_TEMPORAL",
+      "description": "Represents an absolute point in time, as measured on the Gregorian calendar, and specified only to the day. Semantics defined by ISO 8601. Used for recording dates in real world time. The partial form is used for approximate birth dates, dates of death, etc.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}(0[48]|[2468][048]|[13579][26])|([02468][048]|[13579][26])00)-02-29)$"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_DATE_TIME": {
+      "extends": "DV_TEMPORAL",
+      "description": "Represents an absolute point in time, specified to the second. Semantics defined by ISO 8601. Used for recording a precise point in real world time, and for approximate time stamps, e.g. the origin of a HISTORY in an OBSERVATION which is only partially known.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^([0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}(0[48]|[2468][048]|[13579][26])|([02468][048]|[13579][26])00)-02-29)[Tt ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_DURATION": {
+      "extends": "DV_AMOUNT",
+      "description": "Represents a period of time with respect to a notional point in time, which is not specified. A sign may be used to indicate the duration is backwards in time rather than forwards. NOTE: a deviation from ISO8601 is supported, allowing the W' designator to be mixed with other designators. See assumed types section in the Support IM. Used for recording the duration of something in the real world, particularly when there is a need a) to represent the duration in customary format, i.e. days, hours, minutes etc, and b) if it will be used in computational operations with date/time quantities, i.e. additions, subtractions etc. Misuse: Durations cannot be used to represent points in time, or intervals of time.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^-?P(?!T?$)([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+([.,][0-9]+)?S)?)?$"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_EHR_URI": {
+      "extends": "DV_URI",
+      "description": "A DV_EHR_URI is a DV_URI which has the scheme name ehr , and which can only reference elements in EHRs. Used to reference elements in an EHR, which may be the current one, or another."
+    },
+    "DV_ENCAPSULATED": {
+      "extends": "DATA_VALUE",
+      "abstract": true,
+      "description": "Abstract class defining the common meta-data of all types of encapsulated data.",
+      "properties": {
+        "charset": {
+          "type": "CODE_PHRASE"
+        },
+        "language": {
+          "type": "CODE_PHRASE"
+        }
+      }
+    },
+    "DV_GENERAL_TIME_SPECIFICATION": {
+      "extends": "DV_TIME_SPECIFICATION",
+      "description": "Specifies points in time in a general syntax. Based on the HL7v3 GTS data type."
+    },
+    "DV_IDENTIFIER": {
+      "extends": "DATA_VALUE",
+      "description": "Type for representing identifiers of real-world entities. Typical identifiers include drivers licence number, social security number, veterans affairs number, prescription id, order id, and so on. DV_IDENTIFIER is used to represent any identifier of a real thing, issued by some authority or agency. Misuse: DV_IDENTIFIER is not used to express identifiers generated by the infrastructure to refer to information items; the types OBJECT_ID and OBJECT_REF and subtypes are defined for this purpose.",
+      "properties": {
+        "issuer": {
+          "type": "string"
+        },
+        "assigner": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "DV_INTERVAL": {
+      "extends": "DATA_VALUE",
+      "description": "Generic class defining an interval (i.e. range) of a comparable type. An interval is a contiguous subrange of a comparable base type. Used to define intervals of dates, times, quantities (whose units match) and so on. The type parameter, T, must be a descendant of the type DV_ORDERED, which is necessary (but not sufficient) for instances to be compared (strictly_comparable is also needed). Without the DV_INTERVAL class, quite a few more DV_ classes would be needed to express logical intervals, namely interval versions of all the date/time classes, and of quantity classes. Further, it allows the semantics of intervals to be stated in one place unequivocally, including the conditions for strict comparison. The basic semantics are derived from the class Interval<T>, described in the support RM.",
+      "properties": {
+        "lower": {
+          "type": "DV_ORDERED"
+        },
+        "upper": {
+          "type": "DV_ORDERED"
+        },
+        "lower_unbounded": {
+          "type": "boolean"
+        },
+        "upper_unbounded": {
+          "type": "boolean"
+        },
+        "lower_included": {
+          "type": "boolean"
+        },
+        "upper_included": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lower_included",
+        "lower_unbounded",
+        "upper_included",
+        "upper_unbounded"
+      ]
+    },
+    "DV_MULTIMEDIA": {
+      "extends": "DV_ENCAPSULATED",
+      "description": "A specialisation of DV_ENCAPSULATED for audiovisual and biosignal types. Includes further metadata relating to multimedia types which are not applicable to other subtypes of DV_ENCAPSULATED.",
+      "properties": {
+        "alternate_text": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "DV_URI",
+          "assumedType": "DV_URI"
+        },
+        "data": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "CODE_PHRASE"
+        },
+        "compression_algorithm": {
+          "type": "CODE_PHRASE"
+        },
+        "integrity_check": {
+          "type": "string"
+        },
+        "integrity_check_algorithm": {
+          "type": "CODE_PHRASE"
+        },
+        "thumbnail": {
+          "type": "DV_MULTIMEDIA"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "media_type",
+        "size"
+      ]
+    },
+    "DV_ORDERED": {
+      "extends": "DATA_VALUE",
+      "abstract": true,
+      "description": "Abstract class defining the concept of ordered values, which includes ordinals as well as true quantities. It defines the functions <' and is_strictly_comparable_to, the latter of which must evaluate to True for instances being compared with the <' function, or used as limits in the DV_INTERVAL<T> class. Data value types which are to be used as limits in the DV_INTERVAL<T> class must inherit from this class, and implement the function is_strictly_comparable_to to ensure that instances compare meaningfully. For example, instances of DV_QUANTITY can only be compared if they measure the same kind of physical quantity.",
+      "properties": {
+        "normal_status": {
+          "type": "CODE_PHRASE"
+        },
+        "normal_range": {
+          "type": "DV_INTERVAL"
+        },
+        "other_reference_ranges": {
+          "type": "array",
+          "items": {
+            "type": "REFERENCE_RANGE"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "DV_ORDINAL": {
+      "extends": "DV_ORDERED",
+      "description": "Models rankings and scores, e.g. pain, Apgar values, etc, where there is a) implied ordering, b) no implication that the distance between each value is constant, and c) the total number of values is finite. Note that although the term ordinal' in mathematics means natural numbers only, here any integer is allowed, since negative and zero values are often used by medical professionals for values around a neutral point. Examples of sets of ordinal values: * -3, -2, -1, 0, 1, 2, 3 -- reflex response values * 0, 1, 2 -- Apgar values This class is used for recording any clinical datum which is customarily recorded using symbolic values. Example: the results on a urinalysis strip, e.g. {neg, trace, +, ++, +++} are used for leucocytes, protein, nitrites etc; for non-haemolysed blood {neg, trace, moderate}; for haemolysed blood small, moderate, large}.",
+      "properties": {
+        "symbol": {
+          "type": "DV_CODED_TEXT"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "symbol",
+        "value"
+      ]
+    },
+    "DV_PARAGRAPH": {
+      "extends": "DATA_VALUE",
+      "description": "A logical composite text value consisting of a series of DV_TEXTs, i.e. plain text (optionally coded) potentially with simple formatting, to form a larger tract of prose, which may be interpreted for display purposes as a paragraph. DV_PARAGRAPH is the standard way for constructing longer text items in summaries, reports and so on.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "DV_TEXT",
+            "assumedType": "DV_TEXT"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "DV_PARSABLE": {
+      "extends": "DV_ENCAPSULATED",
+      "description": "Encapsulated data expressed as a parsable String. The internal model of the data item is not described in the openEHR model in common with other encapsulated types, but in this case, the form of the data is assumed to be plaintext, rather than compressed or other types of large binary data.",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "formalism": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "formalism",
+        "value"
+      ]
+    },
+    "DV_PERIODIC_TIME_SPECIFICATION": {
+      "extends": "DV_TIME_SPECIFICATION",
+      "description": "Specifies periodic points in time, linked to the calendar (phase-linked), or a real world repeating event, such as breakfast (event-linked). Based on the HL7v3 data types PIVL<T> and EIVL<T>. Used in therapeutic prescriptions, expressed as INSTRUCTIONs in the openEHR model."
+    },
+    "DV_PROPORTION": {
+      "extends": "DV_AMOUNT",
+      "description": "Models a ratio of values, i.e. where the numerator and denominator are both pure numbers. The valid_proportion_kind property of the PROPORTION_KIND class is used to control the type attribute to be one of a defined set. Used for recording titers (e.g. 1:128), concentration ratios, e.g. Na:K (unitary denominator), albumin:creatinine ratio, and percentages, e.g. red cell distirbution width (RDW). Misuse: Should not be used to represent things like blood pressure which are often written using a '/' character, giving the misleading impression that the item is a ratio, when in fact it is a structured value. Similarly, visual acuity, often written as (e.g.) “6/24” in clinical notes is not a ratio but an ordinal (which includes non-numeric symbols like CF = count fingers etc). Should not be used for formulations.",
+      "properties": {
+        "numerator": {
+          "type": "number"
+        },
+        "denominator": {
+          "type": "number"
+        },
+        "type": {
+          "type": "integer"
+        },
+        "precision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "denominator",
+        "numerator",
+        "type"
+      ]
+    },
+    "DV_QUANTIFIED": {
+      "extends": "DV_ORDERED",
+      "abstract": true,
+      "description": "Abstract class defining the concept of true quantified values, i.e. values which are not only ordered, but which have a precise magnitude.",
+      "properties": {
+        "magnitude_status": {
+          "type": "string"
+        }
+      }
+    },
+    "DV_QUANTITY": {
+      "extends": "DV_AMOUNT",
+      "description": "Quantitified type representing scientific quantities, i.e. quantities expressed as a magnitude and units. Units were inspired by the Unified Code for Units of Measure (UCUM), developed by Gunther Schadow and Clement J. McDonald of The Regenstrief Institute. Can also be used for time durations, where it is more convenient to treat these as simply a number of seconds rather than days, months, years.",
+      "properties": {
+        "magnitude": {
+          "type": "number"
+        },
+        "precision": {
+          "type": "integer"
+        },
+        "units": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "magnitude",
+        "units"
+      ]
+    },
+    "DV_STATE": {
+      "extends": "DATA_VALUE",
+      "description": "For representing state values which obey a defined state machine, such as a variable representing the states of an instruction or care process. DV_STATE is expressed as a String but its values are driven by archetype-defined state machines. This provides a powerful way of capturing stateful complex processes in simple data.",
+      "properties": {
+        "value": {
+          "type": "DV_CODED_TEXT"
+        },
+        "is_terminal": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "is_terminal",
+        "value"
+      ]
+    },
+    "DV_TEMPORAL": {
+      "extends": "DV_ABSOLUTE_QUANTITY",
+      "abstract": true,
+      "description": "Specialised temporal variant of DV_ABSOLUTE_QUANTITY whose diff type is DV_DURATION."
+    },
+    "DV_TEXT": {
+      "extends": "DATA_VALUE",
+      "description": "A text item, which may contain any amount of legal characters arranged as e.g. words, sentences etc (i.e. one DV_TEXT may be more than one word). Visual formatting and hyperlinks may be included. A DV_TEXT can be coded by adding mappings to it. Fragments of text, whether coded or not are used on their own as values, or to make up larger tracts of text which may be marked up in some way, eventually going to make up paragraphs.",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "hyperlink": {
+          "type": "DV_URI",
+          "assumedType": "DV_URI"
+        },
+        "formatting": {
+          "type": "string"
+        },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "TERM_MAPPING"
+          },
+          "minItems": 1
+        },
+        "language": {
+          "type": "CODE_PHRASE"
+        },
+        "encoding": {
+          "type": "CODE_PHRASE"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_TIME": {
+      "extends": "DV_TEMPORAL",
+      "description": "Represents an absolute point in time from an origin usually interpreted as eaning the start of the current day, specified to the second. Semantics defined by ISO 8601. Used for recording real world times, rather than scientifically measured fine amounts of time. The partial form is used for approximate times of events and substance administrations.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3])(:[0-5][0-9](:([0-5][0-9]|60)([.,][0-9]+)?)?|[0-5][0-9](([0-5][0-9]|60)([.,][0-9]+)?)?)?(Z|[+-]([01][0-9]|2[0-3])(:?[0-5][0-9])?)?$"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_TIME_SPECIFICATION": {
+      "extends": "DATA_VALUE",
+      "abstract": true,
+      "description": "This is an abstract class of which all timing specifications are specialisations. Specifies points in time, possibly linked to the calendar, or a real world repeating event, such as breakfast.",
+      "properties": {
+        "value": {
+          "type": "DV_PARSABLE"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "DV_URI": {
+      "extends": "DATA_VALUE",
+      "description": "A reference to an object which conforms to the Universal Resource Identifier (URI) standard, as defined by W3C RFC 2936. See \"Universal Resource Identifiers in WWW\" by Tim Berners-Lee at http://www.ietf.org/rfc/rfc2396.txt. This is a World-Wide Web RFC for global identification of resources. See http://www.w3.org/Addressing for a starting point on URIs. See http://www.ietf.org/rfc/rfc2806.txt for new URI types like telephone, fax and modem numbers.",
+      "properties": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "REFERENCE_RANGE": {
+      "extends": "support.Any",
+      "description": "Defines a named range to be associated with any ORDERED datum. Each such range is particular to the patient and context, e.g. sex, age, and any other factor which affects ranges. May be used to represent normal, therapeutic, dangerous, critical etc ranges.",
+      "properties": {
+        "meaning": {
+          "type": "DV_TEXT",
+          "assumedType": "DV_TEXT"
+        },
+        "range": {
+          "type": "DV_INTERVAL"
+        }
+      },
+      "required": [
+        "meaning",
+        "range"
+      ]
+    },
+    "TERM_MAPPING": {
+      "extends": "support.Any",
+      "description": "Represents a coded term mapped to a DV_TEXT, and the relative match of the target term with respect to the mapped item. Plain or coded text items may appear in the EHR for which one or mappings in alternative terminologies are required. Mappings are only used to enable computer processing, so they can only be instances of DV_CODED_TEXT. Used for adding classification terms (e.g. adding ICD classifiers to SNOMED descriptive terms), or mapping into equivalents in other terminologies (e.g. across nursing vocabularies).",
+      "properties": {
+        "match": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "DV_CODED_TEXT"
+        },
+        "target": {
+          "type": "CODE_PHRASE"
+        }
+      },
+      "required": [
+        "match",
+        "target"
+      ]
+    }
+  }
+}
