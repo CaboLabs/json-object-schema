@@ -17,6 +17,40 @@ public class Validator {
     public static final String VERSION_KEY = "$version";
 
     private final Registry registry;
+
+    /**
+     * A regular expression of a {@code pattern}, compiled once (issue #49). The result is the same for every value,
+     * because the pattern belongs to the property definition. An invalid pattern is kept too, with its message, so
+     * that it is reported as before, at validation time, without compiling it again for each value.
+     */
+    private static final class CompiledPattern {
+        final Pattern regex;
+        final String error;
+
+        CompiledPattern(String source) {
+            Pattern compiled = null;
+            String problem = null;
+            try {
+                compiled = Pattern.compile(source);
+            } catch (PatternSyntaxException e) {
+                problem = e.getMessage();
+            }
+            this.regex = compiled;
+            this.error = problem;
+        }
+    }
+
+    /** The patterns seen by this validator, by source. Bounded by the patterns of the schemas it validates against. */
+    private final java.util.concurrent.ConcurrentMap<String, CompiledPattern> patterns =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private CompiledPattern pattern(String source) {
+        CompiledPattern compiled = patterns.get(source);
+        if (compiled == null) {
+            compiled = patterns.computeIfAbsent(source, CompiledPattern::new);
+        }
+        return compiled;
+    }
     private final boolean failFast;
     private Map<String, Map<String, Object>> graphIndex = null;
 
@@ -365,15 +399,14 @@ public class Validator {
                 if (failFast) return false;
             }
             if (prop.pattern != null) {
-                try {
-                    if (!Pattern.compile(prop.pattern).matcher(s).find()) {
-                        errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
-                                "value does not match pattern '" + prop.pattern + "'"));
-                        if (failFast) return false;
-                    }
-                } catch (PatternSyntaxException e) {
+                CompiledPattern compiled = pattern(prop.pattern);
+                if (compiled.error != null) {
                     errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
-                            "invalid pattern '" + prop.pattern + "': " + e.getMessage()));
+                            "invalid pattern '" + prop.pattern + "': " + compiled.error));
+                    if (failFast) return false;
+                } else if (!compiled.regex.matcher(s).find()) {
+                    errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
+                            "value does not match pattern '" + prop.pattern + "'"));
                     if (failFast) return false;
                 }
             }
@@ -449,14 +482,15 @@ public class Validator {
             if (failFast) return false;
         }
         if (prop.pattern != null) {
+            CompiledPattern compiled = pattern(prop.pattern);
             boolean matched;
-            try {
-                matched = Pattern.compile(prop.pattern).matcher(s).find();
-            } catch (PatternSyntaxException e) {
+            if (compiled.error != null) {
                 errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
-                        "invalid pattern '" + prop.pattern + "': " + e.getMessage()));
+                        "invalid pattern '" + prop.pattern + "': " + compiled.error));
                 if (failFast) return false;
                 matched = true;
+            } else {
+                matched = compiled.regex.matcher(s).find();
             }
             if (!matched) {
                 errors.add(new ValidationError(path.toString(), ErrorCode.PATTERN_MISMATCH,
