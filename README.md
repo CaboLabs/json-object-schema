@@ -1,4 +1,4 @@
-# JSON Object Schema (OOJS)
+# Object-Oriented JSON Schema (OOJS)
 
 A schema language for Object-Oriented JSON models — addressing the key limitations of JSON Schema when expressing class hierarchies, inheritance, and polymorphism.
 
