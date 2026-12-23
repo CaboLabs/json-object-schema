@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JSON Object Schema — OO-native schema language for JSON</title>
-  <meta name="description" content="JSON Object Schema (OOJS) is a schema language that brings first-class OO constructs — inheritance, abstract types, polymorphism — to JSON validation. Compiles to JSON Schema 2020-12.">
+  <title>Object-Oriented JSON Schema — OO-native schema language for JSON</title>
+  <meta name="description" content="Object-Oriented JSON Schema (OOJS) is a schema language that brings first-class OO constructs — inheritance, abstract types, polymorphism — to JSON validation. Compiles to JSON Schema 2020-12.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
@@ -60,7 +60,7 @@
     }
 
     .nav-inner {
-      max-width: var(--max-w);
+      max-width: 1400px;
       margin: 0 auto;
       padding: 0 24px;
       width: 100%;
@@ -108,6 +108,82 @@
     }
 
     .nav-links a:hover { color: var(--accent); }
+    .nav-links a { white-space: nowrap; }
+
+    .nav-brand { margin-right: auto; }
+    .nav-drawer { display: contents; }
+    .nav-toggle, .nav-links .nav-only-drawer { display: none; }
+
+    /* The full row of links needs about 1340px: below that they move to a side pane. */
+    @media (max-width: 1340px) {
+      .nav-toggle {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        background: none;
+        border: 1.5px solid var(--border);
+        border-radius: 6px;
+        cursor: pointer;
+        order: 1;
+      }
+      .nav-toggle span {
+        width: 18px;
+        height: 2px;
+        background: var(--text);
+        transition: transform .2s, opacity .2s;
+      }
+      .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+      .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+      .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+      /* Backdrop below the bar; it also clips the pane while it is off screen. */
+      .nav-drawer {
+        display: block;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        height: calc(100vh - var(--nav-h));
+        height: calc(100dvh - var(--nav-h));
+        overflow: hidden;
+        background: rgba(15,23,42,0.45);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .2s, visibility .2s;
+      }
+      .nav-links {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(300px, 85vw);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: #fff;
+        transform: translateX(100%);
+        transition: transform .2s;
+      }
+      .nav-links a { display: block; padding: 11px 24px; font-size: 1rem; }
+      nav.open .nav-drawer { opacity: 1; visibility: visible; }
+      nav.open .nav-links { transform: none; }
+    }
+
+    @media (max-width: 480px) {
+      .nav-inner { padding: 0 16px; }
+      .nav-inner > .btn, .nav-brand .ver { display: none; }
+      .nav-links .nav-only-drawer { display: block; }
+    }
+
+    html.nav-open { overflow: hidden; }
 
     .btn {
       display: inline-flex;
@@ -580,7 +656,6 @@
       .perf-grid        { grid-template-columns: 1fr; }
       .codegen-grid     { grid-template-columns: 1fr; }
       .spec-grid        { grid-template-columns: 1fr; }
-      .nav-links        { display: none; }
     }
 
     /* ── PLAYGROUND ── */
@@ -769,6 +844,18 @@
     details > summary { user-select: none; }
     details > summary span:first-child { transition: transform .15s; display: inline-block; }
     details[open] > summary span:first-child { transform: rotate(90deg); }
+
+    /* Narrow screens. Last in the sheet, so that it wins over the rules above. */
+    @media (max-width: 740px) {
+      /* minmax(0, …): long code lines scroll inside their pane instead of widening it */
+      .dual-code, .cmp-grid, .perf-grid, .codegen-grid, .spec-grid, .pg-editors { grid-template-columns: minmax(0, 1fr); }
+      .dual-code > *, .cmp-grid > *, .perf-grid > *, .codegen-grid > *, .spec-grid > *, .pg-editors > * { min-width: 0; }
+      pre { overflow-x: auto; }
+      .ftable { display: block; overflow-x: auto; }
+      .ftable td:first-child { white-space: normal; }
+      .ftable td:last-child { min-width: 220px; }
+      .pg-toolbar-group { max-width: 100%; min-width: 0; }
+    }
   </style>
 </head>
 <body>
@@ -777,21 +864,27 @@
 <nav>
   <div class="nav-inner">
     <a class="nav-brand" href="#hero">
-      JSON Object Schema
+      Object-Oriented JSON Schema
       <span class="ver">1.0-draft</span>
     </a>
-    <ul class="nav-links">
-      <li><a href="#problem">Problem</a></li>
-      <li><a href="#compare">Comparisons</a></li>
-      <li><a href="#reference">Reference</a></li>
-      <li><a href="#features">Features</a></li>
-      <li><a href="#performance">Performance</a></li>
-      <li><a href="#playground">Playground</a></li>
-      <li><a href="#json-schema">JSON Schema</a></li>
-      <li><a href="#implementations">Implementations</a></li>
-      <li><a href="#spec">Spec</a></li>
-      <li><a href="https://github.com/CaboLabs/json-object-schema" target="_blank" rel="noopener">GitHub</a></li>
-    </ul>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-drawer">
+      <ul class="nav-links" id="nav-menu">
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#compare">Comparisons</a></li>
+        <li><a href="#reference">Reference</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#performance">Performance</a></li>
+        <li><a href="#playground">Playground</a></li>
+        <li><a href="#json-schema">JSON Schema</a></li>
+        <li><a href="#implementations">Implementations</a></li>
+        <li><a href="#spec">Spec</a></li>
+        <li><a href="https://github.com/CaboLabs/json-object-schema" target="_blank" rel="noopener">GitHub</a></li>
+        <li class="nav-only-drawer"><a href="/spec/oojs-spec">Read the Spec</a></li>
+      </ul>
+    </div>
     <a class="btn btn-primary" href="/spec/oojs-spec">Read the Spec</a>
   </div>
 </nav>
@@ -803,7 +896,7 @@
     <h1>JSON Schema,<br>built for OO domains.</h1>
     <p class="lead">
       JSON Schema was designed to validate arbitrary JSON structures — not to model class hierarchies.
-      JSON Object Schema (OOJS) fills that gap: first-class inheritance, abstract types, discriminator
+      Object-Oriented JSON Schema (OOJS) fills that gap: first-class inheritance, abstract types, discriminator
       dispatch, and typed relationships, with a specified mapping to JSON Schema 2020-12 for toolchain compatibility.
     </p>
     <div class="hero-actions">
@@ -858,7 +951,7 @@
       </div>
       <div class="pane oojs-pane">
         <div class="pane-head">
-          <span class="label">JSON Object Schema</span>
+          <span class="label">Object-Oriented JSON Schema</span>
           <span class="lang-tag">OOJS</span>
         </div>
         <pre><code class="language-json">{
@@ -893,7 +986,7 @@
       </div>
     </div>
     <!-- annotation below hero code -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:0;border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;overflow:hidden;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0;margin-top:0;border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;overflow:hidden;">
       <div style="padding:12px 20px;background:var(--red-light);border-right:1px solid var(--border);">
         <span style="font-size:.8125rem;color:var(--red);font-weight:600;">
           ✗ &nbsp;required[] must be manually repeated at every level of the hierarchy
@@ -1016,7 +1109,7 @@
 }</code></pre>
         </div>
         <div class="cmp-pane oo">
-          <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
+          <div class="cmp-pane-head"><span class="lbl">Object-Oriented JSON Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/fleet",
@@ -1098,7 +1191,7 @@
 // There is no spec-defined way to prevent direct instantiation.</code></pre>
         </div>
         <div class="cmp-pane oo">
-          <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
+          <div class="cmp-pane-head"><span class="lbl">Object-Oriented JSON Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "discriminator": "_type",
@@ -1169,7 +1262,7 @@
 // but it is not part of core JSON Schema 2020-12.</code></pre>
         </div>
         <div class="cmp-pane oo">
-          <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
+          <div class="cmp-pane-head"><span class="lbl">Object-Oriented JSON Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/clinical",
@@ -1243,7 +1336,7 @@
 }</code></pre>
         </div>
         <div class="cmp-pane oo">
-          <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
+          <div class="cmp-pane-head"><span class="lbl">Object-Oriented JSON Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/car",
@@ -1313,7 +1406,7 @@
 // or source code to find out.</code></pre>
         </div>
         <div class="cmp-pane oo">
-          <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
+          <div class="cmp-pane-head"><span class="lbl">Object-Oriented JSON Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/billing",
@@ -1360,7 +1453,7 @@
     </p>
 
     <!-- Three reference tables -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:32px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:32px;">
 
       <!-- Schema root fields -->
       <div style="grid-column:1/-1;">
@@ -2182,7 +2275,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
 <!-- ═══════════════════════════════════════ FOOTER ═══════════════════════════════════════ -->
 <footer>
   <p>
-    JSON Object Schema 1.0-draft &nbsp;·&nbsp;
+    Object-Oriented JSON Schema 1.0-draft &nbsp;·&nbsp;
     MIT License &nbsp;·&nbsp;
     <a href="/spec/oojs-spec">Specification</a> &nbsp;·&nbsp;
     <a href="/README">Repository</a>
@@ -2190,6 +2283,26 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
 </footer>
 
 <script>
+  // side menu on narrow screens
+  (() => {
+    const nav = document.querySelector('nav');
+    const toggle = nav.querySelector('.nav-toggle');
+    const setOpen = open => {
+      nav.classList.toggle('open', open);
+      document.documentElement.classList.toggle('nav-open', open);
+      toggle.setAttribute('aria-expanded', open);
+    };
+    toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+    // a link or the backdrop closes the pane
+    nav.querySelector('.nav-drawer').addEventListener('click', e => {
+      if (e.target.closest('a') || e.target.classList.contains('nav-drawer')) setOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); toggle.focus(); }
+    });
+    window.matchMedia('(min-width: 1341px)').addEventListener('change', e => { if (e.matches) setOpen(false); });
+  })();
+
   // highlight all code blocks
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('pre code').forEach(block => {
