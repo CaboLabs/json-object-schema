@@ -5,8 +5,26 @@ The only runtime dependency is Jackson for JSON parsing.
 
 ## Requirements
 
-- JDK 11+
-- Gradle (wrapper included)
+- JDK 11+ to use the library
+- JDK 17+ to build it (Gradle wrapper included)
+
+## Dependency
+
+The library is published on Maven Central as `com.cabolabs:json-object-schema`, starting with version `0.9.0` (not released yet).
+
+```groovy
+implementation 'com.cabolabs:json-object-schema:0.9.0'
+```
+
+```xml
+<dependency>
+    <groupId>com.cabolabs</groupId>
+    <artifactId>json-object-schema</artifactId>
+    <version>0.9.0</version>
+</dependency>
+```
+
+The Java packages are `org.oojs`.
 
 ## Quick Start
 
@@ -260,6 +278,38 @@ BUILD SUCCESSFUL
 ```
 
 The integration tests (`ClinicalExampleTest`) read directly from `../examples/` so no fixture duplication is needed.
+
+## Publishing
+
+Releases go to Maven Central through the [Central Portal](https://central.sonatype.com). A published version cannot be changed or removed.
+
+Once per maintainer:
+
+1. Verify the `com.cabolabs` namespace in the Portal (DNS TXT record on `cabolabs.com`).
+2. Generate a user token in the Portal.
+3. Publish the public GPG key: `gpg --keyserver keyserver.ubuntu.com --send-keys <KEYID>`.
+4. Add to `~/.gradle/gradle.properties` (never to this repository):
+
+```properties
+mavenCentralUsername=<token username>
+mavenCentralPassword=<token password>
+signing.keyId=<last 8 characters of the key id>
+signing.password=<key passphrase>
+signing.secretKeyRingFile=/home/<user>/.gnupg/secring.gpg
+```
+
+The key ring file is created with `gpg --export-secret-keys <KEYID> > ~/.gnupg/secring.gpg`. It holds the private key: keep it readable only by you.
+
+Each release, from `master`:
+
+```bash
+cd java/
+./gradlew test
+./gradlew publishToMavenLocal      # check the jars and the POM under ~/.m2
+./gradlew publishToMavenCentral    # uploads; does not release
+```
+
+Then check the deployment at <https://central.sonatype.com/publishing/deployments>, publish it there, and tag `java-v<version>`.
 
 ## Java-specific Notes
 

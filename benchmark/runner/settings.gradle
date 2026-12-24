@@ -3,6 +3,6 @@ rootProject.name = 'feature-benchmark'
 // The OOJS Java implementation is built from this repository, so the benchmark measures the checked out code.
 includeBuild('../../java') {
     dependencySubstitution {
-        substitute module('org.oojs:json-object-schema') using project(':')
+        substitute module('com.cabolabs:json-object-schema') using project(':')
     }
 }
