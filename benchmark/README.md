@@ -14,7 +14,7 @@ Results are in [results.md](results.md). The environment of the run is recorded 
 | | JSON Schema | OOJS |
 |---|---|---|
 | Language version | draft-07 | 1.0 |
-| Validators | networknt json-schema-validator 2.0.8, everit-org json-schema 1.14.4, Justify 3.1.0 | the Java implementation of this repository (`java/`), built from the checked out commit |
+| Validators | networknt json-schema-validator 2.0.8 and 3.0.9, everit-org json-schema 1.14.6, Justify 3.1.0 | the Java implementation of this repository (`java/`), built from the checked out commit |
 
 Why these three: they are the Java validators that read draft-07 and are the most used among those that do (GitHub stars on
 2026-12-17: networknt 1,093, everit 898, Justify 102). One more popular library is not included:
@@ -22,6 +22,10 @@ Why these three: they are the Java validators that read draft-07 and are the mos
 draft-06 and draft-07 keywords (`const`, numeric `exclusiveMinimum`, `if`/`then`/`else`), so it would need different schemas and
 the comparison would no longer be of the same schema. Others (json-sKema, jsonschemafriend, vertx-json-schema, medeia-validator)
 are not measured yet.
+
+Versions: networknt is measured in the last release of 2.x (Java 8, Jackson 2) and of 3.x (Java 17, Jackson 3). The two use
+the same Java package, so each is a separate build (`-Pnn=`). everit 1.14.6 is the last version; its project is in
+maintenance mode and names [json-sKema](https://github.com/erosb/json-sKema) as its successor.
 
 All validators run on the same JVM in the same JMH run. JSON Schema draft-07 is used because all three validators support
 it (Justify supports up to draft-07); networknt also supports newer drafts, which this benchmark does not use.
@@ -47,6 +51,7 @@ where the error is). The cases are written by `tools/gen_cases.py`; the files ar
 | 11-polymorphism-N-subtypes | the same with 5, 20 and 50 subtypes |
 | 12-assumed-type | a value whose discriminator may be omitted (`assumedType`) |
 | 13-id-references | `refType` (a string in JSON Schema) |
+| 14-unique-KIND | `uniqueItems` on integers, decimals, mixed numbers and objects; not part of the average |
 
 ### Rules, so the comparison is fair
 
@@ -109,11 +114,13 @@ where the error is). The cases are written by `tools/gen_cases.py`; the files ar
 Needs JDK 17 and an Internet connection for the dependencies (Maven Central). From this directory:
 
 ```
-python3 tools/gen_cases.py                                          # only to regenerate the cases
-../java/gradlew -p runner -q compare                                # every validator on every case; also writes the sizes
-../java/gradlew -p runner -q jmh -Pargs="2 3 5"                     # timing: forks, warmup and measurement iterations of 1 s
-python3 tools/report.py > build/report.md                           # tables from the results in build/
+python3 tools/gen_cases.py                  # only to regenerate the cases
+tools/run.sh                                # everything: compare and timing with networknt 2.0.8 and 3.0.9, report
+tools/run.sh 1 1 2                          # the same, one fork: a quick check, not for results
+../java/gradlew -p runner -q compare -Pnn=3.0.9   # only the check of the results, with one networknt version
 ```
+
+The report is written to `build/report.md`. Keep the machine idle during the timing.
 
 The OOJS implementation is included from `../java` (a Gradle composite build), so the benchmark measures the checked out
 code. `-Pargs="1 1 2 05"` runs one fork and only the cases whose name starts with `05`, for a quick check.

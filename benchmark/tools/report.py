@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Builds a Markdown report from the outputs of the benchmark.
-Usage: python3 tools/report.py [build/jmh-features.json]  (needs build/sizes.tsv and build/verdicts.tsv from `compare`)
+Usage: python3 tools/report.py [result.json ...]  (needs build/sizes.tsv and build/verdicts.tsv from `compare`)
 """
-import json, sys, os, csv, re
+import json, sys, os, csv, re, math
 from collections import defaultdict
 
 nat = lambda k: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', k)]
 
 here = os.path.dirname(os.path.abspath(__file__))
 build = os.path.join(here, "..", "build")
-jmh = sys.argv[1] if len(sys.argv) > 1 else os.path.join(build, "jmh-features.json")
+files = sys.argv[1:] or [os.path.join(build, "jmh-features.json")]
 
 meta = {}
 for d in sorted(os.listdir(os.path.join(here, "..", "cases")), key=nat):
@@ -21,7 +21,7 @@ for r in csv.DictReader(open(os.path.join(build, "sizes.tsv")), delimiter="\t"):
 
 # times[case][(variant, validator)][kind] = (score, error) in microseconds for the whole set of documents
 times = defaultdict(lambda: defaultdict(dict))
-for r in json.load(open(jmh)):
+for r in (r for f in files for r in json.load(open(f))):
     c, v, e = r["params"]["config"].split("|")
     kind = r["benchmark"].split(".")[-1]
     err = r["primaryMetric"]["scoreError"]
@@ -73,6 +73,23 @@ for c in sorted(meta, key=nat):
     f3 = lambda t: f"{t[0]:,} / {t[1]:,} / {t[2]:,} B"
     ratio = o[1] / a[1]
     sz.append(f"| {c} | {f3(a)} | {f3(b) if b else ''} | {f3(o)} | {100*ratio:.0f}% of JSON Schema's |")
+
+# One validator for all the cases: geometric mean of the time of each case relative to networknt 2.0.8, taking
+# for each validator its faster schema form. Cases marked "micro" are not included.
+base = "networknt 2.0.8"
+main = [c for c in times if not meta[c].get("micro")]
+validators = sorted({e for c in main for _, e in times[c]}, key=lambda e: (e.startswith("OOJS"), e))
+gm = lambda a: math.exp(sum(map(math.log, a)) / len(a))
+kinds = ("validDocuments", "invalidDocuments")
+avg = ["| Validator | Valid documents | Invalid documents | All |", "|---|---:|---:|---:|"]
+if base in validators:
+    best = lambda c, e, k: min(t[k][0] for (_, name), t in times[c].items() if name == e)
+    for e in validators:
+        r = [[best(c, e, k) / best(c, base, k) for c in main] for k in kinds]
+        avg.append(f"| {e} | {gm(r[0]):.2f} | {gm(r[1]):.2f} | {gm(r[0] + r[1]):.2f} |")
+    print(f"### Average over {len(main)} cases\n")
+    print(f"Time relative to {base} (geometric mean, lower is faster).\n")
+    print("\n".join(avg) + "\n")
 
 print("### Size of the schemas (bytes)\n")
 print("\n".join(sz))

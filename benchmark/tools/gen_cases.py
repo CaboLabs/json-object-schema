@@ -294,4 +294,30 @@ case("13-id-references", "References by id", ["refType", "array of ids"], "Order
       ({"id": "o1", "customerId": "c", "itemIds": ["a", "a"]}, "/itemIds", "duplicate ids"),
       ({"id": "o1", "customerId": "c", "itemIds": ["a", 2]}, "/itemIds/1", "id of the wrong type")],
      note="The OOJS refType names the type the id points to. JSON Schema cannot express that, it is a string.")
+# ---------------------------------------------------------------- 14 uniqueItems by kind of item (#33)
+def unique_case(kind, items_schema, values):
+    arr = {"type": "array", "items": items_schema, "uniqueItems": True}
+    obj_items = items_schema["type"] == "object"
+    js_items = obj({"k": {"type": "integer"}, "v": {"type": "string"}}, ["k"]) if obj_items else items_schema
+    types = {"Set": {"properties": {"values": {"type": "array", "uniqueItems": True,
+                     "items": {"type": "Pair"} if obj_items else items_schema}}, "required": ["values"]}}
+    if obj_items:
+        types["Pair"] = {"properties": {"k": {"type": "integer"}, "v": {"type": "string"}}, "required": ["k"]}
+    name = f"14-unique-{kind}"
+    case(name, f"uniqueItems on {kind}", ["uniqueItems"], "Set",
+         js(root=obj({"values": dict(arr, items=js_items)}, ["values"])), types,
+         [{"values": values[:5]}, {"values": values}],
+         [({"values": values + values[:1]}, "/values", "duplicate item at the end")])
+    path = os.path.join(OUT, name, "case.json")
+    with open(path) as f:
+        meta = json.load(f)
+    meta["micro"] = True  # measures one keyword: reported, but not part of the summary
+    write(name, "case.json", meta)
+
+
+unique_case("integers", {"type": "integer"}, [i * 7 for i in range(50)])
+unique_case("decimals", {"type": "number"}, [i + 0.25 for i in range(50)])
+unique_case("mixed-numbers", {"type": "number"}, [i if i % 2 else i + 0.5 for i in range(50)])
+unique_case("objects", {"type": "object"}, [{"k": i, "v": f"v{i}"} for i in range(20)])
+
 print("cases written to", os.path.normpath(OUT))

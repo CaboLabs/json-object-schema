@@ -1,0 +1,22 @@
+{
+  "$oojs": "1.0",
+  "$id": "https://example.org/benchmark/14-unique-decimals",
+  "$version": "1.0.0",
+  "discriminator": "_type",
+  "types": {
+    "Set": {
+      "properties": {
+        "values": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "values"
+      ]
+    }
+  }
+}

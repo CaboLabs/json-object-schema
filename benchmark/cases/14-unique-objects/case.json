@@ -1,0 +1,8 @@
+{
+  "title": "uniqueItems on objects",
+  "covers": [
+    "uniqueItems"
+  ],
+  "root": "Set",
+  "micro": true
+}
