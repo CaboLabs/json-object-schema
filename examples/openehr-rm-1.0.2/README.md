@@ -56,8 +56,8 @@ that it is not discussed again.
 
 ## What the schema cannot say
 
-- **Maps.** `Hash<String, String>` attributes have no kind of property in OOJS and are not declared: `original_author`,
-  `ip_acknowledgements`, `references`, `conversion_details` and `other_details` of `RESOURCE_DESCRIPTION`,
+- **Maps.** `Hash<String, String>` attributes have no kind of property in OOJS and are not declared: `original_author`
+  and `other_details` of `RESOURCE_DESCRIPTION`,
   `original_resource_uri` and `other_details` of `RESOURCE_DESCRIPTION_ITEM`, `author` and `other_details` of
   `TRANSLATION_DETAILS`. A document that has them is rejected as having an additional property.
 - **Generic parameters.** `DV_INTERVAL<DV_DATE>`, `HISTORY<ITEM_STRUCTURE>` and similar are declared as `DV_INTERVAL`

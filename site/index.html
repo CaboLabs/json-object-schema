@@ -864,6 +864,7 @@
         <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/animals",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "Animal": {
@@ -1020,6 +1021,7 @@
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/fleet",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "Vehicle": {
@@ -1101,6 +1103,8 @@
           <div class="cmp-pane-head"><span class="lbl">JSON Object Schema</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
+  "$id": "https://example.org/shapes",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "Shape": {
@@ -1173,6 +1177,7 @@
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/clinical",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "ClinicalEntry": {
@@ -1247,6 +1252,7 @@
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/car",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "Motor": {
@@ -1317,7 +1323,10 @@
           <pre><code class="language-json">{
   "$oojs": "1.0",
   "$id": "https://example.org/billing",
-  "imports": { "core": "https://example.org/schemas/core" },
+  "$version": "1.0.0",
+  "packages": { "core": "core.oojs.json", "billing": "billing.oojs.json" },
+  "package": "billing",
+  "imports": ["core"],
   "discriminator": "_type",
   "types": {
     "Invoice": {
@@ -1333,7 +1342,7 @@
 }
 // customer: typed ID ref → core.Customer (imported type).
 // Value is a plain string ID at runtime — no wire-format change.
-// imports: { alias: uri } — types referenced as alias.TypeName
+// imports: packages of the same schema — referenced as package.TypeName
 // Docs show: ─── Invoice ──→ core.Customer</code></pre>
         </div>
       </div>
@@ -1342,8 +1351,8 @@
         of an ID reference without embedding the target object. The JSON value is still a string,
         so there is no wire-format change. But the schema now carries enough information
         for code generators to emit typed foreign keys, for doc tools to draw relationship diagrams,
-        and for IDE plugins to offer navigation. Cross-schema references work through the
-        <code>imports</code> mechanism.
+        and for IDE plugins to offer navigation. References to types of other packages of the schema
+        work through <code>imports</code>.
       </div>
     </div>
 
@@ -1369,12 +1378,15 @@
           <thead><tr><th>Field</th><th>Req</th><th>Type / default</th><th>Description</th></tr></thead>
           <tbody>
             <tr><td><code>$oojs</code></td><td class="yes">yes</td><td><code>"1.0"</code></td><td>Version marker — must be the string <code>"1.0"</code></td></tr>
-            <tr><td><code>$id</code></td><td class="yes">yes</td><td>string (URI)</td><td>Globally unique schema identifier</td></tr>
+            <tr><td><code>$id</code></td><td class="yes">yes</td><td>string (URI)</td><td>Globally unique schema identifier, one per version</td></tr>
+            <tr><td><code>$version</code></td><td class="yes">yes</td><td>string</td><td><code>MAJOR.MINOR.PATCH</code>. Documents declare the <code>$schema</code> and <code>$version</code> they conform to</td></tr>
             <tr><td><code>title</code></td><td>no</td><td>string</td><td>Human-readable schema name — annotation only, does not affect validation</td></tr>
             <tr><td><code>description</code></td><td>no</td><td>string</td><td>Human-readable schema description — annotation only, does not affect validation</td></tr>
-            <tr><td><code>discriminator</code></td><td>no</td><td>string · <code>"_type"</code></td><td>Property name used for type dispatch in standalone instances. Graph documents always use the literal <code>$type</code> field regardless of this setting</td></tr>
+            <tr><td><code>discriminator</code></td><td>no</td><td>string · <code>"_type"</code></td><td>Property name used for type dispatch, in hierarchical and graph documents</td></tr>
             <tr><td><code>additionalProperties</code></td><td>no</td><td>boolean · <code>false</code></td><td><code>false</code> = closed world (extra properties rejected). <code>true</code> = open world</td></tr>
-            <tr><td><code>imports</code></td><td>no</td><td>object · <code>{}</code></td><td>Map of <code>{ alias: uri }</code>. Cross-schema types referenced as <code>alias.TypeName</code></td></tr>
+            <tr><td><code>packages</code></td><td>no</td><td>object</td><td>Map of <code>{ name: file }</code>, when the schema is split into packages</td></tr>
+            <tr><td><code>package</code></td><td>with <code>packages</code></td><td>string</td><td>Name of the package this file defines</td></tr>
+            <tr><td><code>imports</code></td><td>no</td><td>array · <code>[]</code></td><td>Other packages of the same schema referenced by this file, as <code>package.TypeName</code></td></tr>
             <tr><td><code>types</code></td><td class="yes">yes</td><td>object</td><td>Map of type name → type definition</td></tr>
           </tbody>
         </table>
@@ -1388,7 +1400,7 @@
           <tbody>
             <tr><td><code>extends</code></td><td>no</td><td>—</td><td>Parent type name (single inheritance only)</td></tr>
             <tr><td><code>abstract</code></td><td>no</td><td><code>false</code></td><td>Cannot be directly instantiated; only subtypes are valid</td></tr>
-            <tr><td><code>discriminatorValue</code></td><td>no</td><td>type name</td><td>Override the string used in the discriminator field. Default = type name. Imported types default to <code>alias.TypeName</code></td></tr>
+            <tr><td><code>discriminatorValue</code></td><td>no</td><td>type name</td><td>Override the string used in the discriminator field. Default = type name, without the package name</td></tr>
             <tr><td><code>title</code></td><td>no</td><td>string</td><td>Human-readable type name — annotation only</td></tr>
             <tr><td><code>description</code></td><td>no</td><td>string</td><td>Human-readable type description — annotation only</td></tr>
             <tr><td><code>properties</code></td><td>no</td><td><code>{}</code></td><td>Own property definitions (not inherited ones)</td></tr>
@@ -1414,7 +1426,7 @@
               <td>Type ref</td>
               <td><code>"type"</code></td>
               <td>Type name e.g. <code>"Motor"</code>
-                <div style="font-size:.8rem;color:var(--text-muted);margin-top:4px;">Embeds a full typed object. In graph documents, accepts <code>{"$ref-id":"id"}</code></div>
+                <div style="font-size:.8rem;color:var(--text-muted);margin-top:4px;">Embeds a full typed object. <code>assumedType</code> names the type of a value without discriminator. In graph documents, accepts <code>{"$ref-id":"id"}</code></div>
               </td>
             </tr>
             <tr>
@@ -1452,9 +1464,8 @@
         <strong style="color:#0891b2;">discriminatorValue</strong><br>
         By default the discriminator value equals the type name (<code>"Car"</code> → <code>_type: "Car"</code>).
         Use <code>discriminatorValue</code> to override this — e.g. for snake_case wire values or
-        versioned names. For imported types the default is <code>"alias.TypeName"</code>
-        (e.g. <code>"core.Customer"</code>), overridable the same way. Values must be unique
-        across the entire registry.
+        versioned names. The package name is not part of the value. Values must be unique
+        across the types of the schema.
       </div>
 
       <div class="insight" style="border-left-color:#059669;background:#ecfdf5;">
@@ -1462,7 +1473,8 @@
         Each type's <code>required</code> array must list only its <em>own</em> properties,
         not inherited ones. The validator computes the effective required set as the union
         across the full ancestor chain. Listing an inherited property in a subtype's
-        <code>required</code> causes a schema load error.
+        <code>required</code> causes a schema load error, unless the subtype redefines it
+        (<code>"redefines": true</code>).
       </div>
 
     </div>
@@ -1510,9 +1522,9 @@
           <td class="yes">✓ <code>refType</code></td>
         </tr>
         <tr>
-          <td>Cross-schema imports</td>
+          <td>Modular schemas</td>
           <td class="partial">⚠ <code>$ref</code> URI (no type-level semantics)</td>
-          <td class="yes">✓ <code>imports</code> with type-level resolution</td>
+          <td class="yes">✓ packages with <code>imports</code> and type-level resolution</td>
         </tr>
         <tr>
           <td>Graph documents</td>
@@ -1532,7 +1544,7 @@
         <tr>
           <td>Named error codes</td>
           <td class="no">✗ implementation-specific</td>
-          <td class="yes">✓ 21 spec-defined codes</td>
+          <td class="yes">✓ 25 spec-defined codes</td>
         </tr>
         <tr>
           <td>Relationship directionality</td>
@@ -1565,6 +1577,8 @@
           <div class="cmp-pane-head"><span class="lbl" style="color:#94a3b8;">Schema (OOJS)</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
+  "$id": "https://example.org/cars",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "Person": {
@@ -1593,35 +1607,31 @@
           <div class="cmp-pane-head"><span class="lbl">Graph Document (instance)</span></div>
           <pre><code class="language-json">{
   "$oojs": "1.0",
-  "roots": [
-    {
-      "$id":      "person-1",
-      "$type":    "Person",
+  "$schema": "https://example.org/cars",
+  "$version": "1.0.0",
+  "objects": {
+    "person-1": {
+      "_type":    "Person",
       "personId": "person-1",
       "name":     "Alice",
       "cars":     [{ "$ref-id": "car-1" },
                    { "$ref-id": "car-2" }]
-    }
-  ],
-  "objects": {
+    },
     "car-1": {
-      "$id":   "car-1",
-      "$type": "Car",
+      "_type": "Car",
       "carId": "car-1",
       "make":  "Toyota",
       "owner": { "$ref-id": "person-1" }
     },
     "car-2": {
-      "$id":   "car-2",
-      "$type": "Car",
+      "_type": "Car",
       "carId": "car-2",
       "make":  "Honda",
       "owner": { "$ref-id": "person-1" }
     }
   }
 }
-// "roots": array of entry-point objects
-// "objects": map keyed by $id (non-root/shared objects)
+// "objects": map of id → object
 // "$oojs": "1.0" — version marker (same as schema docs)
 // Bidirectional cycle — handled via 2-pass validation</code></pre>
         </div>
@@ -1638,7 +1648,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 32px;font-size:.875rem;color:var(--text-muted);">
         <div>✗ &nbsp;Multiple inheritance / mixin types</div>
         <div>✗ &nbsp;Generics / parameterized types</div>
-        <div>✗ &nbsp;Property overriding or restriction in subtypes</div>
+        <div>✗ &nbsp;Overriding inherited properties (restricting them with <code>redefines</code> is supported)</div>
         <div>✗ &nbsp;Nested arrays (array-of-array)</div>
         <div>✗ &nbsp;Cross-property invariants</div>
       </div>
@@ -1703,18 +1713,18 @@
     <div class="insight" style="margin-top:16px;">
       <strong>Measured, one case study:</strong> validating openEHR RM 1.0.2 data with the openEHR JSON Schema and an
       equivalent OOJS schema, both in Java, gives the same results on 2,770 documents. Against networknt
-      json-schema-validator 2.0.8, OOJS validated 1.7x to 3.9x faster, depending on the documents. Against the older
+      json-schema-validator 2.0.8, OOJS validated 6x to 12x faster on parsed documents (2x to 4x starting from a JSON string). Against the older
       1.0.73 the ratios were much larger, because of a defect of that version that was fixed in 1.0.80.
       <a href="/docs/benchmark-openehr-rm">Read the case study</a>.
     </div>
 
     <div class="insight" style="margin-top:16px;">
-      <strong>Measured, feature by feature:</strong> 15 small cases validated with three Java JSON Schema validators
-      (draft-07) and the OOJS Java implementation, after checking that all of them give the expected result on every
-      document. OOJS was faster than the fastest JSON Schema validator in 26 of 30 comparisons and slower in 4 (inheritance,
-      and some documents with id references and arrays of primitives). The largest difference is polymorphism: the time of
-      OOJS did not change from 3 to 50 subtypes on the invalid documents, while JSON Schema, with <code>oneOf</code> or with
-      <code>if</code>/<code>then</code>, took longer with more subtypes. Times are for small sets of documents on one machine.
+      <strong>Measured, feature by feature:</strong> 15 small cases validated with Java JSON Schema validators
+      (draft-07: networknt 2.0.8 and 3.0.9, everit, Justify) and the OOJS Java implementation, after checking that all of them
+      give the expected result on every document. On average OOJS was about 3.7x faster than the fastest of them, networknt
+      2.0.8, and faster than the best validator of each case in all 30 comparisons. The largest difference is polymorphism:
+      the time of OOJS did not change from 3 to 50 subtypes on the invalid documents, while JSON Schema took longer with more
+      subtypes. OOJS is slower at <code>uniqueItems</code> on decimal numbers. Times are for small sets of documents on one machine.
       <a href="/docs/benchmark-features">Read the results</a>.
     </div>
   </div>
@@ -1728,6 +1738,7 @@
     <p class="body">
       Runs the OOJS JavaScript reference implementation (<code>@oojs/browser</code>) directly —
       no server-side code, no build step. Schema and instance are fully editable.
+      This implementation follows an earlier draft of the specification; see <a href="#implementations">implementations</a>.
     </p>
     <p style="font-size:.8125rem;color:var(--text-muted);margin-top:8px;max-width:none;">
       <strong>Requires HTTP:</strong> ES modules won't load from <code>file://</code>.
@@ -1993,11 +2004,12 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
 <section id="implementations">
   <div class="wrap">
     <div class="eyebrow">Reference Implementations</div>
-    <h2>7 languages, 1 spec</h2>
+    <h2>Implementations</h2>
     <p class="body">
-      All implementations target conformance level 1 (core validator). Level 2
-      implementations additionally emit JSON Schema 2020-12 output.
-      Each has its own documentation linked below.
+      The Java implementation follows the current draft of the specification. The other
+      implementations follow an earlier draft: no packages, property redefinition,
+      <code>assumedType</code>, <code>$schema</code> / <code>$version</code> declaration or current
+      graph document rules yet. Each has its own documentation linked below.
     </p>
 
     <div class="impl-grid">
@@ -2030,7 +2042,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
         <div class="lang">🔷</div>
         <div class="lang-name">TypeScript</div>
         <div class="pkg">@oojs/core</div>
-        <p>Node.js 18+ / bundlers. Full type declarations. Level 2: emits JSON Schema.</p>
+        <p>Node.js 18+ / bundlers. Full type declarations.</p>
         <div class="install">npm i @oojs/core</div>
         <a href="/ts/README" style="display:inline-block;margin-top:10px;font-size:.8125rem;color:var(--accent);">Docs →</a>
       </div>
@@ -2064,7 +2076,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
     <div class="insight" style="margin-top:24px;">
       <strong>Conformance levels — </strong>
       <span class="conformance-badge badge-l1">Level 1: Core Validator</span>
-      Load schemas, resolve cross-schema imports, validate instances, report all 21 error codes, support fail-fast and full-report modes, handle graph documents.
+      Load schemas split into packages, validate instances, report all 25 error codes, support fail-fast and full-report modes, handle graph documents.
       &nbsp;&nbsp;
       <span class="conformance-badge badge-l2">Level 2: Compatible Processor</span>
       Everything in Level 1, plus emit equivalent JSON Schema 2020-12 output for any OOJS schema.
@@ -2088,7 +2100,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
         <h3>Read the Specification</h3>
         <p>
           Full formal spec: §0 Abstract through §15 Security. Covers the complete
-          data model, all keywords, the 4-phase validation algorithm, 21 error codes,
+          data model, all keywords, the 4-phase validation algorithm, 25 error codes,
           graph document format, conformance test suite requirements, and the
           JSON Schema 2020-12 compatibility mapping.
         </p>
@@ -2118,7 +2130,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
         <div>§7 — Discriminator</div>
         <div>§8 — Instance Model</div>
         <div>§9 — Validation algorithm (4 phases)</div>
-        <div>§10 — Schema registry &amp; imports</div>
+        <div>§10 — Schema registry &amp; packages</div>
         <div>§11 — Naming rules</div>
         <div>§12 — Conformance</div>
         <div>§13 — JSON Schema 2020-12 mapping</div>
@@ -2165,7 +2177,7 @@ export type AnyEntry = Observation | Diagnosis | Procedure;</code></pre>
             <tr style="border-bottom:1px solid var(--border);"><td style="padding:5px 12px 5px 0;"><code>ARRAY_TOO_SHORT</code></td><td style="padding:5px 0;">Array length is below <code>minItems</code></td></tr>
             <tr style="border-bottom:1px solid var(--border);"><td style="padding:5px 12px 5px 0;"><code>ARRAY_TOO_LONG</code></td><td style="padding:5px 0;">Array length is above <code>maxItems</code></td></tr>
             <tr style="border-bottom:1px solid var(--border);"><td style="padding:5px 12px 5px 0;"><code>ARRAY_DUPLICATE_ITEMS</code></td><td style="padding:5px 0;">Array contains duplicate items but <code>uniqueItems</code> is true</td></tr>
-            <tr><td style="padding:5px 12px 5px 0;"><code>UNRESOLVED_REFERENCE</code></td><td style="padding:5px 0;">A <code>$ref-id</code> value in a graph document does not match any <code>$id</code> in the same document (§8.12.5)</td></tr>
+            <tr><td style="padding:5px 12px 5px 0;"><code>UNRESOLVED_REFERENCE</code></td><td style="padding:5px 0;">A <code>$ref-id</code> value in a graph document does not match the id of any object in the same document (§8.12.5)</td></tr>
           </tbody>
         </table>
       </div>
@@ -2209,6 +2221,7 @@ const SAMPLES = {
     schema: {
       "$oojs": "1.0",
       "$id": "https://example.org/shapes",
+      "$version": "1.0.0",
       "discriminator": "_type",
       "types": {
         "Shape": {
@@ -2254,6 +2267,7 @@ const SAMPLES = {
     schema: {
       "$oojs": "1.0",
       "$id": "https://example.org/clinical",
+      "$version": "1.0.0",
       "discriminator": "_type",
       "types": {
         "ClinicalEntry": {
@@ -2318,6 +2332,7 @@ const SAMPLES = {
     schema: {
       "$oojs": "1.0",
       "$id": "https://example.org/car",
+      "$version": "1.0.0",
       "discriminator": "_type",
       "types": {
         "Motor": {
@@ -2365,6 +2380,7 @@ const SAMPLES = {
     schema: {
       "$oojs": "1.0",
       "$id": "https://example.org/billing",
+      "$version": "1.0.0",
       "discriminator": "_type",
       "types": {
         "Customer": {
@@ -2407,6 +2423,7 @@ const SAMPLES = {
     schema: {
       "$oojs": "1.0",
       "$id": "https://example.org/graph-demo",
+      "$version": "1.0.0",
       "discriminator": "_type",
       "types": {
         "Department": {
@@ -2430,53 +2447,47 @@ const SAMPLES = {
       { label: "✓ Valid — two Employees share one Department",
         data: {
           "$oojs": "1.0",
-          "roots": [
-            { "$id": "emp-alice", "$type": "Employee",
+          "objects": {
+            "emp-alice": { "_type": "Employee",
               "empId": "E-001", "name": "Alice",
               "department": { "$ref-id": "dept-eng" } },
-            { "$id": "emp-bob",   "$type": "Employee",
+            "emp-bob":   { "_type": "Employee",
               "empId": "E-002", "name": "Bob",
-              "department": { "$ref-id": "dept-eng" } }
-          ],
-          "objects": {
-            "dept-eng": { "$id": "dept-eng", "$type": "Department",
-                          "deptId": "D-01", "name": "Engineering" }
+              "department": { "$ref-id": "dept-eng" } },
+            "dept-eng":  { "_type": "Department",
+              "deptId": "D-01", "name": "Engineering" }
           }
         }
       },
       { label: "✗ Invalid — unresolved $ref-id 'dept-xyz'",
         data: {
           "$oojs": "1.0",
-          "roots": [
-            { "$id": "emp-1", "$type": "Employee",
+          "objects": {
+            "emp-1": { "_type": "Employee",
               "empId": "E-001", "name": "Alice",
               "department": { "$ref-id": "dept-xyz" } }
-          ],
-          "objects": {}
+          }
         }
       },
       { label: "✗ Invalid — missing required 'name' on Employee",
         data: {
           "$oojs": "1.0",
-          "roots": [
-            { "$id": "emp-2", "$type": "Employee",
-              "empId": "E-002",
-              "department": { "$ref-id": "dept-eng" } }
-          ],
           "objects": {
-            "dept-eng": { "$id": "dept-eng", "$type": "Department",
-                          "deptId": "D-01", "name": "Engineering" }
+            "emp-2": { "_type": "Employee",
+              "empId": "E-002",
+              "department": { "$ref-id": "dept-eng" } },
+            "dept-eng": { "_type": "Department",
+              "deptId": "D-01", "name": "Engineering" }
           }
         }
       },
       { label: "✗ Invalid — unknown type 'Manager' in graph object",
         data: {
           "$oojs": "1.0",
-          "roots": [
-            { "$id": "mgr-1", "$type": "Manager",
+          "objects": {
+            "mgr-1": { "_type": "Manager",
               "empId": "M-001", "name": "Carol" }
-          ],
-          "objects": {}
+          }
         }
       }
     ]
@@ -2585,10 +2596,9 @@ function runValidation() {
       return;
     }
     if (errors.length === 0) {
-      const rootCount = Array.isArray(instance.roots) ? instance.roots.length : 0;
       const objCount  = instance.objects && typeof instance.objects === 'object'
         ? Object.keys(instance.objects).length : 0;
-      showValid(`graph document (${rootCount + objCount} objects)`);
+      showValid(`graph document (${objCount} objects)`);
     } else {
       showErrors(errors);
     }

@@ -8,7 +8,7 @@
 An **embedded object** (the value of a type-reference property, or an item of an array of a type reference) MAY omit the discriminator when its declared type is **concrete and has no subtypes**. It is then validated as the declared type. The discriminator stays **required** on:
 
 - the document root;
-- every top-level graph object (`roots` and `objects`, written `$type`);
+- every top-level graph object (in `objects`);
 - embedded objects whose declared type is **abstract** or **has subtypes**.
 
 When present, the discriminator is always resolved and checked against the declared type. A type "has subtypes" when it is the supertype of any other type.

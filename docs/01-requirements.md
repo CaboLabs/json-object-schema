@@ -101,7 +101,7 @@ JSON is inherently a tree format. JSON Schema supports `$ref` for referencing de
 | F-06 | Support polymorphic properties (a property whose value may be any subtype of a declared type) |
 | F-07 | Provide first-class discriminator support (automatic or explicit) |
 | F-08 | Support typed arrays (collections of a declared type) |
-| F-09 | Support cross-schema type references (for modular schemas) |
+| F-09 | Support type references across the packages of a schema (for modular schemas) |
 | F-10 | Support primitive types: string, integer, number, boolean, null |
 | F-11 | Support common constraints on primitives (minLength, maxLength, minimum, maximum, pattern, enum) |
 | F-12 | Support optional and required property declarations |
@@ -145,13 +145,13 @@ A document contains a `findings` array where each item may be any subtype of `Cl
 
 `ClinicalEntry` should never be instantiated directly; only its concrete subtypes are valid. The schema must express this constraint.
 
-### UC-4: Cross-schema references
+### UC-4: References across packages
 
-A `Patient` schema defined in `patient.oojs.json` is referenced by properties in `encounter.oojs.json`. The schema system must support this without circular-dependency issues.
+A `Patient` type of the package defined in `patient.oojs.json` is referenced by properties of types in `encounter.oojs.json`. Both files are packages of one schema, which must support this without circular-dependency issues.
 
 ### UC-5: Modular schema library
 
-A project defines a library of reusable base types (e.g., `Identifier`, `CodedValue`, `Period`) that other schemas import and extend.
+A project defines reusable base types (e.g., `Identifier`, `CodedValue`, `Period`) in a package of its schema, which the other packages import and extend.
 
 ---
 
