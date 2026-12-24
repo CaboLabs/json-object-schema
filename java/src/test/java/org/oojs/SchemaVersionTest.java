@@ -190,8 +190,9 @@ class SchemaVersionTest extends TestHelpers {
     }
 
     private static Map<String, Object> graphBody(Map<String, Object> head) {
-        head.put("roots", list(map("$type", "Owner", "$id", "o1", "pet", map("$ref-id", "p1"))));
-        head.put("objects", map("p1", map("$type", "Pet", "$id", "p1", "name", "Rex")));
+        head.put("objects", map(
+                "o1", map("_type", "Owner", "pet", map("$ref-id", "p1")),
+                "p1", map("_type", "Pet", "name", "Rex")));
         return head;
     }
 
@@ -210,7 +211,7 @@ class SchemaVersionTest extends TestHelpers {
     @Test
     void graph_mismatch_stops_validation() {
         Map<String, Object> g = graphBody(map("$oojs", "1.0", "$schema", ID, "$version", "1.0.0"));
-        ((List<Map<String, Object>>) (List<?>) g.get("roots")).get(0).put("$type", "Nope");
+        ((Map<String, Map<String, Object>>) (Map<?, ?>) g.get("objects")).get("o1").put("_type", "Nope");
         List<ValidationError> errs = validateGraph(g);
         assertEquals(List.of(ErrorCode.VERSION_MISMATCH), codes(errs));
         assertEquals(List.of("/$version"), paths(errs));

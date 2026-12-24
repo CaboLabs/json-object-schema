@@ -167,21 +167,23 @@ class SchemaIsolationTest extends TestHelpers {
     @Test void graph_object_with_a_type_from_another_schema_is_unknown() {
         Registry registry = makeRegistry(rm(ID, "1.0.0"), extended("DV_FOREIGN", "DATA_VALUE"));
         Map<String, Object> graph = map("$oojs", "1.0", "$schema", ID, "$version", "1.0.0",
-                "roots", list(map("$id", "a", "$type", "DV_FOREIGN")));
+                "objects", map(
+                        "a", map("_type", "DV_FOREIGN")));
         List<ValidationError> errors = new Validator(registry).validateGraphDocument(graph, registry.getSchema(ID));
         assertEquals(1, errors.size(), errors.toString());
         assertEquals(ErrorCode.UNKNOWN_TYPE, errors.get(0).code);
-        assertEquals("/roots/0/$type", errors.get(0).path);
+        assertEquals("/objects/a/_type", errors.get(0).path);
     }
 
     @Test void reference_to_a_graph_object_with_a_type_from_another_schema_is_unknown() {
         Registry registry = makeRegistry(rm(ID, "1.0.0"), extended("DV_FOREIGN", "DATA_VALUE"));
         Map<String, Object> graph = map("$oojs", "1.0", "$schema", ID, "$version", "1.0.0",
-                "roots", list(map("$id", "e", "$type", "ELEMENT", "value", map("$ref-id", "v"))),
-                "objects", map("v", map("$id", "v", "$type", "DV_FOREIGN")));
+                "objects", map(
+                        "e", map("_type", "ELEMENT", "value", map("$ref-id", "v")),
+                        "v", map("_type", "DV_FOREIGN")));
         List<ValidationError> errors = new Validator(registry).validateGraphDocument(graph, registry.getSchema(ID));
         assertTrue(errors.stream().anyMatch(e -> e.code.equals(ErrorCode.UNKNOWN_TYPE)
-                && e.path.equals("/roots/0/value")), errors.toString());
+                && e.path.equals("/objects/e/value")), errors.toString());
     }
 
     // -- selecting a schema by title and version ----------------------------------

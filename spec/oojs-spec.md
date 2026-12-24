@@ -730,7 +730,7 @@ The discriminator is the mechanism by which a validator identifies the actual ty
 The discriminator is a property whose name matches the schema's `discriminator` value (default `"_type"`). It MUST be present on:
 
 1. the **root instance** of a document, i.e. the instance passed to validation ([§9.1](#sec-9-1));
-2. every **top-level object of a graph document**, in `roots` and in `objects`, where it is written as `$type` ([§8.12.3](#sec-8-12-3));
+2. every **top-level object of a graph document**, in `objects` ([§8.12.3](#sec-8-12-3));
 3. every **embedded object** (the value of a type-reference property, or an item of an array of a type reference) whose declared type is **abstract** or **has subtypes**.
 
 It MAY be omitted on an embedded object in two cases:
@@ -1222,7 +1222,7 @@ A **graph document** is a single JSON file that contains multiple interconnected
 
 In horizontal relationships ([§8.9](#sec-8-9)), referenced objects normally reside outside the current JSON document — in a separate file, database row, or API response. However, it is often useful to serialize a complete object graph into one document without embedding every object vertically inside a single root. Vertical embedding ([§8.8](#sec-8-8)) would either duplicate shared objects or force an arbitrary nesting hierarchy. The graph document format avoids both problems:
 
-- Each object retains its independent identity via a `$id` field.
+- Each object retains its independent identity: its key in the `objects` map of the document.
 - References between objects use `{ "$ref-id": "<id>" }` — typed and navigable, but not embedded.
 - Shared objects are stored exactly once regardless of how many other objects reference them.
 - The entire graph can be validated and transmitted as a single unit.
@@ -1237,10 +1237,9 @@ A graph document is a JSON object with the following top-level fields:
 | `$oojs` | Yes | string | OOJS version string (e.g. `"1.0"`). The same version as the schema's `$oojs` field ([§4.2](#sec-4-2)); both refer to the OOJS specification version. |
 | `$schema` | Yes | string | The `$id` of the schema the graph conforms to ([§8.14](#sec-8-14)). |
 | `$version` | Yes | string | The `$version` of that schema ([§8.14](#sec-8-14)). All objects of the graph conform to this one schema version. |
-| `roots` | Yes | array | Entry-point objects of the graph. Every object MUST have a `$id` and `$type`. |
-| `objects` | No | object | Map of `"$id" → object` for non-root objects. Every object MUST have a `$id` and `$type`. When absent it is treated as empty. |
+| `objects` | Yes | object | The objects of the graph: a map of id → object. Every object MUST have the discriminator property. |
 
-`$id` values MUST be unique across the entire graph document — including both `roots` and `objects`. A `$ref-id` MAY target any object regardless of whether it appears in `roots` or `objects`.
+The graph is complete: every referenced object is in `objects`. A graph document has no entry point, all its objects are at the same level. A model that needs a root object is a hierarchical one ([§8.8](#sec-8-8)).
 
 Example — two employees sharing one department:
 
@@ -1249,26 +1248,21 @@ Example — two employees sharing one department:
   "$oojs": "1.0",
   "$schema": "https://example.org/schemas/employees",
   "$version": "1.0.0",
-  "roots": [
-    {
-      "$type": "Employee",
-      "$id": "emp-alice",
+  "objects": {
+    "emp-alice": {
+      "_type": "Employee",
       "name": "Alice",
       "employeeId": "E-001",
       "department": { "$ref-id": "dept-eng" }
     },
-    {
-      "$type": "Employee",
-      "$id": "emp-bob",
+    "emp-bob": {
+      "_type": "Employee",
       "name": "Bob",
       "employeeId": "E-002",
       "department": { "$ref-id": "dept-eng" }
-    }
-  ],
-  "objects": {
+    },
     "dept-eng": {
-      "$type": "Department",
-      "$id": "dept-eng",
+      "_type": "Department",
       "name": "Engineering"
     }
   }
@@ -1278,18 +1272,13 @@ Example — two employees sharing one department:
 Both `emp-alice` and `emp-bob` reference the same `dept-eng` object. The Department object is stored once and shared — a pattern that cannot be expressed with pure vertical embedding, which would require duplicating the embedded object in every parent.
 
 <a id="sec-8-12-3"></a>
-#### 8.12.3 Object Identity Fields
+#### 8.12.3 Object Identity and Type
 
-Every object within a graph document carries two OOJS-reserved metadata fields:
+The **id** of an object of a graph document is its member name in `objects`. It is the target of `$ref-id` references. An object does not repeat its id in a member of its own.
 
-| Field | Description |
-|-------|-------------|
-| `$type` | The type name of this object, as registered in the schema. **In graph documents the discriminator key is always the literal string `$type`**, regardless of the schema's `discriminator` setting (which applies only to standalone instances). |
-| `$id` | Graph-scoped unique identifier for this object; used as the target of `$ref-id` references. |
+Ids are unique within the graph document, as member names of a JSON object. They are opaque string labels; they do not need to match any persistent storage key, but SHOULD correspond to the object's domain identifier when one exists (e.g., a database primary key or a slug).
 
-`$id` values MUST be unique within the graph document. They are opaque string labels; they do not need to match any persistent storage key, but SHOULD correspond to the object's domain identifier when one exists (e.g., a database primary key or a slug).
-
-> **`$id` naming note**: The `$id` field on a graph-document object is a graph-scoped identity label. It is unrelated to the `$id` field on a schema document ([§4.3](#sec-4-3)), which is a schema URI. The two `$id` fields appear in different contexts and are never confused by a processor.
+Every object of `objects` MUST have the discriminator property of the schema ([§7.2](#sec-7-2), default `"_type"`), since no property declaration gives its type. An object is written the same way as in a hierarchical document, and has no other OOJS-specific member.
 
 <a id="sec-8-12-4"></a>
 #### 8.12.4 References — `$ref-id`
@@ -1300,7 +1289,7 @@ A reference to another object within the same graph document is expressed as a J
 { "$ref-id": "dept-eng" }
 ```
 
-A `$ref-id` expression MAY appear in any property position where a TypeRef (`{ "type": "SomeType" }` in the schema) is expected. The value MUST be the `$id` of an object that appears in either `roots` or `objects` within the same graph document.
+A `$ref-id` expression MAY appear in any property position where a TypeRef (`{ "type": "SomeType" }` in the schema) is expected. The value MUST be the id of an object in `objects` of the same graph document.
 
 Schema definition corresponding to the employee example above:
 
@@ -1321,33 +1310,35 @@ Schema definition corresponding to the employee example above:
 }
 ```
 
-When validating a graph document, a `{ "$ref-id": "dept-eng" }` value in `Employee.department` is resolved to the `Department` object with `"$id": "dept-eng"` and validated against the `Department` type definition.
+When validating a graph document, a `{ "$ref-id": "dept-eng" }` value in `Employee.department` is resolved to the `Department` object with the id `dept-eng` and validated against the `Department` type definition.
 
 <a id="sec-8-12-5"></a>
 #### 8.12.5 Validation of Graph Documents
 
 Validation of a graph document first checks the declaration on the graph document root against the schema validated against ([§8.14](#sec-8-14), [§9.2](#sec-9-2) Phase 0); if it is missing or does not match, the graph is not validated further. It then proceeds in two passes:
 
-**Pass 1 — Reference resolution**: Build an index of all objects in `roots` (and `objects` if present) keyed by their `$id`. A `$ref-id` may target any object in `roots` or `objects`. Verify that every `$ref-id` target exists in the index; emit `UNRESOLVED_REFERENCE` ([§9.7](#sec-9-7)) errors for any that do not.
+`objects` is REQUIRED. If it is absent, `MISSING_REQUIRED` is reported at the graph root (`path` `""`, `params.missingProperty` `"objects"`); if it, or one of its members, is not a JSON object, `TYPE_MISMATCH` is reported at that value.
 
-**Pass 2 — Per-object validation**: For each object in `roots` (and `objects` if present), in any order:
+**Pass 1 — Reference resolution**: Index the objects of `objects` by their id. Verify that every `$ref-id` target exists in the index; emit `UNRESOLVED_REFERENCE` ([§9.7](#sec-9-7)) errors for any that do not.
 
-1. Read `$type` to determine the type name, then look up the corresponding type definition in the scope of the schema the graph document is validated against ([§10.5](#sec-10-5)). The targets of `$ref-id` expressions are resolved in the same scope. If `$type` is absent or the type is unknown, emit the appropriate error and skip this object.
-2. Construct a synthetic standalone instance by copying the object, replacing `$type` with the schema's discriminator key (e.g., `"_type": "Employee"` if the schema's discriminator is `"_type"`), and removing `$id`. This synthetic instance is what the standard validation algorithm ([§9.2](#sec-9-2)) receives.
-3. Before invoking [§9.2](#sec-9-2), substitute each `$ref-id` expression in the synthetic instance's properties: look up the target object in the index and type-check it against the property's declared TypeRef type. Do **not** recursively re-validate the target object inline — it will be (or has been) validated independently in this same Pass 2 loop. This approach makes cycle handling implicit: no visited-set tracking is required.
-4. Run the standard validation algorithm ([§9.2](#sec-9-2)) on the synthetic instance.
-5. Report each error with a JSON Pointer [RFC6901] `path` relative to the root of the **graph document** (not the synthetic instance). A graph document is an ordinary JSON tree: `$ref-id` expressions are data inside it and do not nest one object within another, so every object has exactly one location under the graph root. The pointer for an object is therefore `/roots/<index>` or `/objects/<escaped $id>`, and the path within that object is appended as in [§9.2](#sec-9-2). Because the synthetic instance carries the schema's discriminator key while the graph object carries `$type`, discriminator errors (`UNKNOWN_TYPE`, `ABSTRACT_TYPE`, `TYPE_MISMATCH` on the discriminator) MUST be reported at the object's `$type` member. An error whose location is the object itself (e.g. `MISSING_DISCRIMINATOR`) is reported at the object's pointer.
+**Pass 2 — Per-object validation**: For each object in `objects`, in any order:
+
+1. Read the discriminator property to determine the type name, then look up the corresponding type definition in the scope of the schema the graph document is validated against ([§10.5](#sec-10-5)). The targets of `$ref-id` expressions are resolved in the same scope. If the discriminator is absent or the type is unknown, emit the appropriate error and skip this object.
+2. The object is the instance that the standard validation algorithm ([§9.2](#sec-9-2)) receives, as it is.
+3. Before invoking [§9.2](#sec-9-2), substitute each `$ref-id` expression in the object's properties: look up the target object in the index and type-check it against the property's declared TypeRef type. Do **not** recursively re-validate the target object inline — it will be (or has been) validated independently in this same Pass 2 loop. This approach makes cycle handling implicit: no visited-set tracking is required.
+4. Run the standard validation algorithm ([§9.2](#sec-9-2)) on the object.
+5. Report each error with a JSON Pointer [RFC6901] `path` relative to the root of the **graph document**. A graph document is an ordinary JSON tree: `$ref-id` expressions are data inside it and do not nest one object within another, so every object has exactly one location under the graph root. The pointer for an object is therefore `/objects/<escaped id>`, and the path within that object is appended as in [§9.2](#sec-9-2). Discriminator errors (`UNKNOWN_TYPE`, `ABSTRACT_TYPE`, `INVALID_DISCRIMINATOR_TYPE`, `TYPE_MISMATCH` on the discriminator) are reported at the discriminator member. An error whose location is the object itself (e.g. `MISSING_DISCRIMINATOR`) is reported at the object's pointer.
 
    For the example in [§8.12.2](#sec-8-12-2):
 
    | Error location | `path` |
    |---|---|
-   | `department` of `emp-alice` (first root) | `/roots/0/department` |
+   | `department` of `emp-alice` | `/objects/emp-alice/department` |
    | `name` of `dept-eng` | `/objects/dept-eng/name` |
-   | `$type` of `emp-bob` (second root) | `/roots/1/$type` |
-   | `emp-bob` itself | `/roots/1` |
+   | `_type` of `emp-bob` | `/objects/emp-bob/_type` |
+   | `emp-bob` itself | `/objects/emp-bob` |
 
-   The object's `$id` is not repeated in the path: for `objects` the member name is the `$id`, and for `roots` it is found at `/roots/<index>/$id`. Every reported path resolves against the graph document as written.
+   Every reported path resolves against the graph document as written.
 
 Cross-object consistency (bidirectional pairs, referential completeness) remains the application's responsibility, as it is in standalone-instance validation.
 
@@ -1420,19 +1411,15 @@ In a graph document ([§8.12](#sec-8-12)), objects are connected by `$ref-id` re
 ```json
 {
   "$oojs": "1.0",
-  "roots": [
-    {
-      "$type": "Employee",
-      "$id":   "emp-alice",
+  "objects": {
+    "emp-alice": {
+      "_type": "Employee",
       "employeeId": "E-001",
       "name":  "Alice",
       "manager": { "$ref-id": "emp-bob" }
-    }
-  ],
-  "objects": {
+    },
     "emp-bob": {
-      "$type": "Employee",
-      "$id":   "emp-bob",
+      "_type": "Employee",
       "employeeId": "E-002",
       "name":  "Bob",
       "manager": { "$ref-id": "emp-alice" }
@@ -1443,7 +1430,7 @@ In a graph document ([§8.12](#sec-8-12)), objects are connected by `$ref-id` re
 
 Here Alice's manager is Bob and Bob's manager is Alice — a two-node cycle. Longer cycles (A → B → C → A) are equally valid.
 
-OOJS validators MUST handle cycles in graph document instances without entering an infinite loop. Cycle safety is achieved structurally by the validation algorithm ([§8.12.5](#sec-8-12-5) Pass 2): each object in the graph is validated exactly once in the top-level loop, and `$ref-id` expressions are only type-checked against their target's `$type` — the target object is never re-validated inline. Because no recursive traversal of `$ref-id` references occurs during validation, cycles require no visited-set tracking and impose no special handling. Validation terminates in O(N) time where N is the number of objects in the graph, regardless of cycle depth or count.
+OOJS validators MUST handle cycles in graph document instances without entering an infinite loop. Cycle safety is achieved structurally by the validation algorithm ([§8.12.5](#sec-8-12-5) Pass 2): each object in the graph is validated exactly once in the top-level loop, and `$ref-id` expressions are only type-checked against their target's discriminator — the target object is never re-validated inline. Because no recursive traversal of `$ref-id` references occurs during validation, cycles require no visited-set tracking and impose no special handling. Validation terminates in O(N) time where N is the number of objects in the graph, regardless of cycle depth or count.
 
 > **Note**: cycles are only possible in horizontal relationships ([§8.9](#sec-8-9)) and graph documents. Vertical (embedded) relationships cannot form cycles because JSON itself cannot represent a value that contains itself — a JSON value tree is always a DAG.
 
@@ -1476,7 +1463,7 @@ Both members are REQUIRED on the **root object of a standalone document**, next 
 }
 ```
 
-In a **graph document** they are REQUIRED once, on the graph document root next to `$oojs` ([§8.12.2](#sec-8-12-2)), and apply to every object in `roots` and `objects`: a graph cannot mix schema versions.
+In a **graph document** they are REQUIRED once, on the graph document root next to `$oojs` ([§8.12.2](#sec-8-12-2)), and apply to every object in `objects`: a graph cannot mix schema versions.
 
 The declaration is document metadata, not part of any type's property set. It appears only on the document root: on an embedded object, or on a top-level graph object, `$schema` and `$version` are undeclared properties (rejected with `ADDITIONAL_PROPERTY` in closed-world mode). They cannot collide with declared properties, whose names cannot start with `$` ([§11.2](#sec-11-2)).
 
@@ -1563,8 +1550,6 @@ else:
 ```
 
 `hasSubtypes(T, S)` is true when some type in `S` has `T` as its supertype ([§7.2](#sec-7-2)).
-
-For a top-level object of a graph document, the discriminator member in the document is `$type`, so these errors are reported at `path + "/$type"` ([§8.12.5](#sec-8-12-5)).
 
 **Phase 2 — Required properties**
 
@@ -1735,7 +1720,7 @@ The default mode is RECOMMENDED to be full. Implementations SHOULD allow callers
 | `ARRAY_TOO_SHORT` | Array length is below `minItems` |
 | `ARRAY_TOO_LONG` | Array length is above `maxItems` |
 | `ARRAY_DUPLICATE_ITEMS` | Array contains duplicate items but `uniqueItems` is true |
-| `UNRESOLVED_REFERENCE` | A `$ref-id` value in a graph document does not match any `$id` in the same document ([§8.12.5](#sec-8-12-5)) |
+| `UNRESOLVED_REFERENCE` | A `$ref-id` value in a graph document does not match the id of any object of the same document ([§8.12.5](#sec-8-12-5)) |
 | `MISSING_SCHEMA` | The document root has no `$schema` declaration ([§8.14](#sec-8-14)) |
 | `SCHEMA_MISMATCH` | The document's `$schema` is not the `$id` of the schema validated against |
 | `MISSING_VERSION` | The document root has no `$version` declaration ([§8.14](#sec-8-14)) |
@@ -2113,7 +2098,7 @@ Schemas with recursive type references — where a type directly or indirectly h
 
 For **standalone instances** ([§8.1](#sec-8-1)), the JSON value is always a finite tree; there is no mechanism for a JSON value to contain itself. Recursive validation of TypeRef properties therefore always terminates naturally with the depth of nesting in the instance.
 
-For **graph documents** ([§8.12](#sec-8-12)), instance cycles are possible via `$ref-id` references. The validation algorithm in [§8.12.5](#sec-8-12-5) handles cycles safely without any visited-set tracking: each object is validated exactly once in Pass 2, and `$ref-id` targets are type-checked but not recursively re-validated inline. Implementations that deviate from this architecture and instead traverse `$ref-id` references recursively during validation MUST implement cycle detection (a visited set of `$id` values) to avoid infinite loops.
+For **graph documents** ([§8.12](#sec-8-12)), instance cycles are possible via `$ref-id` references. The validation algorithm in [§8.12.5](#sec-8-12-5) handles cycles safely without any visited-set tracking: each object is validated exactly once in Pass 2, and `$ref-id` targets are type-checked but not recursively re-validated inline. Implementations that deviate from this architecture and instead traverse `$ref-id` references recursively during validation MUST implement cycle detection (a visited set of object ids) to avoid infinite loops.
 
 A maximum nesting depth for recursive TypeRef validation SHOULD be configurable in implementations that process standalone instances with deeply nested embedded objects.
 

@@ -54,15 +54,14 @@
         "graph": {
           "$schema": "https://oojs.test/assumed-type",
           "$version": "1.0.0",
-          "roots": [
-            {
-              "$id": "n1",
-              "$type": "Node",
+          "objects": {
+            "n1": {
+              "_type": "Node",
               "name": {
                 "value": "a"
               }
             }
-          ]
+          }
         },
         "errors": []
       },
@@ -71,37 +70,35 @@
         "graph": {
           "$schema": "https://oojs.test/assumed-type",
           "$version": "1.0.0",
-          "roots": [
-            {
-              "$id": "n1",
-              "$type": "Node",
+          "objects": {
+            "n1": {
+              "_type": "Node",
               "name": {}
             }
-          ]
+          }
         },
         "errors": [
           {
             "code": "MISSING_REQUIRED",
-            "path": "/roots/0/name"
+            "path": "/objects/n1/name"
           }
         ]
       },
       {
-        "description": "a top-level graph object requires $type",
+        "description": "a top-level graph object requires the discriminator",
         "graph": {
           "$schema": "https://oojs.test/assumed-type",
           "$version": "1.0.0",
-          "roots": [
-            {
-              "$id": "t1",
+          "objects": {
+            "t1": {
               "value": "a"
             }
-          ]
+          }
         },
         "errors": [
           {
             "code": "MISSING_DISCRIMINATOR",
-            "path": "/roots/0"
+            "path": "/objects/t1"
           }
         ]
       }

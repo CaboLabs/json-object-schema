@@ -114,91 +114,61 @@ public class Validator {
         String discName = schema.discriminator;
         Scope scope = registry.scopeOf(schema);
 
-        // Build $id -> raw-object index from roots and objects.
-        Map<String, Map<String, Object>> index = new LinkedHashMap<>();
-        Object rawRoots = graphDoc.get("roots");
-        if (rawRoots instanceof List) {
-            List<?> roots = (List<?>) rawRoots;
-            for (Object rootObj : roots) {
-                if (!(rootObj instanceof Map)) {
-                    continue;
-                }
-                Map<String, Object> root = (Map<String, Object>) rootObj;
-                Object idObj = root.get("$id");
-                if (idObj instanceof String) {
-                    index.put((String) idObj, root);
-                }
-            }
-        }
+        // The objects of the graph, by id: the member names of "objects".
         Object rawObjects = graphDoc.get("objects");
-        if (rawObjects instanceof Map) {
-            Map<?, ?> objects = (Map<?, ?>) rawObjects;
-            for (Map.Entry<?, ?> entry : objects.entrySet()) {
-                if (!(entry.getValue() instanceof Map)) {
-                    continue;
-                }
-                index.put(String.valueOf(entry.getKey()), (Map<String, Object>) entry.getValue());
-            }
+        if (rawObjects == null && !graphDoc.containsKey("objects")) {
+            errors.add(new ValidationError("", ErrorCode.MISSING_REQUIRED, "missing required member: objects",
+                    Map.of("missingProperty", "objects")));
+            return errors;
         }
-        graphIndex = index;
+        if (!(rawObjects instanceof Map)) {
+            errors.add(new ValidationError("/objects", ErrorCode.TYPE_MISMATCH, "objects must be a JSON object"));
+            return errors;
+        }
 
         // Paths are RFC 6901 JSON Pointers into the graph document itself
         // (§8.12.5): a graph document is a plain JSON tree, and $ref-id values
-        // are data inside it, so each top-level object has exactly one
-        // position under the graph root.
+        // are data inside it, so each object has exactly one position under the
+        // graph root.
+        Map<String, Map<String, Object>> index = new LinkedHashMap<>();
         Map<String, Map<String, Object>> positions = new LinkedHashMap<>();
-        if (rawRoots instanceof List) {
-            List<?> roots = (List<?>) rawRoots;
-            for (int i = 0; i < roots.size(); i++) {
-                if (roots.get(i) instanceof Map) {
-                    positions.put("/roots/" + i, (Map<String, Object>) roots.get(i));
-                }
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) rawObjects).entrySet()) {
+            String id = String.valueOf(entry.getKey());
+            String path = "/objects/" + escape(id);
+            if (!(entry.getValue() instanceof Map)) {
+                errors.add(new ValidationError(path, ErrorCode.TYPE_MISMATCH, "a graph object must be a JSON object"));
+                if (failFast) return errors;
+                continue;
             }
+            index.put(id, (Map<String, Object>) entry.getValue());
+            positions.put(path, (Map<String, Object>) entry.getValue());
         }
-        if (rawObjects instanceof Map) {
-            Map<?, ?> objects = (Map<?, ?>) rawObjects;
-            for (Map.Entry<?, ?> entry : objects.entrySet()) {
-                if (entry.getValue() instanceof Map) {
-                    positions.put("/objects/" + escape(String.valueOf(entry.getKey())),
-                            (Map<String, Object>) entry.getValue());
-                }
-            }
-        }
+        graphIndex = index;
 
         for (Map.Entry<String, Map<String, Object>> pos : positions.entrySet()) {
             String path = pos.getKey();
             Map<String, Object> raw = pos.getValue();
 
-            // Convert graph-object shape to regular instance shape.
-            Map<String, Object> instance = new LinkedHashMap<>();
-            for (Map.Entry<String, Object> entry : raw.entrySet()) {
-                String key = entry.getKey();
-                if ("$id".equals(key)) {
-                    continue;
-                }
-                if ("$type".equals(key)) {
-                    instance.put(discName, entry.getValue());
-                    continue;
-                }
-                instance.put(key, entry.getValue());
-            }
-
-            Object discVal = instance.get(discName);
-            if (!(discVal instanceof String)) {
+            // A graph object is written as any instance, with the schema's
+            // discriminator, which it always needs: nothing else gives its type.
+            if (!raw.containsKey(discName)) {
                 errors.add(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
-                        "graph object missing $type field"));
+                        "missing discriminator property '" + discName + "'"));
+                continue;
+            }
+            Object discVal = raw.get(discName);
+            if (!(discVal instanceof String)) {
+                errors.add(new ValidationError(path + "/" + escape(discName), ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+                        "discriminator property '" + discName + "' must be a string"));
                 continue;
             }
             TypeDef typedef = scope.lookup((String) discVal);
             if (typedef == null) {
-                errors.add(new ValidationError(path + "/$type", ErrorCode.UNKNOWN_TYPE,
+                errors.add(new ValidationError(path + "/" + escape(discName), ErrorCode.UNKNOWN_TYPE,
                         "unknown type '" + discVal + "'"));
                 continue;
             }
-
-            // The synthetic instance carries the schema's discriminator key, but
-            // the graph object holds "$type": report discriminator errors there.
-            validateInstance(instance, typedef, schema, scope, new Trail(path), "$type", null, errors);
+            validateInstance(raw, typedef, schema, scope, new Trail(path), null, errors);
         }
 
         graphIndex = null;
@@ -237,24 +207,6 @@ public class Validator {
 
     private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
             Trail path, TypeDef assumed, List<ValidationError> errors) {
-        return validateInstance(instance, target, schema, scope, path, schema.discriminator,
-                assumed, errors);
-    }
-
-    /**
-     * @param schema the schema that defines {@code target}; gives the discriminator
-     *     name and the open/closed-world setting.
-     * @param scope the types of the schema the document is validated against.
-     * @param discKey the member name that holds the discriminator in the
-     *     document being reported on; used only to build error paths. It is the
-     *     schema's discriminator for standalone instances and "$type" for
-     *     top-level graph-document objects.
-     * @param assumed the type of the object if it has no discriminator (§7.2),
-     *     or null if the discriminator is required. Always null for a document
-     *     root or a top-level graph object.
-     */
-    private boolean validateInstance(Object instance, TypeDef target, Schema schema, Scope scope,
-            Trail path, String discKey, TypeDef assumed, List<ValidationError> errors) {
         if (!(instance instanceof Map)) {
             errors.add(new ValidationError(path.toString(), ErrorCode.TYPE_MISMATCH, "expected a JSON object"));
             return !failFast;
@@ -273,7 +225,7 @@ public class Validator {
             }
             concrete = assumed;
         } else {
-            concrete = resolveDiscriminator(obj.get(discName), discName, path, discKey, target, scope, errors);
+            concrete = resolveDiscriminator(obj.get(discName), discName, path, target, scope, errors);
             if (concrete == null) return !failFast;
         }
 
@@ -506,7 +458,7 @@ public class Validator {
     private boolean validateTypeRef(Object value, TypeRefProperty prop, Schema schema, Scope scope,
             Trail path, List<ValidationError> errors) {
         // Graph-document mode: { "$ref-id": "..." } references another top-level
-        // graph object. We type-check the referenced object's $type and avoid
+        // graph object. We type-check the referenced object's type and avoid
         // recursive inline validation so cycles terminate naturally.
         if (graphIndex != null && value instanceof Map) {
             @SuppressWarnings("unchecked")
@@ -524,10 +476,10 @@ public class Validator {
                             "unresolved $ref-id '" + refId + "'"));
                     return !failFast;
                 }
-                Object targetTypeNameObj = target.get("$type");
+                Object targetTypeNameObj = target.get(schema.discriminator);
                 if (!(targetTypeNameObj instanceof String)) {
                     errors.add(new ValidationError(path.toString(), ErrorCode.MISSING_DISCRIMINATOR,
-                            "referenced object missing $type"));
+                            "referenced object missing its discriminator"));
                     return !failFast;
                 }
                 String targetTypeName = (String) targetTypeNameObj;
@@ -577,27 +529,27 @@ public class Validator {
      * Phase 1 dispatch for a present discriminator (§7.5): returns the concrete
      * type, or null after reporting an error.
      */
-    private TypeDef resolveDiscriminator(Object discVal, String discName, Trail path, String discKey,
+    private TypeDef resolveDiscriminator(Object discVal, String discName, Trail path,
             TypeDef target, Scope scope, List<ValidationError> errors) {
         if (!(discVal instanceof String)) {
-            errors.add(new ValidationError(path.child(discKey), ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+            errors.add(new ValidationError(path.child(discName), ErrorCode.INVALID_DISCRIMINATOR_TYPE,
                     "discriminator property '" + discName + "' must be a string"));
             return null;
         }
         String discStr = (String) discVal;
         TypeDef concrete = scope.lookup(discStr);
         if (concrete == null) {
-            errors.add(new ValidationError(path.child(discKey), ErrorCode.UNKNOWN_TYPE,
+            errors.add(new ValidationError(path.child(discName), ErrorCode.UNKNOWN_TYPE,
                     "unknown type '" + discStr + "'"));
             return null;
         }
         if (concrete.abstractType) {
-            errors.add(new ValidationError(path.child(discKey), ErrorCode.ABSTRACT_TYPE,
+            errors.add(new ValidationError(path.child(discName), ErrorCode.ABSTRACT_TYPE,
                     "type '" + discStr + "' is abstract and cannot be instantiated"));
             return null;
         }
         if (!concrete.isSubtypeOf(target)) {
-            errors.add(new ValidationError(path.child(discKey), ErrorCode.TYPE_MISMATCH,
+            errors.add(new ValidationError(path.child(discName), ErrorCode.TYPE_MISMATCH,
                     "type '" + discStr + "' is not a subtype of '" + target.name + "'"));
             return null;
         }

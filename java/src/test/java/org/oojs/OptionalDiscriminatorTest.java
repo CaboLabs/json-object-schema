@@ -328,18 +328,20 @@ class OptionalDiscriminatorTest extends TestHelpers {
         Schema s = r.getSchema(ID);
 
         Map<String, Object> ok = map("$oojs", "1.0",
-                "roots", list(map("$type", "Entry", "$id", "e1", "code", map("value", "a"))),
-                "objects", map("e2", map("$type", "Entry", "$id", "e2")));
+                "objects", map(
+                        "e1", map("_type", "Entry", "code", map("value", "a")),
+                        "e2", map("_type", "Entry")));
         assertEquals(List.of(), new Validator(r).validateGraphDocument(declared(ok, s), s));
 
         Map<String, Object> missing = map("$oojs", "1.0",
-                "roots", list(map("$id", "e1")),
-                "objects", map("e2", map("$id", "e2"), "e3", map("$type", "Entry", "$id", "e3",
-                        "text", map("value", "a"))));
+                "objects", map(
+                        "e1", map(),
+                        "e2", map(),
+                        "e3", map("_type", "Entry", "text", map("value", "a"))));
         List<ValidationError> errs = new Validator(r).validateGraphDocument(declared(missing, s), s);
         assertEquals(3, errs.size(), errs.toString());
         assertTrue(errs.stream().allMatch(e -> e.code.equals(ErrorCode.MISSING_DISCRIMINATOR)), errs.toString());
-        assertEquals(List.of("/roots/0", "/objects/e2", "/objects/e3/text"),
+        assertEquals(List.of("/objects/e1", "/objects/e2", "/objects/e3/text"),
                 errs.stream().map(e -> e.path).collect(java.util.stream.Collectors.toList()));
     }
 }

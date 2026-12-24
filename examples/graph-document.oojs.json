@@ -4,7 +4,7 @@
   "$version": "1.0.0",
   "title": "Graph Document — Employees and Departments",
   "description": "Schema for the graph-document.json example (§8.12). Demonstrates TypeRefProperty relationships expressed via { \"$ref-id\": \"...\" } within a single graph document: Employee.department (has-one → Department) and Employee.manager (optional has-one → Employee, self-referential). Using $ref-id keeps objects independent (no embedding) while preserving full type validation — the validator resolves each $ref-id to its target object and validates it against the declared type.",
-  "discriminator": "$type",
+  "discriminator": "_type",
 
   "types": {
 
