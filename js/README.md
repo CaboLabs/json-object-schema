@@ -1,5 +1,7 @@
 # OOJS — JavaScript (Browser) Implementation
 
+> **Status:** this implementation follows an earlier draft of the [specification](../spec/oojs-spec.md). It does not support packages (it uses the former alias-based `imports`), property redefinition (`redefines`), `assumedType`, the `$schema` / `$version` declaration, or the current graph document rules: graph objects use the schema discriminator (default `_type`), but `roots` and `$id` are still accepted and `objects` is not required. The [Java implementation](../java/README.md) follows the current draft.
+
 Vanilla ES-module implementation of the **Object-Oriented JSON Schema** (OOJS) validator.
 No build step, no Node.js, no TypeScript — runs directly in any modern browser.
 

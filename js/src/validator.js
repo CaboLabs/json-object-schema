@@ -137,25 +137,24 @@ export class Validator {
     }
 
     for (const [path, obj] of positions) {
-      const instance = {};
-      for (const [k, v] of Object.entries(obj)) {
-        if (k === '$id') continue;
-        if (k === '$type') {
-          instance[discName] = v;
-          continue;
-        }
-        instance[k] = v;
-      }
+      // '$id' identifies the object in the graph; it is not a property of its type.
+      const { $id, ...instance } = obj;
 
+      const discPath = `${path}/${escape(discName)}`;
+      if (!Object.prototype.hasOwnProperty.call(instance, discName)) {
+        errors.push(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
+          `missing discriminator property '${discName}'`));
+        continue;
+      }
       const discVal = instance[discName];
       if (typeof discVal !== 'string') {
-        errors.push(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
-          'graph object missing $type field'));
+        errors.push(new ValidationError(discPath, ErrorCode.INVALID_DISCRIMINATOR_TYPE,
+          `discriminator property '${discName}' must be a string`));
         continue;
       }
       const typedef = this._registry.lookupByDiscriminatorValue(discVal);
       if (!typedef) {
-        errors.push(new ValidationError(`${path}/$type`, ErrorCode.UNKNOWN_TYPE,
+        errors.push(new ValidationError(discPath, ErrorCode.UNKNOWN_TYPE,
           `unknown type '${discVal}'`));
         continue;
       }
@@ -441,10 +440,10 @@ export class Validator {
           `unresolved $ref-id '${refId}'`));
         return !this._failFast;
       }
-      const targetTypeName = target['$type'];
+      const targetTypeName = target[schema.discriminator];
       if (typeof targetTypeName !== 'string') {
         errors.push(new ValidationError(path, ErrorCode.MISSING_DISCRIMINATOR,
-          'referenced object missing $type'));
+          `referenced object missing '${schema.discriminator}'`));
         return !this._failFast;
       }
       const targetTypedef = this._registry.lookupByDiscriminatorValue(targetTypeName);

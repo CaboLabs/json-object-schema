@@ -1438,19 +1438,19 @@ test('GraphDocument: valid shared reference graph', () => {
     '$oojs': '1.0',
     roots: [
       {
-        '$type': 'Employee', '$id': 'emp-alice',
+        _type: 'Employee', '$id': 'emp-alice',
         employeeId: 'E-001', name: 'Alice',
         department: { '$ref-id': 'dept-eng' },
       },
       {
-        '$type': 'Employee', '$id': 'emp-bob',
+        _type: 'Employee', '$id': 'emp-bob',
         employeeId: 'E-002', name: 'Bob',
         department: { '$ref-id': 'dept-eng' },
       },
     ],
     objects: {
       'dept-eng': {
-        '$type': 'Department', '$id': 'dept-eng',
+        _type: 'Department', '$id': 'dept-eng',
         departmentId: 'D-01', name: 'Engineering',
       },
     },
@@ -1468,7 +1468,7 @@ test('GraphDocument: unresolved $ref-id produces error', () => {
     '$oojs': '1.0',
     roots: [
       {
-        '$type': 'Employee', '$id': 'emp-alice',
+        _type: 'Employee', '$id': 'emp-alice',
         employeeId: 'E-001', name: 'Alice',
         department: { '$ref-id': 'does-not-exist' },
       },
@@ -1488,14 +1488,14 @@ test('GraphDocument: ref-id target type mismatch produces error', () => {
     '$oojs': '1.0',
     roots: [
       {
-        '$type': 'Employee', '$id': 'emp-alice',
+        _type: 'Employee', '$id': 'emp-alice',
         employeeId: 'E-001', name: 'Alice',
         department: { '$ref-id': 'not-a-dept' },
       },
     ],
     objects: {
       'not-a-dept': {
-        '$type': 'Employee', '$id': 'not-a-dept',
+        _type: 'Employee', '$id': 'not-a-dept',
         employeeId: 'E-999', name: 'Impostor',
         department: { '$ref-id': 'not-a-dept' },
       },
@@ -1507,7 +1507,7 @@ test('GraphDocument: ref-id target type mismatch produces error', () => {
   assert(hasCode(errs, ErrorCode.TYPE_MISMATCH));
 });
 
-test('GraphDocument: root missing $type produces error', () => {
+test('GraphDocument: root missing _type produces error', () => {
   const r = new Registry();
   const schema = r.loadDict(employeeGraphSchema());
 
@@ -1521,6 +1521,25 @@ test('GraphDocument: root missing $type produces error', () => {
   const errs = new Validator(r).validateGraphDocument(graphDoc, schema);
   assertNotEmpty(errs);
   assert(hasCode(errs, ErrorCode.MISSING_DISCRIMINATOR));
+});
+
+test('GraphDocument: objects use the discriminator of the schema', () => {
+  const r = new Registry();
+  const schema = r.loadDict({ ...employeeGraphSchema(), discriminator: 'kind' });
+
+  const graphDoc = {
+    '$oojs': '1.0',
+    objects: {
+      'emp-alice': {
+        kind: 'Employee',
+        employeeId: 'E-001', name: 'Alice',
+        department: { '$ref-id': 'dept-eng' },
+      },
+      'dept-eng': { kind: 'Department', departmentId: 'D-01', name: 'Engineering' },
+    },
+  };
+
+  assertEmpty(new Validator(r).validateGraphDocument(graphDoc, schema));
 });
 
 // ---------------------------------------------------------------------------
