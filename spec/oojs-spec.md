@@ -85,6 +85,7 @@ OOJS provides a compact, formally specified alternative with these constructs as
 This specification defines:
 - The OOJS schema document format
 - Type and property definition syntax
+- Property redefinition: a subtype restricting an inherited property ([§6.5](#sec-6-5))
 - Discriminator and polymorphic dispatch rules
 - Instance validity conditions
 - Packages within a schema, and references between them
@@ -93,7 +94,7 @@ This specification defines:
 Out of scope for v1.0:
 - Multiple inheritance / mixin types
 - Generics / parameterized types
-- Property overriding / restriction in subtypes
+- Changing an inherited property other than by restricting it, including renaming or removing it ([Appendix D](#appendix-d))
 - Cross-property invariants
 - Binary or non-JSON encodings
 
