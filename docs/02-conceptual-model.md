@@ -16,7 +16,7 @@ A **Schema** is the top-level container. It declares a namespace of named types 
 - A **version** (`$version`) — `MAJOR.MINOR.PATCH` following Semantic Versioning; a released version is immutable
 - An optional human-readable `title` (the schema's name) and `description`. The name together with the version (e.g. "openEHR Data Types 1.0.2") is the schema's semantic identity for people
 - A set of **Type Definitions**
-- An optional set of **imports** (references to other schemas)
+- Optionally, a split into **packages**, one file each. A package imports the other packages whose types it references; a schema never references another schema
 - The **discriminator** property name used by its instances (default `_type`, see §2.8.1)
 - A **world mode**: closed (default; undeclared properties are rejected) or open (undeclared properties are ignored), set by `additionalProperties`
 
@@ -70,7 +70,7 @@ An **Array** is an ordered, homogeneous collection of items of a single value ty
 
 ### 2.6 Type Reference
 
-A **Type Reference** points to a named type within the current schema or an imported schema. References are resolved at schema load time. Circular references are allowed for graph modeling but must not create infinite instantiation requirements.
+A **Type Reference** points to a named type within the package or an imported package of the same schema. References are resolved at schema load time. Circular references are allowed for graph modeling but must not create infinite instantiation requirements.
 
 ### 2.7 Inheritance
 
@@ -95,13 +95,13 @@ A **discriminator** is a reserved property on an instance that carries the name 
 
 Rules:
 - The discriminator property is implicitly part of every type's property set, and its value is always a string
-- Its value is the type's discriminator value: the type name by default, or `<alias>.<TypeName>` for a type from an imported schema, unless the type declares its own `discriminatorValue`
+- Its value is the type's discriminator value: the type name by default (without the package name), unless the type declares its own `discriminatorValue`. Values are unique within the schema
 - Validators use the discriminator value to select the appropriate type definition for validation; when present, it must name a concrete type that is the declared type or one of its descendants
 - The discriminator is **required** on:
   - the root instance of a document
-  - every top-level object of a graph document (see §3.1), where it is written `$type`
-  - every embedded object whose declared type is abstract or has subtypes
-- The discriminator **may be omitted** on an embedded object whose declared type is concrete and has no subtypes: the schema alone determines its type, so the object is validated as the declared type. An object's type is never inferred from its other properties.
+  - every top-level object of a graph document (see §3.1)
+  - every embedded object whose declared type is abstract or has subtypes, unless the property declares an `assumedType`
+- The discriminator **may be omitted** on an embedded object whose declared type is concrete and has no subtypes: the schema alone determines its type, so the object is validated as the declared type. It may also be omitted where the property declares an `assumedType`, which is then the type of the object. An object's type is never inferred from its other properties.
 
 A type **has subtypes** when it is the supertype of any other type in the schema (counting all the documents the schema consists of). Adding a subtype is therefore a breaking change: embedded objects of that type must then carry the discriminator.
 
@@ -124,7 +124,7 @@ An **instance** is a JSON value that is claimed to conform to a named type. The 
 
 ### 3.1 Graph Documents
 
-A **graph document** is a single JSON document holding several interconnected instances. Its top-level objects are listed in `roots` and `objects`; each carries a graph-scoped identifier (`$id`) and its type (`$type`), and they reference each other with `{ "$ref-id": "<id>" }` instead of embedding. Shared objects are therefore stored once, and cycles between objects are allowed. Every top-level object is validated independently against the type named by its `$type`; a `$ref-id` is checked against the target's `$type` but the target is not re-validated inline. The graph declares its schema and version once, on the graph root; all its objects conform to that one schema version.
+A **graph document** is a single JSON document holding several interconnected instances. Its objects are listed in `objects`, a map of id to object; each carries its type in the discriminator property, its key is its graph-scoped identifier, and they reference each other with `{ "$ref-id": "<id>" }` instead of embedding. Shared objects are therefore stored once, and cycles between objects are allowed. Every top-level object is validated independently against the type named by its discriminator; a `$ref-id` is checked against the target's type but the target is not re-validated inline. The graph declares its schema and version once, on the graph root; all its objects conform to that one schema version.
 
 ### 3.2 Schema and Version Declaration
 
@@ -145,7 +145,7 @@ Schema
   ├── discriminator: string               (default "_type")
   ├── closedWorld: boolean                (default true)
   ├── metadata: Metadata?
-  ├── imports: Schema*
+  ├── packages: Package*                  (each imports others of the same schema)
   └── types: TypeDefinition+
 
 TypeDefinition
@@ -174,7 +174,7 @@ ArrayType
 
 TypeReference
   ├── typeName: string
-  └── schemaId: URI?                      (null = current schema)
+  └── assumedType: TypeDefinition?        (type of a value without discriminator)
 
 PrimitiveType
   ├── kind: string | integer | number | boolean | null
@@ -189,7 +189,7 @@ PrimitiveType
 |----------|-----------|
 | Single inheritance only | Avoids ambiguity; sufficient for most OO domain models; matches most language semantics |
 | Discriminator where the type is not fixed by the schema | Required on document roots, top-level graph objects, and embedded objects whose declared type is abstract or has subtypes, so polymorphic dispatch is always explicit and never inferred; optional on embedded objects of concrete types without subtypes, where the schema already fixes the type |
-| No property overriding | Prevents Liskov violations; simplifies validators; can be revisited in v2.0 |
+| Redefinition only restricts, no free overriding | A subtype replaces an inherited property only with `"redefines": true` and a narrower definition, so every instance of a subtype stays valid for its supertype (spec §6.5) |
 | Closed-world by default | Stricter validation catches modeling errors earlier; open-world mode opt-in |
 | No multiple roots | Each type hierarchy is a tree; simpler tooling and reasoning |
 | JSON format for schemas | Consistent with JSON Schema; no new parser required; tooling reuse |

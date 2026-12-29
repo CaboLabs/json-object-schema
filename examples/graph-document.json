@@ -5,43 +5,35 @@
   "$schema": "https://example.org/schemas/graph-document",
   "$version": "1.0.0",
 
-  "roots": [
-    {
-      "$type":      "Employee",
-      "$id":        "emp-alice",
+  "objects": {
+    "emp-alice": {
+      "_type":      "Employee",
       "employeeId": "E-001",
       "name":       "Alice",
       "department": { "$ref-id": "dept-eng" }
     },
-    {
-      "$type":      "Employee",
-      "$id":        "emp-bob",
+    "emp-bob": {
+      "_type":      "Employee",
       "employeeId": "E-002",
       "name":       "Bob",
       "department": { "$ref-id": "dept-eng" }
     },
-    {
-      "$type":      "Employee",
-      "$id":        "emp-carol",
+    "emp-carol": {
+      "_type":      "Employee",
       "employeeId": "E-003",
       "name":       "Carol",
       "department": { "$ref-id": "dept-ops" },
       "manager":    { "$ref-id": "emp-alice" }
-    }
-  ],
-
-  "objects": {
+    },
     "dept-eng": {
-      "$type":      "Department",
-      "$id":        "dept-eng",
+      "_type":        "Department",
       "departmentId": "D-01",
-      "name":       "Engineering"
+      "name":         "Engineering"
     },
     "dept-ops": {
-      "$type":      "Department",
-      "$id":        "dept-ops",
+      "_type":        "Department",
       "departmentId": "D-02",
-      "name":       "Operations"
+      "name":         "Operations"
     }
   }
 }

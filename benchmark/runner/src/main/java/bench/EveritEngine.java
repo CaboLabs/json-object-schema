@@ -11,13 +11,13 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** everit-org json-schema 1.14.4 (org.json), draft-07. */
+/** everit-org json-schema 1.14.6 (org.json), draft-07. */
 final class EveritEngine implements Engine {
 
     private static final Pattern KEY = Pattern.compile("\\[(.*)] ");
 
     public String name() {
-        return "everit 1.14.4";
+        return "everit 1.14.6";
     }
 
     public String language() {

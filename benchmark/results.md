@@ -1,67 +1,61 @@
 # Results: feature-by-feature benchmark
 
-Run on 2026-12-17, 09:56 to 10:39 (-03:00). Method, rules and the coverage matrix are in the [README](README.md).
-JSON Schema draft-07 with networknt 2.0.8, everit 1.14.4 and Justify 3.1.0; OOJS Java implementation at the commit of
-this branch. All validators agreed with the expected result on every document before the measurement
-(`compare`: 68 combinations of case, schema and validator).
+Run on 2026-12-22, 05:48 to 06:57 (-03:00), with `tools/run.sh`. Method, rules and the coverage matrix are in the
+[README](README.md). JSON Schema draft-07 with networknt 2.0.8 and 3.0.9, everit 1.14.6 and Justify 3.1.0; OOJS Java
+implementation at commit `39dc104`. All validators agreed with the expected result on every document before the
+measurement (`compare`: 91 combinations of case, schema and validator with networknt 2.0.8, and the same check with 3.0.9).
 
 ## Summary
 
-Of the 30 comparisons (15 cases, valid and invalid documents of each) OOJS validated faster than the fastest JSON Schema
-validator and schema in 26 and slower in 4. All ratios are against the fastest of the 3 validators and, for polymorphism, the
-faster of the `oneOf` and `if`/`then` schemas, so they are the smallest the benchmark can show. Times are for a small set
-of documents (microseconds): see "How to read it".
+Cases 01 to 13 (15 cases) are the comparison of the languages. Cases 14 measure one keyword, `uniqueItems`, by kind of item,
+and are not part of the average or of the counts of comparisons.
 
-- **Where OOJS is faster: polymorphism.** On the invalid documents, OOJS takes 4.3 to 4.6 µs with 3, 5, 20 or 50 subtypes.
-  JSON Schema with `if`/`then`/`else` grows with the subtypes (networknt 12.5, 14.3, 35.6 and 77.8 µs, everit 34, 45 and 288 µs at 3, 5 and 50), and with `oneOf` more (networknt 26.1 µs with 3 subtypes, 329 µs with 50). With 50
-  subtypes OOJS is 18x to 23x faster than the best JSON Schema result and 76x to 79x faster than networknt with `oneOf`
-  (valid and invalid documents).
-  For the valid documents the sets have more items with more subtypes, so compare the ratios, not the times between cases: 3.1x faster than the best JSON Schema with 5
-  subtypes, 9.3x with 20 and 22.7x with 50.
-- **Where OOJS is faster by a smaller factor: plain structures.** Primitives, string and number constraints, embedded
-  documents, arrays of documents, nesting and large arrays: 1.1x to 2.1x faster.
-  `assumedType` against the JSON Schema fallback: 3.0x and 3.7x faster.
-- **Where OOJS is slower:**
-  - Inheritance, 3 levels (case 09): 1.9x slower on valid and 1.4x slower on invalid documents than the best JSON Schema
-    result (everit and networknt).
-  - Id references (case 13), valid documents: 2.2x slower than everit; the invalid ones are 1.4x faster.
-  - Arrays of primitives (case 04), valid documents: 1.1x slower than everit; the invalid ones are 1.3x faster than networknt.
-  - Reading the code (not profiled): `TypeDef.effectiveProperties()` and `effectiveRequired()` build a new map or list
-    from the supertype chain at every call, which the validator makes for each object; and `uniqueItems`
-    serializes every item to a JSON string with Jackson to compare it. These may explain the cases above.
-- **Size.** The OOJS schema, minified, is 54% to 74% of the JSON Schema for polymorphism (the more subtypes, the
-  smaller), 67% for `assumedType`, 84% to 93% for embedded documents, arrays of documents, nesting and large arrays, and
-  larger in the simplest cases: 112% to 114% for primitives, constraints and arrays; 155% for inheritance (the
-  OOJS schema declares each level and JSON Schema is flattened into one); 150% for id references (OOJS declares the
-  `Customer` and `Item` types the ids point to). Gzipped, the OOJS schema is 101% to 114% of the JSON Schema for the structural cases, 128% to 133% for id references and
-  inheritance, and 61% to 95% for polymorphism and `assumedType` (61% with 50 subtypes).
+- **One validator for all the cases:** networknt 2.0.8 is the fastest of the JSON Schema validators on average, and OOJS
+  takes 0.27 of its time (about 3.7x faster; see "Average over 15 cases").
+- **everit 1.14.6 is faster than networknt on valid documents** (0.77 of its time) and much slower on invalid ones (2.88).
+- **networknt 3.0.9 is not faster than 2.0.8:** 1.20 of its time on average. On the plain structures the two are close
+  (3.0.9 takes 0.88 to 1.15 of the time of 2.0.8); with polymorphism 3.0.9 takes 1.3 to 1.9 times as long.
+- **Against the fastest JSON Schema validator of each case**, OOJS validated faster in all 30 comparisons (valid and
+  invalid documents of 15 cases): 1.1x to 3.0x on plain structures, inheritance and id references, 4.3x to 65x with
+  polymorphism, 5.3x and 5.9x with `assumedType`. The smallest margins (1.1x, 1.2x) are close to the noise.
+- **Where OOJS is slower: `uniqueItems` on numbers with decimals.** 1.9x to 2.0x slower than the fastest on decimals and
+  1.3x on a mix of integers and decimals. On integers it is 1.2x faster and on objects 1.4x to 1.5x.
 
 ## How to read it
 
-- One machine, one JVM, one run of 2 forks x 5 iterations. The margin printed is the 99.9% JMH interval; a few results
-  have margins above 10% (for example 01-primitives, invalid documents, networknt: 24%); do not read differences smaller
-  than that.
-- The time is for the set of documents of the case (1 to 7 invalid documents, 2 to 4 valid ones, of different sizes), not
-  per document. A set of 1,100 documents (case 08) takes about 0.3 ms; the others take a few microseconds.
+- One machine, one JVM, one run of 2 forks x 5 iterations. The margin printed is the 99.9% JMH interval: median 4%, with
+  a few results up to 24% (Justify and everit). Do not read differences smaller than the margins.
+- The time is for the set of documents of the case, not per document.
 - Parsing and schema loading are not in the time. Validation of JSON Schema with draft-07 only.
-- Case 07 and 08 mix documents of different size (5 to 40 levels; 100 and 1,000 items). The polymorphism cases use more
-  items with more subtypes in the valid documents, so their times grow with the number of subtypes for every validator.
-- The openEHR case study ([docs](../docs/benchmark-openehr-rm.md)) measures a real schema. Its ratios (1.7x to 3.9x
-  against networknt 2.0.8) are higher than the structural cases here (1.1x to 2.1x) and lower than the polymorphism cases
-  with many subtypes; that schema is large and its polymorphism is written with `if`/`then`, as in the `ifthen` variants here.
+- "Fastest JSON Schema" is the fastest of the 4 validator versions and, where there are two, of the 2 schema variants. It
+  can be a different validator in each row.
+- The networknt 3.0.9 measurements run after the others, in a second build (2.x and 3.x cannot be on the same classpath).
+- The average takes for each validator its faster schema form. Using only the `oneOf` schemas, OOJS takes 0.21 of the time
+  of networknt 2.0.8, everit 1.51, networknt 3.0.9 1.17 and Justify 1.60.
 
 ## Environment
 
 | | |
 |---|---|
 | Machine | laptop, Intel Core i5-10210U (4 cores, 8 threads, 1.6 GHz base, up to 4.2 GHz), 15.3 GiB RAM |
-| OS | Linux Mint 22.3, kernel 6.8.0-147-generic, `intel_pstate` `powersave`, turbo enabled, on AC power |
+| OS | Linux Mint 22.3, kernel 6.8.0-155-generic, `powersave` governor, turbo enabled, on AC power |
 | Java | OpenJDK 17.0.15+10 (BellSoft Liberica), default JVM options (G1), maximum heap 3.9 GiB |
 | Build | JMH 1.37, 2 forks, 3 warmup and 5 measurement iterations of 1 s; Gradle wrapper of `java/` (8.8) |
-| Validators | networknt 2.0.8, everit 1.14.4, Justify 3.1.0 (with Joy 2.1.0); OOJS Java of this repository |
-| During the run | sampled every minute (44 samples): load average 1.3 / 1.6 / 2.0 (min / median / max), 6.0 GiB or more of available memory, swap 4.7 GiB used and constant, CPU 1.6 / 2.5 / 3.2 GHz, hottest sensor 67 / 70 / 82 C. No other Gradle daemon or benchmark was running; the desktop session was open. |
+| During the run | sampled every 35 s (117 samples): load average 1.1 / 1.6 / 2.9 (min / median / max), 7.1 GiB or more of available memory, swap 3.2 to 3.2 GiB, CPU 1.7 / 2.9 / 3.3 GHz, hottest sensor 69 / 72 C (median / max). The desktop session was open and a ClickHouse server running on the machine used part of one core at times. |
 
-## Size of the schemas
+## Average over 15 cases
+
+Time relative to networknt 2.0.8 (geometric mean, lower is faster).
+
+| Validator | Valid documents | Invalid documents | All |
+|---|---:|---:|---:|
+| Justify 3.1.0 | 1.90 | 1.87 | 1.88 |
+| everit 1.14.6 | 0.77 | 2.88 | 1.49 |
+| networknt 2.0.8 | 1.00 | 1.00 | 1.00 |
+| networknt 3.0.9 | 1.22 | 1.18 | 1.20 |
+| OOJS Java | 0.24 | 0.30 | 0.27 |
+
+## Size of the schemas (bytes)
 
 | Case | JSON Schema (as is / minified / gzip) | JSON Schema, if/then | OOJS (as is / minified / gzip) | OOJS minified is |
 |---|---|---|---|---:|
@@ -80,182 +74,246 @@ of documents (microseconds): see "How to read it".
 | 11-polymorphism-50-subtypes | 24,505 / 12,043 / 703 B | 72,013 / 16,177 / 857 B | 13,306 / 6,467 / 426 B | 54% of JSON Schema's |
 | 12-assumed-type | 1,290 / 703 / 260 B | 3,582 / 1,379 / 318 B | 870 / 469 / 235 B | 67% of JSON Schema's |
 | 13-id-references | 420 / 284 / 188 B |  | 779 / 427 / 241 B | 150% of JSON Schema's |
+| 14-unique-decimals | 291 / 206 / 160 B |  | 396 / 241 / 182 B | 117% of JSON Schema's |
+| 14-unique-integers | 292 / 207 / 160 B |  | 397 / 242 / 180 B | 117% of JSON Schema's |
+| 14-unique-mixed-numbers | 291 / 206 / 160 B |  | 401 / 246 / 184 B | 119% of JSON Schema's |
+| 14-unique-objects | 530 / 312 / 180 B |  | 591 / 324 / 209 B | 104% of JSON Schema's |
 
 ## Validation time, per case
-
-Time to validate all the valid documents of the case / all the invalid ones, once each (JMH average time, 99.9%
-interval as a percentage). "Fastest JSON Schema" is the fastest of the 3 validators and, where there are two, of the 2
-schema variants; the name of the validator and the schema is in parentheses. The last column compares with networknt 2.0.8
-on the `oneOf` (or only) schema.
 
 Time to validate all the valid documents of the case / all the invalid ones, once each (JMH average time, ±99.9% interval).
 
 | Case | Documents (valid / invalid) | Fastest JSON Schema | OOJS | OOJS vs fastest JSON Schema | OOJS vs networknt 2.0.8, oneOf |
 |---|---|---|---|---:|---:|
-| 01-primitives | Primitive attributes | 1.64 µs ±3% (everit, json-schema) / 5.08 µs ±24% (networknt, json-schema) | 1.40 µs ±3% / 3.83 µs ±1% | 1.2x faster / 1.3x faster | 1.5x faster / 1.3x faster |
-| 02-string-constraints | String constraints | 2.48 µs ±3% (everit, json-schema) / 5.80 µs ±2% (networknt, json-schema) | 2.19 µs ±8% / 3.99 µs ±1% | 1.1x faster / 1.5x faster | 1.2x faster / 1.5x faster |
-| 03-number-constraints | Number constraints | 2.07 µs ±1% (everit, json-schema) / 5.58 µs ±4% (networknt, json-schema) | 1.29 µs ±1% / 3.08 µs ±2% | 1.6x faster / 1.8x faster | 2.7x faster / 1.8x faster |
-| 04-arrays-of-primitives | Arrays of primitives | 10.7 µs ±1% (everit, json-schema) / 8.32 µs ±2% (networknt, json-schema) | 12.0 µs ±2% / 6.58 µs ±3% | 1.1x slower / 1.3x faster | 2.1x faster / 1.3x faster |
-| 05-embedded-documents | Embedded documents | 3.26 µs ±21% (everit, json-schema) / 10.4 µs ±1% (networknt, json-schema) | 2.51 µs ±2% / 6.77 µs ±5% | 1.3x faster / 1.5x faster | 1.5x faster / 1.5x faster |
-| 06-arrays-of-documents | Arrays of embedded documents | 53.5 µs ±2% (everit, json-schema) / 15.4 µs ±2% (networknt, json-schema) | 38.3 µs ±2% / 7.24 µs ±1% | 1.4x faster / 2.1x faster | 2.6x faster / 2.1x faster |
-| 07-nesting-depth | Recursive nesting, valid documents of 5, 10, 20 and 40 levels | 25.0 µs ±13% (everit, json-schema) / 14.6 µs ±1% (networknt, json-schema) | 16.5 µs ±2% / 8.79 µs ±1% | 1.5x faster / 1.7x faster | 2.2x faster / 1.7x faster |
-| 08-large-arrays | Arrays of 100 and 1,000 documents | 407.4 µs ±4% (everit, json-schema) / 395.3 µs ±9% (everit, json-schema) | 280.4 µs ±2% / 255.1 µs ±2% | 1.5x faster / 1.5x faster | 1.9x faster / 1.9x faster |
-| 09-inheritance | Inheritance, three levels | 1.23 µs ±2% (everit, json-schema) / 5.37 µs ±3% (networknt, json-schema) | 2.36 µs ±2% / 7.60 µs ±2% | 1.9x slower / 1.4x slower | 1.4x slower / 1.4x slower |
-| 10-polymorphism | Polymorphism with a discriminator, 3 subtypes | 25.5 µs ±2% (everit, json-schema-ifthen) / 12.5 µs ±3% (networknt, json-schema-ifthen) | 14.6 µs ±1% / 4.63 µs ±3% | 1.7x faster / 2.7x faster | 4.1x faster / 5.6x faster |
-| 11-polymorphism-5-subtypes | Polymorphism with a discriminator, 5 subtypes | 40.6 µs ±2% (everit, json-schema-ifthen) / 14.3 µs ±1% (networknt, json-schema-ifthen) | 13.0 µs ±4% / 4.30 µs ±3% | 3.1x faster / 3.3x faster | 7.2x faster / 8.1x faster |
-| 11-polymorphism-20-subtypes | Polymorphism with a discriminator, 20 subtypes | 299.8 µs ±2% (everit, json-schema-ifthen) / 35.6 µs ±2% (networknt, json-schema-ifthen) | 32.4 µs ±2% / 4.31 µs ±1% | 9.3x faster / 8.3x faster | 28.8x faster / 30.3x faster |
-| 11-polymorphism-50-subtypes | Polymorphism with a discriminator, 50 subtypes | 1.51 ms ±2% (everit, json-schema-ifthen) / 77.8 µs ±2% (networknt, json-schema-ifthen) | 66.7 µs ±7% / 4.34 µs ±3% | 22.7x faster / 17.9x faster | 79.0x faster / 75.8x faster |
-| 12-assumed-type | A value whose type may be omitted (OOJS assumedType, JSON Schema fallback) | 9.21 µs ±1% (networknt, json-schema) / 14.5 µs ±1% (networknt, json-schema) | 3.09 µs ±3% / 3.89 µs ±3% | 3.0x faster / 3.7x faster | 3.0x faster / 3.7x faster |
-| 13-id-references | References by id | 2.85 µs ±1% (everit, json-schema) / 4.90 µs ±3% (networknt, json-schema) | 6.25 µs ±3% / 3.41 µs ±1% | 2.2x slower / 1.4x faster | 2.0x slower / 1.4x faster |
+| 01-primitives | Primitive attributes | 1.73 µs ±4% (everit, json-schema) / 5.56 µs ±3% (networknt, json-schema) | 1.29 µs ±4% / 3.30 µs ±10% | 1.3x faster / 1.7x faster | 1.6x faster / 1.7x faster |
+| 02-string-constraints | String constraints | 2.64 µs ±4% (everit, json-schema) / 5.66 µs ±5% (networknt, json-schema) | 1.40 µs ±4% / 2.93 µs ±2% | 1.9x faster / 1.9x faster | 2.1x faster / 1.9x faster |
+| 03-number-constraints | Number constraints | 2.20 µs ±3% (everit, json-schema) / 5.82 µs ±2% (networknt, json-schema) | 1.78 µs ±5% / 3.32 µs ±4% | 1.2x faster / 1.8x faster | 2.1x faster / 1.8x faster |
+| 04-arrays-of-primitives | Arrays of primitives | 11.4 µs ±4% (everit, json-schema) / 8.74 µs ±2% (networknt, json-schema) | 10.2 µs ±6% / 3.90 µs ±1% | 1.1x faster / 2.2x faster | 2.6x faster / 2.2x faster |
+| 05-embedded-documents | Embedded documents | 3.24 µs ±5% (everit, json-schema) / 10.9 µs ±2% (networknt, json-schema) | 1.78 µs ±4% / 5.32 µs ±11% | 1.8x faster / 2.1x faster | 2.3x faster / 2.1x faster |
+| 06-arrays-of-documents | Arrays of embedded documents | 57.5 µs ±4% (everit, json-schema) / 16.4 µs ±3% (networknt, json-schema) | 31.7 µs ±4% / 5.48 µs ±2% | 1.8x faster / 3.0x faster | 3.3x faster / 3.0x faster |
+| 07-nesting-depth | Recursive nesting, valid documents of 5, 10, 20 and 40 levels | 24.9 µs ±6% (everit, json-schema) / 15.5 µs ±4% (networknt, json-schema) | 13.3 µs ±5% / 5.69 µs ±3% | 1.9x faster / 2.7x faster | 2.6x faster / 2.7x faster |
+| 08-large-arrays | Arrays of 100 and 1,000 documents | 434.6 µs ±3% (everit, json-schema) / 402.0 µs ±5% (everit, json-schema) | 213.5 µs ±5% / 195.5 µs ±4% | 2.0x faster / 2.1x faster | 2.6x faster / 2.6x faster |
+| 09-inheritance | Inheritance, three levels | 1.32 µs ±6% (everit, json-schema) / 5.60 µs ±7% (networknt, json-schema) | 1.07 µs ±6% / 3.82 µs ±2% | 1.2x faster / 1.5x faster | 1.7x faster / 1.5x faster |
+| 10-polymorphism | Polymorphism with a discriminator, 3 subtypes | 27.2 µs ±4% (everit, json-schema-ifthen) / 13.3 µs ±4% (networknt, json-schema-ifthen) | 6.01 µs ±4% / 3.06 µs ±3% | 4.5x faster / 4.3x faster | 10.8x faster / 8.7x faster |
+| 11-polymorphism-5-subtypes | Polymorphism with a discriminator, 5 subtypes | 44.1 µs ±6% (everit, json-schema-ifthen) / 15.3 µs ±3% (networknt, json-schema-ifthen) | 4.92 µs ±5% / 2.88 µs ±2% | 9.0x faster / 5.3x faster | 20.4x faster / 13.0x faster |
+| 11-polymorphism-20-subtypes | Polymorphism with a discriminator, 20 subtypes | 316.2 µs ±5% (everit, json-schema-ifthen) / 38.0 µs ±3% (networknt, json-schema-ifthen) | 12.2 µs ±5% / 2.82 µs ±4% | 26.0x faster / 13.5x faster | 82.9x faster / 50.2x faster |
+| 11-polymorphism-50-subtypes | Polymorphism with a discriminator, 50 subtypes | 1.64 ms ±4% (everit, json-schema-ifthen) / 86.6 µs ±5% (networknt, json-schema-ifthen) | 25.2 µs ±5% / 2.78 µs ±5% | 65.3x faster / 31.1x faster | 225.3x faster / 122.8x faster |
+| 12-assumed-type | A value whose type may be omitted (OOJS assumedType, JSON Schema fallback) | 9.79 µs ±5% (networknt, json-schema) / 15.5 µs ±4% (networknt, json-schema) | 1.67 µs ±4% / 2.94 µs ±4% | 5.9x faster / 5.3x faster | 5.9x faster / 5.3x faster |
+| 13-id-references | References by id | 3.01 µs ±3% (everit, json-schema) / 5.19 µs ±3% (networknt, json-schema) | 2.54 µs ±6% / 2.67 µs ±6% | 1.2x faster / 1.9x faster | 1.3x faster / 1.9x faster |
+| 14-unique-decimals | uniqueItems on decimals | 5.82 µs ±4% (everit, json-schema) / 5.81 µs ±6% (networknt, json-schema) | 11.7 µs ±3% / 11.2 µs ±4% | 2.0x slower / 1.9x slower | 1.9x slower / 1.9x slower |
+| 14-unique-integers | uniqueItems on integers | 5.15 µs ±5% (everit, json-schema) / 5.07 µs ±4% (networknt, json-schema) | 4.47 µs ±4% / 4.19 µs ±5% | 1.2x faster / 1.2x faster | 1.3x faster / 1.2x faster |
+| 14-unique-mixed-numbers | uniqueItems on mixed-numbers | 6.47 µs ±4% (networknt, json-schema) / 5.98 µs ±3% (networknt, json-schema) | 8.38 µs ±7% / 7.92 µs ±6% | 1.3x slower / 1.3x slower | 1.3x slower / 1.3x slower |
+| 14-unique-objects | uniqueItems on objects | 13.8 µs ±5% (networknt, json-schema) / 11.1 µs ±3% (networknt, json-schema) | 9.09 µs ±4% / 7.96 µs ±5% | 1.5x faster / 1.4x faster | 1.5x faster / 1.4x faster |
 
 ## Validation time, every validator and schema
+
 
 ### 01-primitives: Primitive attributes
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 2.56 µs ±2% | 7.14 µs ±3% |
-| json-schema | everit 1.14.4 | 1.64 µs ±3% | 25.7 µs ±5% |
-| json-schema | networknt 2.0.8 | 2.10 µs ±7% | 5.08 µs ±24% |
-| oojs | OOJS Java | 1.40 µs ±3% | 3.83 µs ±1% |
+| json-schema | Justify 3.1.0 | 2.81 µs ±7% | 7.37 µs ±4% |
+| json-schema | everit 1.14.6 | 1.73 µs ±4% | 24.6 µs ±2% |
+| json-schema | networknt 2.0.8 | 2.11 µs ±4% | 5.56 µs ±3% |
+| json-schema | networknt 3.0.9 | 2.36 µs ±5% | 5.92 µs ±5% |
+| oojs | OOJS Java | 1.29 µs ±4% | 3.30 µs ±10% |
 
 ### 02-string-constraints: String constraints
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 2.86 µs ±1% | 6.32 µs ±2% |
-| json-schema | everit 1.14.4 | 2.48 µs ±3% | 23.8 µs ±3% |
-| json-schema | networknt 2.0.8 | 2.66 µs ±4% | 5.80 µs ±2% |
-| oojs | OOJS Java | 2.19 µs ±8% | 3.99 µs ±1% |
+| json-schema | Justify 3.1.0 | 3.04 µs ±4% | 6.69 µs ±4% |
+| json-schema | everit 1.14.6 | 2.64 µs ±4% | 24.7 µs ±4% |
+| json-schema | networknt 2.0.8 | 2.92 µs ±5% | 5.66 µs ±5% |
+| json-schema | networknt 3.0.9 | 3.04 µs ±7% | 5.95 µs ±4% |
+| oojs | OOJS Java | 1.40 µs ±4% | 2.93 µs ±2% |
 
 ### 03-number-constraints: Number constraints
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 3.48 µs ±2% | 6.35 µs ±3% |
-| json-schema | everit 1.14.4 | 2.07 µs ±1% | 24.2 µs ±3% |
-| json-schema | networknt 2.0.8 | 3.54 µs ±2% | 5.58 µs ±4% |
-| oojs | OOJS Java | 1.29 µs ±1% | 3.08 µs ±2% |
+| json-schema | Justify 3.1.0 | 3.95 µs ±7% | 6.63 µs ±4% |
+| json-schema | everit 1.14.6 | 2.20 µs ±3% | 25.4 µs ±3% |
+| json-schema | networknt 2.0.8 | 3.74 µs ±4% | 5.82 µs ±2% |
+| json-schema | networknt 3.0.9 | 3.31 µs ±5% | 5.90 µs ±5% |
+| oojs | OOJS Java | 1.78 µs ±5% | 3.32 µs ±4% |
 
 ### 04-arrays-of-primitives: Arrays of primitives
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 33.3 µs ±2% | 11.7 µs ±3% |
-| json-schema | everit 1.14.4 | 10.7 µs ±1% | 24.8 µs ±4% |
-| json-schema | networknt 2.0.8 | 24.8 µs ±3% | 8.32 µs ±2% |
-| oojs | OOJS Java | 12.0 µs ±2% | 6.58 µs ±3% |
+| json-schema | Justify 3.1.0 | 35.7 µs ±4% | 12.3 µs ±2% |
+| json-schema | everit 1.14.6 | 11.4 µs ±4% | 25.9 µs ±5% |
+| json-schema | networknt 2.0.8 | 26.0 µs ±4% | 8.74 µs ±2% |
+| json-schema | networknt 3.0.9 | 27.9 µs ±4% | 9.30 µs ±4% |
+| oojs | OOJS Java | 10.2 µs ±6% | 3.90 µs ±1% |
 
 ### 05-embedded-documents: Embedded documents
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 5.48 µs ±3% | 13.8 µs ±2% |
-| json-schema | everit 1.14.4 | 3.26 µs ±21% | 27.8 µs ±6% |
-| json-schema | networknt 2.0.8 | 3.82 µs ±1% | 10.4 µs ±1% |
-| oojs | OOJS Java | 2.51 µs ±2% | 6.77 µs ±5% |
+| json-schema | Justify 3.1.0 | 5.56 µs ±4% | 15.3 µs ±2% |
+| json-schema | everit 1.14.6 | 3.24 µs ±5% | 30.1 µs ±6% |
+| json-schema | networknt 2.0.8 | 4.03 µs ±4% | 10.9 µs ±2% |
+| json-schema | networknt 3.0.9 | 4.40 µs ±6% | 11.8 µs ±7% |
+| oojs | OOJS Java | 1.78 µs ±4% | 5.32 µs ±11% |
 
 ### 06-arrays-of-documents: Arrays of embedded documents
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 137.0 µs ±3% | 21.8 µs ±2% |
-| json-schema | everit 1.14.4 | 53.5 µs ±2% | 25.1 µs ±3% |
-| json-schema | networknt 2.0.8 | 99.8 µs ±2% | 15.4 µs ±2% |
-| oojs | OOJS Java | 38.3 µs ±2% | 7.24 µs ±1% |
+| json-schema | Justify 3.1.0 | 148.4 µs ±4% | 22.7 µs ±2% |
+| json-schema | everit 1.14.6 | 57.5 µs ±4% | 25.9 µs ±4% |
+| json-schema | networknt 2.0.8 | 104.9 µs ±4% | 16.4 µs ±3% |
+| json-schema | networknt 3.0.9 | 117.3 µs ±4% | 17.6 µs ±5% |
+| oojs | OOJS Java | 31.7 µs ±4% | 5.48 µs ±2% |
 
 ### 07-nesting-depth: Recursive nesting, valid documents of 5, 10, 20 and 40 levels
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 89.3 µs ±4% | 28.9 µs ±3% |
-| json-schema | everit 1.14.4 | 25.0 µs ±13% | 20.3 µs ±2% |
-| json-schema | networknt 2.0.8 | 36.2 µs ±20% | 14.6 µs ±1% |
-| oojs | OOJS Java | 16.5 µs ±2% | 8.79 µs ±1% |
+| json-schema | Justify 3.1.0 | 113.4 µs ±15% | 30.1 µs ±5% |
+| json-schema | everit 1.14.6 | 24.9 µs ±6% | 21.2 µs ±3% |
+| json-schema | networknt 2.0.8 | 35.2 µs ±4% | 15.5 µs ±4% |
+| json-schema | networknt 3.0.9 | 39.1 µs ±6% | 17.8 µs ±6% |
+| oojs | OOJS Java | 13.3 µs ±5% | 5.69 µs ±3% |
 
 ### 08-large-arrays: Arrays of 100 and 1,000 documents
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 825.9 µs ±2% | 791.8 µs ±3% |
-| json-schema | everit 1.14.4 | 407.4 µs ±4% | 395.3 µs ±9% |
-| json-schema | networknt 2.0.8 | 524.0 µs ±2% | 475.3 µs ±5% |
-| oojs | OOJS Java | 280.4 µs ±2% | 255.1 µs ±2% |
+| json-schema | Justify 3.1.0 | 928.1 µs ±7% | 836.3 µs ±4% |
+| json-schema | everit 1.14.6 | 434.6 µs ±3% | 402.0 µs ±5% |
+| json-schema | networknt 2.0.8 | 548.6 µs ±3% | 500.4 µs ±2% |
+| json-schema | networknt 3.0.9 | 600.3 µs ±5% | 557.2 µs ±7% |
+| oojs | OOJS Java | 213.5 µs ±5% | 195.5 µs ±4% |
 
 ### 09-inheritance: Inheritance, three levels
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 2.23 µs ±21% | 7.17 µs ±3% |
-| json-schema | everit 1.14.4 | 1.23 µs ±2% | 20.3 µs ±2% |
-| json-schema | networknt 2.0.8 | 1.70 µs ±1% | 5.37 µs ±3% |
-| oojs | OOJS Java | 2.36 µs ±2% | 7.60 µs ±2% |
+| json-schema | Justify 3.1.0 | 2.03 µs ±4% | 7.43 µs ±3% |
+| json-schema | everit 1.14.6 | 1.32 µs ±6% | 22.0 µs ±5% |
+| json-schema | networknt 2.0.8 | 1.83 µs ±7% | 5.60 µs ±7% |
+| json-schema | networknt 3.0.9 | 1.93 µs ±7% | 5.97 µs ±4% |
+| oojs | OOJS Java | 1.07 µs ±6% | 3.82 µs ±2% |
 
 ### 10-polymorphism: Polymorphism with a discriminator, 3 subtypes
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 174.0 µs ±3% | 52.7 µs ±3% |
-| json-schema | everit 1.14.4 | 104.3 µs ±1% | 115.1 µs ±3% |
-| json-schema | networknt 2.0.8 | 60.0 µs ±2% | 26.1 µs ±2% |
-| json-schema-ifthen | Justify 3.1.0 | 108.3 µs ±19% | 33.4 µs ±3% |
-| json-schema-ifthen | everit 1.14.4 | 25.5 µs ±2% | 34.2 µs ±5% |
-| json-schema-ifthen | networknt 2.0.8 | 39.4 µs ±2% | 12.5 µs ±3% |
-| oojs | OOJS Java | 14.6 µs ±1% | 4.63 µs ±3% |
+| json-schema | Justify 3.1.0 | 189.7 µs ±7% | 56.8 µs ±3% |
+| json-schema | everit 1.14.6 | 111.6 µs ±4% | 121.8 µs ±6% |
+| json-schema | networknt 2.0.8 | 64.8 µs ±4% | 26.6 µs ±6% |
+| json-schema | networknt 3.0.9 | 85.7 µs ±5% | 34.6 µs ±7% |
+| json-schema-ifthen | Justify 3.1.0 | 106.4 µs ±3% | 35.0 µs ±4% |
+| json-schema-ifthen | everit 1.14.6 | 27.2 µs ±4% | 37.1 µs ±5% |
+| json-schema-ifthen | networknt 2.0.8 | 42.6 µs ±4% | 13.3 µs ±4% |
+| json-schema-ifthen | networknt 3.0.9 | 60.6 µs ±5% | 17.2 µs ±6% |
+| oojs | OOJS Java | 6.01 µs ±4% | 3.06 µs ±3% |
 
 ### 11-polymorphism-5-subtypes: Polymorphism with a discriminator, 5 subtypes
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 212.8 µs ±2% | 66.4 µs ±1% |
-| json-schema | everit 1.14.4 | 65.9 µs ±1% | 116.4 µs ±2% |
-| json-schema | networknt 2.0.8 | 93.2 µs ±3% | 34.8 µs ±2% |
-| json-schema-ifthen | Justify 3.1.0 | 139.4 µs ±2% | 43.5 µs ±1% |
-| json-schema-ifthen | everit 1.14.4 | 40.6 µs ±2% | 45.2 µs ±3% |
-| json-schema-ifthen | networknt 2.0.8 | 52.4 µs ±3% | 14.3 µs ±1% |
-| oojs | OOJS Java | 13.0 µs ±4% | 4.30 µs ±3% |
+| json-schema | Justify 3.1.0 | 220.9 µs ±5% | 71.4 µs ±2% |
+| json-schema | everit 1.14.6 | 68.1 µs ±7% | 124.4 µs ±4% |
+| json-schema | networknt 2.0.8 | 100.5 µs ±4% | 37.6 µs ±3% |
+| json-schema | networknt 3.0.9 | 149.0 µs ±6% | 50.9 µs ±6% |
+| json-schema-ifthen | Justify 3.1.0 | 150.9 µs ±6% | 47.3 µs ±5% |
+| json-schema-ifthen | everit 1.14.6 | 44.1 µs ±6% | 48.6 µs ±5% |
+| json-schema-ifthen | networknt 2.0.8 | 55.7 µs ±5% | 15.3 µs ±3% |
+| json-schema-ifthen | networknt 3.0.9 | 90.8 µs ±4% | 21.3 µs ±4% |
+| oojs | OOJS Java | 4.92 µs ±5% | 2.88 µs ±2% |
 
 ### 11-polymorphism-20-subtypes: Polymorphism with a discriminator, 20 subtypes
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 1.63 ms ±2% | 211.1 µs ±3% |
-| json-schema | everit 1.14.4 | 709.8 µs ±8% | 380.5 µs ±2% |
-| json-schema | networknt 2.0.8 | 932.5 µs ±2% | 130.7 µs ±3% |
-| json-schema-ifthen | Justify 3.1.0 | 1.37 ms ±3% | 166.2 µs ±4% |
-| json-schema-ifthen | everit 1.14.4 | 299.8 µs ±2% | 125.2 µs ±7% |
-| json-schema-ifthen | networknt 2.0.8 | 328.1 µs ±4% | 35.6 µs ±2% |
-| oojs | OOJS Java | 32.4 µs ±2% | 4.31 µs ±1% |
+| json-schema | Justify 3.1.0 | 1.73 ms ±5% | 225.7 µs ±5% |
+| json-schema | everit 1.14.6 | 752.9 µs ±4% | 395.1 µs ±3% |
+| json-schema | networknt 2.0.8 | 1.01 ms ±7% | 141.3 µs ±4% |
+| json-schema | networknt 3.0.9 | 1.56 ms ±6% | 204.6 µs ±6% |
+| json-schema-ifthen | Justify 3.1.0 | 1.47 ms ±4% | 182.9 µs ±4% |
+| json-schema-ifthen | everit 1.14.6 | 316.2 µs ±5% | 134.3 µs ±8% |
+| json-schema-ifthen | networknt 2.0.8 | 352.3 µs ±5% | 38.0 µs ±3% |
+| json-schema-ifthen | networknt 3.0.9 | 671.2 µs ±7% | 61.5 µs ±5% |
+| oojs | OOJS Java | 12.2 µs ±5% | 2.82 µs ±4% |
 
 ### 11-polymorphism-50-subtypes: Polymorphism with a discriminator, 50 subtypes
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 8.91 ms ±3% | 525.0 µs ±2% |
-| json-schema | everit 1.14.4 | 4.05 ms ±3% | 932.9 µs ±4% |
-| json-schema | networknt 2.0.8 | 5.27 ms ±1% | 328.9 µs ±3% |
-| json-schema-ifthen | Justify 3.1.0 | 8.21 ms ±2% | 435.1 µs ±1% |
-| json-schema-ifthen | everit 1.14.4 | 1.51 ms ±2% | 288.3 µs ±4% |
-| json-schema-ifthen | networknt 2.0.8 | 1.57 ms ±2% | 77.8 µs ±2% |
-| oojs | OOJS Java | 66.7 µs ±7% | 4.34 µs ±3% |
+| json-schema | Justify 3.1.0 | 10.96 ms ±24% | 558.8 µs ±4% |
+| json-schema | everit 1.14.6 | 4.31 ms ±6% | 1.00 ms ±8% |
+| json-schema | networknt 2.0.8 | 5.67 ms ±3% | 341.3 µs ±3% |
+| json-schema | networknt 3.0.9 | 8.89 ms ±5% | 493.3 µs ±6% |
+| json-schema-ifthen | Justify 3.1.0 | 9.57 ms ±15% | 468.6 µs ±4% |
+| json-schema-ifthen | everit 1.14.6 | 1.64 ms ±4% | 312.5 µs ±8% |
+| json-schema-ifthen | networknt 2.0.8 | 1.72 ms ±7% | 86.6 µs ±5% |
+| json-schema-ifthen | networknt 3.0.9 | 3.34 ms ±5% | 143.4 µs ±6% |
+| oojs | OOJS Java | 25.2 µs ±5% | 2.78 µs ±5% |
 
 ### 12-assumed-type: A value whose type may be omitted (OOJS assumedType, JSON Schema fallback)
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 30.3 µs ±1% | 33.5 µs ±3% |
-| json-schema | everit 1.14.4 | 12.6 µs ±1% | 71.9 µs ±20% |
-| json-schema | networknt 2.0.8 | 9.21 µs ±1% | 14.5 µs ±1% |
-| json-schema-ifthen | Justify 3.1.0 | 27.6 µs ±1% | 31.5 µs ±2% |
-| json-schema-ifthen | everit 1.14.4 | 24.0 µs ±4% | 69.8 µs ±5% |
-| json-schema-ifthen | networknt 2.0.8 | 16.3 µs ±3% | 18.4 µs ±4% |
-| oojs | OOJS Java | 3.09 µs ±3% | 3.89 µs ±3% |
+| json-schema | Justify 3.1.0 | 32.9 µs ±5% | 35.7 µs ±4% |
+| json-schema | everit 1.14.6 | 13.5 µs ±4% | 67.0 µs ±5% |
+| json-schema | networknt 2.0.8 | 9.79 µs ±5% | 15.5 µs ±4% |
+| json-schema | networknt 3.0.9 | 12.2 µs ±5% | 18.1 µs ±8% |
+| json-schema-ifthen | Justify 3.1.0 | 29.4 µs ±7% | 33.0 µs ±3% |
+| json-schema-ifthen | everit 1.14.6 | 23.8 µs ±6% | 73.1 µs ±7% |
+| json-schema-ifthen | networknt 2.0.8 | 17.6 µs ±4% | 19.6 µs ±7% |
+| json-schema-ifthen | networknt 3.0.9 | 20.8 µs ±6% | 22.7 µs ±5% |
+| oojs | OOJS Java | 1.67 µs ±4% | 2.94 µs ±4% |
 
 ### 13-id-references: References by id
 
 | Schema | Validator | Valid documents | Invalid documents |
 |---|---|---:|---:|
-| json-schema | Justify 3.1.0 | 3.86 µs ±3% | 6.79 µs ±19% |
-| json-schema | everit 1.14.4 | 2.85 µs ±1% | 16.8 µs ±3% |
-| json-schema | networknt 2.0.8 | 3.06 µs ±2% | 4.90 µs ±3% |
-| oojs | OOJS Java | 6.25 µs ±3% | 3.41 µs ±1% |
+| json-schema | Justify 3.1.0 | 4.36 µs ±5% | 6.46 µs ±3% |
+| json-schema | everit 1.14.6 | 3.01 µs ±3% | 17.8 µs ±3% |
+| json-schema | networknt 2.0.8 | 3.28 µs ±4% | 5.19 µs ±3% |
+| json-schema | networknt 3.0.9 | 3.62 µs ±5% | 5.60 µs ±7% |
+| oojs | OOJS Java | 2.54 µs ±6% | 2.67 µs ±6% |
+
+### 14-unique-decimals: uniqueItems on decimals
+
+| Schema | Validator | Valid documents | Invalid documents |
+|---|---|---:|---:|
+| json-schema | Justify 3.1.0 | 8.93 µs ±6% | 7.81 µs ±2% |
+| json-schema | everit 1.14.6 | 5.82 µs ±4% | 8.56 µs ±3% |
+| json-schema | networknt 2.0.8 | 6.27 µs ±10% | 5.81 µs ±6% |
+| json-schema | networknt 3.0.9 | 7.09 µs ±6% | 6.80 µs ±4% |
+| oojs | OOJS Java | 11.7 µs ±3% | 11.2 µs ±4% |
+
+### 14-unique-integers: uniqueItems on integers
+
+| Schema | Validator | Valid documents | Invalid documents |
+|---|---|---:|---:|
+| json-schema | Justify 3.1.0 | 12.7 µs ±7% | 11.1 µs ±5% |
+| json-schema | everit 1.14.6 | 5.15 µs ±5% | 8.03 µs ±6% |
+| json-schema | networknt 2.0.8 | 5.87 µs ±5% | 5.07 µs ±4% |
+| json-schema | networknt 3.0.9 | 6.74 µs ±6% | 6.53 µs ±5% |
+| oojs | OOJS Java | 4.47 µs ±4% | 4.19 µs ±5% |
+
+### 14-unique-mixed-numbers: uniqueItems on mixed-numbers
+
+| Schema | Validator | Valid documents | Invalid documents |
+|---|---|---:|---:|
+| json-schema | Justify 3.1.0 | 14.6 µs ±6% | 12.6 µs ±3% |
+| json-schema | everit 1.14.6 | 21.1 µs ±4% | 24.9 µs ±9% |
+| json-schema | networknt 2.0.8 | 6.47 µs ±4% | 5.98 µs ±3% |
+| json-schema | networknt 3.0.9 | 7.33 µs ±7% | 7.48 µs ±14% |
+| oojs | OOJS Java | 8.38 µs ±7% | 7.92 µs ±6% |
+
+### 14-unique-objects: uniqueItems on objects
+
+| Schema | Validator | Valid documents | Invalid documents |
+|---|---|---:|---:|
+| json-schema | Justify 3.1.0 | 31.6 µs ±6% | 26.6 µs ±3% |
+| json-schema | everit 1.14.6 | 35.9 µs ±5% | 41.7 µs ±18% |
+| json-schema | networknt 2.0.8 | 13.8 µs ±5% | 11.1 µs ±3% |
+| json-schema | networknt 3.0.9 | 15.4 µs ±8% | 12.8 µs ±6% |
+| oojs | OOJS Java | 9.09 µs ±4% | 7.96 µs ±5% |

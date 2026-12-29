@@ -94,7 +94,7 @@ Each `ValidationError` carries:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `path` | `String` | RFC 6901 JSON Pointer to the failing location. The instance root is `""` (printed as `(root)` by `toString()`); for graph documents the pointer is relative to the graph document root, e.g. `/roots/0/department` |
+| `path` | `String` | RFC 6901 JSON Pointer to the failing location. The instance root is `""` (printed as `(root)` by `toString()`); for graph documents the pointer is relative to the graph document root, e.g. `/objects/emp-alice/department` |
 | `code` | `String` | One of the `ErrorCode` constants (see below) |
 | `message` | `String` | Human-readable description |
 | `params` | `Map<String, Object>` | Code-specific details; for `MISSING_REQUIRED`, `missingProperty` holds the absent property's name. Empty for other codes, never `null` |
@@ -133,7 +133,7 @@ for (ValidationError e : errors) {
 | `ARRAY_TOO_SHORT` | Array length < `minItems` |
 | `ARRAY_TOO_LONG` | Array length > `maxItems` |
 | `ARRAY_DUPLICATE_ITEMS` | Non-unique items with `uniqueItems: true` |
-| `UNRESOLVED_REFERENCE` | A graph-document `$ref-id` matches no `$id` in the document |
+| `UNRESOLVED_REFERENCE` | A graph-document `$ref-id` matches the id of no object in `objects` |
 | `MISSING_SCHEMA` | The document root has no `$schema` declaration (spec §8.14) |
 | `SCHEMA_MISMATCH` | The document's `$schema` is not the `$id` of the schema validated against |
 | `MISSING_VERSION` | The document root has no `$version` declaration (spec §8.14) |
@@ -185,6 +185,8 @@ try {
   }
 }
 ```
+
+A subtype replaces an inherited property only with `"redefines": true` and a narrower definition ([§6.5](../spec/oojs-spec.md#sec-6-5)). A type reference can declare `assumedType`, the type of a value without discriminator ([§6.2.1](../spec/oojs-spec.md#sec-6-2-1)). Id references are written `{ "refType": "SomeType" }` ([§6.4](../spec/oojs-spec.md#sec-6-4)). A schema can be split into packages ([§4.4](../spec/oojs-spec.md#sec-4-4)).
 
 ### Naming rules
 
@@ -288,7 +290,7 @@ A schema that uses such constructs can give different results here than in an EC
 
 ### A pattern is not checked when the schema is loaded
 
-The spec says the value of `pattern` MUST be a valid regular expression. The loader only checks that it is a string. A pattern that Java cannot compile loads without error, and is reported when a value is validated, as a `PATTERN_MISMATCH` error that says the pattern is invalid. The pattern is also compiled again for each value validated.
+The spec says the value of `pattern` MUST be a valid regular expression. The loader only checks that it is a string. A pattern that Java cannot compile loads without error, and is reported when a value is validated, as a `PATTERN_MISMATCH` error that says the pattern is invalid.
 
 ### Unknown keywords on a property are ignored
 
@@ -310,7 +312,7 @@ These limits are pinned by `limit_*` tests in [`ValueEqualityTest`](src/test/jav
 
 ### Performance
 
-Two paths are slower than they need to be, tracked in issues #32 (effective properties and required set rebuilt on each call) and #33 (`uniqueItems` serializes every item).
+`uniqueItems` builds a canonical text of every item to compare them (issue #33).
 
 ### Referential integrity is not checked
 

@@ -37,6 +37,7 @@ OOJS provides first-class OO concepts in a compact JSON format:
 {
   "$oojs": "1.0",
   "$id": "https://example.org/schemas/clinical",
+  "$version": "1.0.0",
   "discriminator": "_type",
   "types": {
     "ClinicalEntry": {
@@ -64,6 +65,8 @@ A valid instance:
 
 ```json
 {
+  "$schema": "https://example.org/schemas/clinical",
+  "$version": "1.0.0",
   "_type": "Observation",
   "id": "obs-001",
   "timestamp": "2026-03-29T10:00:00Z",
@@ -79,12 +82,17 @@ A valid instance:
 - **Abstract types** — `"abstract": true` prevents direct instantiation
 - **Polymorphic dispatch** — any type-reference property accepts subtypes automatically via a discriminator
 - **Inherited required** — required sets compose across the inheritance chain
+- **Property redefinition** — a subtype can restrict an inherited property, with `"redefines": true`
+- **Versioned documents** — data declares the `$schema` and `$version` it conforms to
+- **Graph documents** — shared objects and cycles, with `$ref-id` references
 - **Packages** — split one schema into several files, one per package, with imports between packages of the same schema
 - **JSON Schema output** — a conforming processor can emit equivalent JSON Schema 2020-12
 
-## Packages
+## Implementations
 
-Five ready-to-use implementations, all conforming to the same spec:
+The [Java implementation](java/) follows the current draft of the specification.
+
+The implementations below follow an **earlier draft**: they do not support packages (they use the former alias-based `imports`), property redefinition, `assumedType`, the `$schema` / `$version` declaration, or the current graph document rules. Porting these changes is pending. The C# implementation ([`csharp/`](csharp/)) is in the same state.
 
 | Package | Language | Runtime | Install |
 |---------|----------|---------|---------|
@@ -120,10 +128,10 @@ examples/
 js/                        @oojs/browser — vanilla JS, browser ES modules
 js-node/                   @oojs/node   — vanilla JS, Node.js 18+
 ts/                        @oojs/core   — TypeScript, Node.js + bundlers
-python/                    oojs         — Python 3.10+ reference implementation
+python/                    oojs         — Python 3.10+ implementation
 php/                       oojs/oojs    — PHP 8.1+ implementation
 csharp/                    C# implementation
-java/                      Java implementation
+java/                      Java implementation (current draft)
 scripts/
   publish.sh               Automated multi-package release script
 ```
