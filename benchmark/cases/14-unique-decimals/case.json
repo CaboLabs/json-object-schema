@@ -1,0 +1,8 @@
+{
+  "title": "uniqueItems on decimals",
+  "covers": [
+    "uniqueItems"
+  ],
+  "root": "Set",
+  "micro": true
+}

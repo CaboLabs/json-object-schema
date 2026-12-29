@@ -1,5 +1,7 @@
 # OOJS — Python Implementation
 
+> **Status:** this implementation follows an earlier draft of the [specification](../spec/oojs-spec.md). It does not support packages (it uses the former alias-based `imports`), property redefinition (`redefines`), `assumedType`, the `$schema` / `$version` declaration, or the current graph document rules. The [Java implementation](../java/README.md) follows the current draft.
+
 Reference implementation of the [Object-Oriented JSON Schema](../README.md) language.
 Requires Python 3.10+ and no third-party dependencies.
 

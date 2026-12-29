@@ -156,6 +156,15 @@ $json = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESC
         img {
             width: 100%;
         }
+        /* Narrow screens: tables scroll inside their own box and long words wrap. */
+        @media (max-width: 740px) {
+            body { padding: 8px; }
+            .content { padding: 1px 16px 20px 16px; overflow-wrap: break-word; }
+            .content ul, .content ol { padding-left: 22px; }
+            .content table { display: block; overflow-x: auto; overflow-wrap: normal; }
+            .content :not(pre) > code { overflow-wrap: anywhere; }
+            .content table code { overflow-wrap: normal; }
+        }
     </style>
 </head>
 <body>

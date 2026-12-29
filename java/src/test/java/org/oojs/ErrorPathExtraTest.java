@@ -175,71 +175,72 @@ class ErrorPathExtraTest extends TestHelpers {
         return e;
     }
 
-    private static Map<String, Object> graph(Object roots, Map<String, Object> objects) {
-        return map("$oojs", "1.0", "roots", roots, "objects", objects);
+    private static Map<String, Object> graph(Map<String, Object> objects) {
+        return map("$oojs", "1.0", "objects", objects);
     }
 
     private static Map<String, Object> alice(Object... extra) {
-        Map<String, Object> m = map("$type", "Employee", "$id", "emp-alice", "age", 30);
+        Map<String, Object> m = map("_type", "Employee", "age", 30);
         for (int i = 0; i < extra.length; i += 2) m.put((String) extra[i], extra[i + 1]);
         return m;
     }
 
     @Test
-    void graph_root_object_property() {
-        ValidationError e = onlyGraphError(graph(list(alice("age", "x")), map()));
+    void graph_object_property() {
+        ValidationError e = onlyGraphError(graph(map("emp-alice", alice("age", "x"))));
         assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
-        assertEquals("/roots/0/age", e.path);
+        assertEquals("/objects/emp-alice/age", e.path);
     }
 
     @Test
-    void graph_root_object_array_item() {
-        ValidationError e = onlyGraphError(graph(list(alice("tags", list("a", 7))), map()));
+    void graph_object_array_item() {
+        ValidationError e = onlyGraphError(graph(map("emp-alice", alice("tags", list("a", 7)))));
         assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
-        assertEquals("/roots/0/tags/1", e.path);
+        assertEquals("/objects/emp-alice/tags/1", e.path);
     }
 
     @Test
     void graph_unresolved_reference_points_at_the_property() {
-        ValidationError e = onlyGraphError(graph(list(alice("department", map("$ref-id", "nope"))), map()));
+        ValidationError e = onlyGraphError(graph(map("emp-alice", alice("department", map("$ref-id", "nope")))));
         assertEquals(ErrorCode.UNRESOLVED_REFERENCE, e.code);
-        assertEquals("/roots/0/department", e.path);
+        assertEquals("/objects/emp-alice/department", e.path);
     }
 
     @Test
-    void graph_non_root_object_is_addressed_by_its_id_key() {
-        ValidationError e = onlyGraphError(graph(list(alice()), map(
-                "dept/eng", map("$type", "Department", "$id", "dept/eng", "code", 3))));
+    void graph_object_id_is_escaped_in_the_path() {
+        ValidationError e = onlyGraphError(graph(map(
+                "emp-alice", alice(),
+                "dept/eng", map("_type", "Department", "code", 3))));
         assertEquals(ErrorCode.TYPE_MISMATCH, e.code);
         assertEquals("/objects/dept~1eng/code", e.path);
     }
 
     @Test
     void graph_missing_type_points_at_the_object() {
-        ValidationError e = onlyGraphError(graph(list(alice(), map("$id", "x")), map()));
+        ValidationError e = onlyGraphError(graph(map("emp-alice", alice(), "x", map())));
         assertEquals(ErrorCode.MISSING_DISCRIMINATOR, e.code);
-        assertEquals("/roots/1", e.path);
+        assertEquals("/objects/x", e.path);
     }
 
     @Test
-    void graph_unknown_type_points_at_dollar_type() {
-        ValidationError e = onlyGraphError(graph(list(map("$type", "Nope", "$id", "x")), map()));
+    void graph_unknown_type_points_at_discriminator() {
+        ValidationError e = onlyGraphError(graph(map("x", map("_type", "Nope"))));
         assertEquals(ErrorCode.UNKNOWN_TYPE, e.code);
-        assertEquals("/roots/0/$type", e.path);
+        assertEquals("/objects/x/_type", e.path);
     }
 
     @Test
-    void graph_abstract_type_points_at_dollar_type_not_schema_discriminator() {
-        ValidationError e = onlyGraphError(graph(list(map("$type", "Base", "$id", "b")), map()));
+    void graph_abstract_type_points_at_discriminator_not_schema_discriminator() {
+        ValidationError e = onlyGraphError(graph(map("b", map("_type", "Base"))));
         assertEquals(ErrorCode.ABSTRACT_TYPE, e.code);
-        assertEquals("/roots/0/$type", e.path);
+        assertEquals("/objects/b/_type", e.path);
     }
 
     @Test
     void graph_missing_required_is_reported_at_the_object() {
-        ValidationError e = onlyGraphError(graph(list(map("$type", "Employee", "$id", "emp-alice")), map()));
+        ValidationError e = onlyGraphError(graph(map("emp-alice", map("_type", "Employee"))));
         assertEquals(ErrorCode.MISSING_REQUIRED, e.code);
-        assertEquals("/roots/0", e.path);
+        assertEquals("/objects/emp-alice", e.path);
         assertEquals(Map.of("missingProperty", "age"), e.params);
     }
 }

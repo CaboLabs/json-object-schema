@@ -1,5 +1,7 @@
 # Oojs C# Implementation
 
+> **Status:** this implementation follows an earlier draft of the [specification](../spec/oojs-spec.md). It does not support packages (it uses the former alias-based `imports`), property redefinition (`redefines`), `assumedType`, the `$schema` / `$version` declaration, or the current graph document rules. The [Java implementation](../java/README.md) follows the current draft.
+
 This folder contains a C# port of the OOJS schema/validation model used in the PHP and Python implementations. It mirrors the same core concepts and APIs: schema parsing, type registry, and JSON instance validation.
 
 **Project layout**

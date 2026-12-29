@@ -1,5 +1,7 @@
 # OOJS — JavaScript (Node.js) Implementation
 
+> **Status:** this implementation follows an earlier draft of the [specification](../spec/oojs-spec.md). It does not support packages (it uses the former alias-based `imports`), property redefinition (`redefines`), `assumedType`, the `$schema` / `$version` declaration, or the current graph document rules. The [Java implementation](../java/README.md) follows the current draft.
+
 Vanilla ES-module implementation of the **Object-Oriented JSON Schema** (OOJS) validator for Node.js.
 No build step, no TypeScript, no runtime dependencies — pure Node.js.
 
