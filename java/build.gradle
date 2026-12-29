@@ -1,9 +1,10 @@
 plugins {
     id 'java-library'
+    id 'com.vanniktech.maven.publish' version '0.37.0'
 }
 
-group = 'org.oojs'
-version = '1.0.0'
+group = 'com.cabolabs'
+version = '0.9.0'
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -24,4 +25,51 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+tasks.named('jar') {
+    from('../LICENSE') { into 'META-INF' }
+}
+
+// Publishing to Maven Central (java/README.md, "Publishing"). The credentials and the signing key are
+// read from ~/.gradle/gradle.properties or the environment, never from this repository.
+mavenPublishing {
+    publishToMavenCentral()
+    // Without a signing key the artifacts can still be built and installed locally;
+    // Maven Central rejects an upload that is not signed.
+    if (providers.gradleProperty('signing.keyId').present
+            || providers.gradleProperty('signingInMemoryKey').present) {
+        signAllPublications()
+    }
+
+    coordinates(group, 'json-object-schema', version)
+
+    pom {
+        name = 'OOJS - Object-Oriented JSON Schema'
+        description = 'Java implementation of OOJS, a schema language for JSON with types, inheritance ' +
+                'and polymorphism.'
+        inceptionYear = '2026'
+        url = 'https://github.com/CaboLabs/json-object-schema'
+        licenses {
+            license {
+                name = 'The Apache License, Version 2.0'
+                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                distribution = 'repo'
+            }
+        }
+        developers {
+            developer {
+                id = 'ppazos'
+                name = 'Pablo Pazos'
+                url = 'https://github.com/ppazos'
+                organization = 'CaboLabs'
+                organizationUrl = 'https://github.com/CaboLabs'
+            }
+        }
+        scm {
+            url = 'https://github.com/CaboLabs/json-object-schema'
+            connection = 'scm:git:https://github.com/CaboLabs/json-object-schema.git'
+            developerConnection = 'scm:git:ssh://git@github.com/CaboLabs/json-object-schema.git'
+        }
+    }
 }

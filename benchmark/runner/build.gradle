@@ -17,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.oojs:json-object-schema'
+    implementation 'com.cabolabs:json-object-schema'
     implementation "com.networknt:json-schema-validator:$nn"
     implementation 'com.github.erosb:everit-json-schema:1.14.6'
     implementation 'org.leadpony.justify:justify:3.1.0'
