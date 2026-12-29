@@ -13,7 +13,7 @@ ts/dist/
 
 # Java/Gradle
 java/build/
-java/.gradle/
+.gradle/
 *.class
 
 # C#
